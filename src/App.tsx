@@ -1,39 +1,72 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
-import {Button} from "@/components/ui/button.tsx";
+import { useState, useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import { supabase } from "./api/supabaseClient";
+import DashboardPage from "./DashboardPage";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-        <div className="flex min-h-svh flex-col items-center justify-center">
-            <Button>Click me</Button>
-        </div>
-    </>
-  )
+interface User {
+    idUser?: number;
+    id?: number;
+    name?: string;
+    email?: string;
+    isAdmin?: boolean;
+    xp?: number;
 }
 
-export default App
+function Home() {
+    const [users, setUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            setLoading(true);
+            setErrorMsg(null);
+            try {
+                const { data, error } = await supabase.from("User").select("*");
+                if (error) throw error;
+                setUsers(data || []);
+            } catch (err: any) {
+                setErrorMsg(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchUsers();
+    }, []);
+
+    return (
+        <div style={{ padding: "2rem" }}>
+            <h1>Page d'accueil - Test Supabase</h1>
+            <Link to="/dashboard" style={{ display: "block", margin: "1rem 0", color: "blue" }}>
+                ➜ Aller au Dashboard
+            </Link>
+
+            {loading && <p>Chargement en cours...</p>}
+            {errorMsg && <p style={{ color: "red" }}>Erreur: {errorMsg}</p>}
+
+            <ul>
+                {users.map((user) => {
+                    const key = user.idUser ?? user.id ?? Math.random();
+                    return (
+                        <li key={key}>
+                            {user.name ?? "(Nom absent)"} ({user.email ?? "(Email absent)"}) - Admin:{" "}
+                            {user.isAdmin ? "Oui" : "Non"} - XP: {user.xp ?? 0}
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+export default function App() {
+    return (
+        <Router>
+            <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+            </Routes>
+        </Router>
+    );
+}
