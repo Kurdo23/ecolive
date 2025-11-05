@@ -22,83 +22,116 @@ export default function ResponsiveNavbar() {
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
 
-    const shellBase =
-        "fixed top-4 z-50 transition-all duration-300 ease-in-out";
+    const shellBase = "fixed top-4 z-50 transition-all duration-300 ease-in-out";
     const full = "left-4 right-4 bg-white shadow-md px-6 py-4 rounded-2xl";
-    const pill =
-        "left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-sm shadow-lg rounded-full px-4 py-2 w-auto";
+    const pill = "left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-sm shadow-lg rounded-full px-4 py-2 w-auto";
+
+    // classes communes : noir → (hover) pill vert + texte bleu
+    const hoverPill =
+        "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full text-black transition-colors hover:bg-[#77DD77] hover:text-[#112A46]";
 
     return (
-        <nav className={`${shellBase} ${isScrolled && !isExpanded ? pill : full}`}>
-            <div className="flex items-center justify-between">
-                {/* Logo */}
-                <Link to="/" className="font-semibold text-gray-800">EcoLive</Link>
+        <>
+            <nav className={`${shellBase} ${isScrolled && !isExpanded ? pill : full}`}>
+                <div className="flex items-center justify-between">
 
-                {/* Desktop nav */}
-                <div className="hidden md:flex items-center gap-6">
-                    {NAV.map(({ to, label, icon: Icon }) => (
-                        <NavLink
-                            key={to}
-                            to={to}
-                            className={({ isActive }) =>
-                                `flex items-center gap-2 text-sm ${isActive ? "text-emerald-600" : "text-gray-600 hover:text-emerald-600"}`
-                            }
-                        >
-                            <Icon className="w-5 h-5" />
-                            {label}
-                        </NavLink>
-                    ))}
-                    <div className="h-5 w-px bg-gray-200" />
-                    <NavLink to="/signin" className="flex items-center gap-2 text-gray-600 hover:text-emerald-600">
-                        <LogIn className="w-5 h-5" /> Se connecter
-                    </NavLink>
-                    <NavLink to="/signup" className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-600 text-white hover:opacity-90">
-                        <UserPlus className="w-5 h-5" /> S’inscrire
-                    </NavLink>
-                </div>
+                    <Link to="/" className="font-semibold text-black">EcoLive</Link>
 
-                {/* Mobile toggle */}
-                <button
-                    className="md:hidden p-2 rounded-full hover:bg-gray-100"
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    aria-label="Menu"
-                >
-                    {isExpanded ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                </button>
-            </div>
-
-            {/* Mobile menu */}
-            <div
-                className={`md:hidden grid transition-all duration-300 overflow-hidden ${
-                    isExpanded ? "grid-rows-[1fr] mt-3" : "grid-rows-[0fr]"
-                }`}
-            >
-                <div className="overflow-hidden rounded-xl bg-white shadow p-3">
-                    <div className="flex flex-col gap-2">
+                    {/* Desktop nav */}
+                    <div className="hidden md:flex items-center gap-6">
                         {NAV.map(({ to, label, icon: Icon }) => (
                             <NavLink
                                 key={to}
                                 to={to}
-                                onClick={() => setIsExpanded(false)}
                                 className={({ isActive }) =>
-                                    `flex items-center gap-2 px-3 py-2 rounded-lg ${
-                                        isActive ? "bg-emerald-50 text-emerald-700" : "hover:bg-gray-50"
-                                    }`
+                                    [
+                                        hoverPill,
+                                        isActive ? "text-[#112A46]" : "" // actif = texte bleu, pas de fond forcé
+                                    ].join(" ")
                                 }
                             >
-                                <Icon className="w-5 h-5" /> {label}
+                                <Icon className="w-5 h-5" />
+                                {label}
                             </NavLink>
                         ))}
-                        <div className="h-px bg-gray-200 my-2" />
-                        <NavLink to="/signin" onClick={() => setIsExpanded(false)} className="px-3 py-2 rounded-lg hover:bg-gray-50 flex items-center gap-2">
+
+                        <div className="h-5 w-px bg-gray-200" />
+
+                        {/* Se connecter : même hover pill */}
+                        <NavLink
+                            to="/signin"
+                            className={hoverPill}
+                        >
                             <LogIn className="w-5 h-5" /> Se connecter
                         </NavLink>
-                        <NavLink to="/signup" onClick={() => setIsExpanded(false)} className="px-3 py-2 rounded-lg bg-emerald-600 text-white flex items-center gap-2 justify-center">
+
+                        {/* S’inscrire : garder le bouton vert, texte devient bleu au hover */}
+                        <NavLink
+                            to="/signup"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#77DD77] text-white hover:text-[#112A46] transition-colors"
+                        >
                             <UserPlus className="w-5 h-5" /> S’inscrire
                         </NavLink>
                     </div>
+
+                    {/* Mobile toggle */}
+                    <button
+                        className="md:hidden p-2 rounded-full hover:bg-gray-100"
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        aria-label="Menu"
+                    >
+                        {isExpanded ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                    </button>
                 </div>
-            </div>
-        </nav>
+
+                {/* Mobile menu */}
+                <div
+                    className={`md:hidden grid transition-all duration-300 overflow-hidden ${
+                        isExpanded ? "grid-rows-[1fr] mt-3" : "grid-rows-[0fr]"
+                    }`}
+                >
+                    <div className="overflow-hidden rounded-xl bg-white shadow p-3">
+                        <div className="flex flex-col gap-2">
+                            {NAV.map(({ to, label, icon: Icon }) => (
+                                <NavLink
+                                    key={to}
+                                    to={to}
+                                    onClick={() => setIsExpanded(false)}
+                                    className={({ isActive }) =>
+                                        [
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors",
+                                            "text-black hover:bg-[#77DD77] hover:text-[#112A46]",
+                                            isActive ? "text-[#112A46]" : ""
+                                        ].join(" ")
+                                    }
+                                >
+                                    <Icon className="w-5 h-5" /> {label}
+                                </NavLink>
+                            ))}
+
+                            <div className="h-px bg-gray-200 my-2" />
+
+                            <NavLink
+                                to="/signin"
+                                onClick={() => setIsExpanded(false)}
+                                className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                            >
+                                <LogIn className="w-5 h-5" /> Se connecter
+                            </NavLink>
+
+                            {/* S’inscrire : vert, texte → bleu au hover (fond reste vert) */}
+                            <NavLink
+                                to="/signup"
+                                onClick={() => setIsExpanded(false)}
+                                className="px-3 py-2 rounded-lg bg-[#77DD77] text-white hover:text-[#112A46] flex items-center gap-2 justify-center transition-colors"
+                            >
+                                <UserPlus className="w-5 h-5" /> S’inscrire
+                            </NavLink>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+            <div className="h-20 md:h-24" aria-hidden="true" />
+        </>
     );
 }
