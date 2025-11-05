@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import { supabase } from "./api/supabaseClient";
 import DashboardPage from "./pages/DashboardPage.tsx";
-import RankingPage from "./pages/RankingPage.tsx"; // ✅ ajout de la page classement
+import RankingPage from "./pages/RankingPage.tsx"; // ✅ page classement utilisateurs
+import CompanyRankingPage from "./pages/CompanyRankingPage.tsx"; // ✅ page classement entreprises
 
 interface User {
     idUser?: number;
@@ -45,8 +46,11 @@ function Home() {
                 <Link to="/dashboard" style={{ marginRight: "1rem", color: "blue" }}>
                     ➜ Aller au Dashboard
                 </Link>
-                <Link to="/ranking" style={{ color: "blue" }}>
-                    ➜ Voir le Classement
+                <Link to="/ranking" style={{ marginRight: "1rem", color: "blue" }}>
+                    ➜ Voir le Classement utilisateurs
+                </Link>
+                <Link to="/companies" style={{ color: "blue" }}>
+                    ➜ Voir le Classement entreprises
                 </Link>
             </nav>
 
@@ -74,7 +78,8 @@ export default function App() {
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/ranking" element={<RankingPage />} /> {/* ✅ ajout de la route classement */}
+                <Route path="/ranking" element={<RankingPage />} /> {/* Classement utilisateurs */}
+                <Route path="/companies" element={<CompanyRankingPage />} /> {/* Classement entreprises */}
             </Routes>
         </Router>
     );
