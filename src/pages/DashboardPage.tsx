@@ -1,8 +1,8 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import CarbonSummary from "./components/Dashboard/CarbonSummary.tsx";
-import CategoryChart from "./components/Dashboard/CategoryChart.tsx";
-import EvolutionChart from "./components/Dashboard/EvolutionChart.tsx";
-import ReductionTips from "./components/Dashboard/ReductionTips.tsx";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import CarbonSummary from "../components/Dashboard/CarbonSummary.tsx";
+import CategoryChart from "../components/Dashboard/CategoryChart.tsx";
+import EvolutionChart from "../components/Dashboard/EvolutionChart.tsx";
+import ReductionTips from "../components/Dashboard/ReductionTips.tsx";
 
 export default function DashboardPage() {
     return (
