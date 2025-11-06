@@ -1,25 +1,41 @@
+"use client";
+import { useEffect, useState } from "react";
+import { CarbonService } from "@/domain/CarbonService";
+import type {CategoryData} from "@/domain/CategoryData";
+
 export default function CarbonSummary() {
-    const total = 5.8;
-    const categories = [
-        { name: "Transport", value: 2.1 },
-        { name: "Chauffage", value: 1.7 },
-        { name: "Alimentation", value: 1.2 },
-        { name: "Autres", value: 0.8 },
-    ];
+    const [categories, setCategories] = useState<CategoryData[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const results = await CarbonService.getCarbonSummary(1);
+                setCategories(results);
+            } catch (err: any) {
+                setErrorMsg(err.message ?? JSON.stringify(err));
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
+
+    if (loading) return <div>Chargement...</div>;
+    if (errorMsg) return <div className="text-red-500">Erreur : {errorMsg}</div>;
+    if (categories.length === 0) return <div>Aucune donnée disponible.</div>;
+
+    const total = categories.reduce((sum, c) => sum + c.value, 0);
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="text-3xl font-bold text-green-700">{total} tCO₂/an</div>
-            <div className="text-gray-600">Empreinte carbone totale</div>
-
-            <ul className="mt-4 space-y-2">
-                {categories.map((cat) => (
-                    <li
-                        key={cat.name}
-                        className="flex justify-between border-b pb-1 text-sm"
-                    >
-                        <span>{cat.name}</span>
-                        <span className="font-semibold">{cat.value} tCO₂</span>
+        <div>
+            <div className="text-3xl font-bold text-green-700">{total.toFixed(2)} tCO₂/an</div>
+            <ul>
+                {categories.map((c) => (
+                    <li key={c.name}>
+                        {c.name}: {c.value.toFixed(2)} tCO₂
                     </li>
                 ))}
             </ul>
