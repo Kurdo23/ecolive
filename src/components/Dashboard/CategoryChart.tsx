@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { CategoryService } from "@/domain/CategoryService";
 import type { CategoryData } from "@/domain/CategoryData";
@@ -28,15 +26,9 @@ export default function CategoryChart() {
                 setData(results);
             } catch (err: unknown) {
                 console.error("❌ Erreur:", err);
-
-                // on gère toutes les formes possibles d'erreurs
-                if (err instanceof Error) {
-                    setErrorMsg(err.message);
-                } else if (typeof err === "string") {
-                    setErrorMsg(err);
-                } else {
-                    setErrorMsg(JSON.stringify(err));
-                }
+                if (err instanceof Error) setErrorMsg(err.message);
+                else if (typeof err === "string") setErrorMsg(err);
+                else setErrorMsg(JSON.stringify(err));
             } finally {
                 setLoading(false);
             }
@@ -49,16 +41,19 @@ export default function CategoryChart() {
     if (errorMsg) return <div className="text-red-500">Erreur : {errorMsg}</div>;
     if (data.length === 0) return <div>Aucune donnée à afficher.</div>;
 
+    // transformation pour satisfaire les types attendus par recharts
+    const chartData = data.map((d) => ({ name: d.name, value: d.value }));
+
     return (
         <div className="w-full h-64">
             <ResponsiveContainer>
                 <PieChart>
                     <Pie
-                        data={data}
+                        data={chartData}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
-                        outerRadius={80}
+                        outerRadius={70}
                         fill="#8884d8"
                         dataKey="value"
                         label={(props: PieLabelRenderProps) => {
@@ -67,7 +62,7 @@ export default function CategoryChart() {
                             return `${name} ${pct.toFixed(0)}%`;
                         }}
                     >
-                        {data.map((_, index) => (
+                        {chartData.map((_, index) => (
                             <Cell key={index} fill={COLORS[index % COLORS.length]} />
                         ))}
                     </Pie>
