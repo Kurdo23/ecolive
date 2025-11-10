@@ -31,7 +31,7 @@ export default function CarbonSummary() {
 
     return (
         <div>
-            <div className="text-3xl font-bold text-green-700">{total.toFixed(2)} tCO₂/an</div>
+            <div className="text-3xl font-bold text-green-700">{total.toFixed(2)} tCO₂/mois</div>
             <ul>
                 {categories.map((c) => (
                     <li key={c.name}>

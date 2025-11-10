@@ -1,12 +1,12 @@
+import { useState, useEffect, useMemo } from "react";
 import SearchBar from "../components/Ranking/SearchBar";
 import TypeToggle from "../components/Ranking/TypeToggle";
-import CommunitySelector from "../components/Ranking/CommunitySelector";
 import RankingTable from "../components/Ranking/RankingTable";
 import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
-import { seedUsers, seedCommunities } from "../components/Ranking/data";
-import type { UserRank, CompanyRank } from "../components/Ranking/types";
-import { useMemo, useState } from "react";
+import { RankingService } from "@/domain/RankingService";
+import type { UserRank } from "@/domain/UserRank";
+import type { CompanyRank } from "@/components/Ranking/types.ts";
 
 const PAGE_SIZE = 8;
 
@@ -27,27 +27,56 @@ export default function RankingPage() {
     const [view, setView] = useState<"users" | "companies">("users");
     const [query, setQuery] = useState("");
     const [type, setType] = useState<"co2" | "effort">("co2");
-    const [community, setCommunity] = useState<string | null>(null);
     const [page, setPage] = useState(1);
+    const [users, setUsers] = useState<UserRank[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    const users: UserRank[] = seedUsers;
-    const communities = seedCommunities;
+    const currentUserId = "u3";
 
-    // Filter & sort users
+    // ⚡ Fetch users once
+    useEffect(() => {
+        let mounted = true;
+        const fetchUsers = async () => {
+            try {
+                const fetchedUsers = await RankingService.getUserRanks();
+                const safeUsers = fetchedUsers.map(u => ({
+                    ...u,
+                    monthly_avg: u.monthly_avg ?? 0,
+                    previous_month_avg: u.previous_month_avg ?? 0,
+                }));
+                if (mounted) setUsers(safeUsers);
+            } catch (err: unknown) {
+                if (err instanceof Error) setError(err.message);
+                else setError(JSON.stringify(err));
+            } finally {
+                if (mounted) setLoading(false);
+            }
+        };
+        fetchUsers();
+        return () => { mounted = false; };
+    }, []);
+
+    // Filter & sort users (plus de filtre par communauté)
     const filteredUsers = useMemo(() => {
         return users.filter(u => {
-            const byCommunity = community ? u.community_id === community : true;
-            const matchesQuery = !query || (u.name ?? "").toLowerCase().includes(query.toLowerCase()) || (u.email ?? "").toLowerCase().includes(query.toLowerCase());
-            return byCommunity && matchesQuery;
+            const matchesQuery =
+                !query ||
+                (u.username ?? "").toLowerCase().includes(query.toLowerCase());
+            return matchesQuery;
         });
-    }, [users, community, query]);
+    }, [users, query]);
 
     const sortedUsers = useMemo(() => {
         const copy = [...filteredUsers];
         if (type === "co2") {
             copy.sort((a, b) => (a.monthly_avg ?? Infinity) - (b.monthly_avg ?? Infinity));
         } else {
-            copy.sort((a, b) => ((b.previous_month_avg ?? 0) - (b.monthly_avg ?? 0)) - ((a.previous_month_avg ?? 0) - (a.monthly_avg ?? 0)));
+            copy.sort(
+                (a, b) =>
+                    ((b.previous_month_avg ?? 0) - (b.monthly_avg ?? 0)) -
+                    ((a.previous_month_avg ?? 0) - (a.monthly_avg ?? 0))
+            );
         }
         return copy;
     }, [filteredUsers, type]);
@@ -63,9 +92,11 @@ export default function RankingPage() {
     const sortedCompanies = useMemo(() => [...filteredCompanies].sort((a, b) => a.totalCarbon - b.totalCarbon), [filteredCompanies]);
     const paginatedCompanies = sortedCompanies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const currentUserId = "u3";
     const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+    if (loading) return <div>Chargement...</div>;
+    if (error) return <div className="text-red-500">{error}</div>;
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
@@ -73,14 +104,14 @@ export default function RankingPage() {
             <div className="flex gap-4 mb-4">
                 <button
                     className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors
-            ${view === "users" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
+                        ${view === "users" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
                     onClick={() => { setView("users"); setPage(1); }}
                 >
                     Classement Utilisateurs
                 </button>
                 <button
                     className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors
-            ${view === "companies" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
+                        ${view === "companies" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
                     onClick={() => { setView("companies"); setPage(1); }}
                 >
                     Classement Entreprises
@@ -93,9 +124,6 @@ export default function RankingPage() {
                     <div className="flex items-center gap-4 w-full md:w-auto">
                         <SearchBar value={query} onChange={setQuery} placeholder="Rechercher un utilisateur" />
                         <TypeToggle type={type} setType={(t) => { setType(t); setPage(1); }} />
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <CommunitySelector communities={communities} value={community} onChange={(c) => { setCommunity(c); setPage(1); }} />
                     </div>
                 </div>
             )}
