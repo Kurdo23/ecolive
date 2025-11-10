@@ -1,11 +1,11 @@
-import SignUpPage from "@/pages/SignUpPage.tsx";
+import SignInPage from "@/pages/SignInPage.tsx";
 
 function App() {
 
     return (
         <>
             <div>
-                <SignUpPage />
+                <SignInPage />
             </div>
         </>
     )

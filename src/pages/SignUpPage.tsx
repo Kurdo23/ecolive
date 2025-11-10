@@ -5,19 +5,17 @@ function SignUpPage() {
     return (
         <>
             <div className="w-100 flex flex-col items-center bg-white border-2 rounded-xs p-6">
-                <p className="text-4xl font-bold mb-6 mt-2">Se connecter</p>
-
+                <p className="text-4xl font-bold mb-6 mt-2">Crée ton compte</p>
                 <InputSignInUp placeholderInput="Email" typeInput="email"/>
+                <InputSignInUp placeholderInput="Votre nom" typeInput="text"/>
+                <InputSignInUp placeholderInput="Votre prénom" typeInput="text"/>
+                <InputSignInUp placeholderInput="Votre pseudo" typeInput="text"/>
                 <InputSignInUp placeholderInput="Mot de passe" typeInput="password"/>
-
-                <div className="w-full flex items-center mt-2 mb-4">
-                    <input id="checkbox" type="checkbox" className="h-4 ml-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"/>
-                    <label htmlFor="checkbox" className="ml-2 text-sm font-medium text-gray-900">
-                        Se souvenir de moi
-                    </label>
-                </div>
-
-                <Button textButton="Se connecter"></Button>
+                <InputSignInUp placeholderInput="Confirmer mot de passe" typeInput="password"/>
+                <Button onClickEvent={() => null} textButton="Créer mon compte"></Button>
+                <p className="font-semibold text-gray-500 text-sm p-2 m-2">
+                    Vous avez déjà un compte ? <span className="text-blue-500">Se connecter</span>
+                </p>
             </div>
         </>
     )
