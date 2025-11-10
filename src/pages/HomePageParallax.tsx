@@ -9,6 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import { motion } from "framer-motion";
 
 /**
  * HomePageParallax (with Awareness "slide" + Action tips modals)
@@ -18,9 +19,10 @@ import {
  */
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
-    const [mounted, setMounted] = useState(false);
+    const [, setMounted] = useState(false);
 
     // Targets (frames) for the cards
+    const awarenessRef = useRef<HTMLDivElement | null>(null);
     const comprendreRef = useRef<HTMLDivElement | null>(null);
     const agirRef = useRef<HTMLDivElement | null>(null);
     const motiverRef = useRef<HTMLDivElement | null>(null);
@@ -39,31 +41,26 @@ export default function HomePageParallax() {
 
     useLayoutEffect(() => setMounted(true), []);
 
+    // Hash navigation -> scroll to section on load or when hash changes
+
+    useEffect(() => {
+        const onScroll = () => setScrollY(window.scrollY);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+
+    useLayoutEffect(() => setMounted(true), []);
+
     // Safe scroll helper with retries in case ref isn't ready yet
     const safeScrollIntoView = (el: HTMLElement | null | undefined, attempt = 0) => {
         if (el) {
             try {
                 el.scrollIntoView({ behavior: "smooth", block: "start" });
                 return;
-            } catch (e) { print() }
+            } catch { /* empty */ }
         }
         if (attempt < 5) requestAnimationFrame(() => safeScrollIntoView(el ?? null, attempt + 1));
     };
-
-    // Hash navigation -> scroll to section on load or when hash changes
-    useEffect(() => {
-        const handleHash = () => {
-            const id = window.location.hash?.replace("#", "");
-            if (!id) return;
-            setTimeout(() => {
-                const el = document.getElementById(id);
-                if (el) safeScrollIntoView(el);
-            }, 0);
-        };
-        if (mounted) handleHash();
-        window.addEventListener("hashchange", handleHash);
-        return () => window.removeEventListener("hashchange", handleHash);
-    }, [mounted]);
 
     const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => (ev?: React.MouseEvent) => {
         ev?.preventDefault();
@@ -72,13 +69,21 @@ export default function HomePageParallax() {
         safeScrollIntoView(el);
     };
 
-    // Awareness: small static equivalences (no external deps)
+
     const equivalences = [
         { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
         { amount: "10 kg CO₂", eq: "≈ 1,5 h de chauffage gaz (maison)" },
         { amount: "100 kg CO₂", eq: "≈ 500 km en voiture" },
         { amount: "1 t CO₂", eq: "≈ un AR Paris–New York" },
+        {},
+        {}
     ];
+
+
+    const EQUIV = useMemo(
+        () => equivalences.filter((e: any): e is { amount: string; eq: string } => e && e.amount && e.eq),
+        [equivalences]
+    );
 
     // Action tips for modals (Agir)
     const ACTIONS = useMemo(
@@ -220,15 +225,28 @@ export default function HomePageParallax() {
             {/* === CONTENT on top of layers === */}
             <div className="relative z-10">
                 {/* AWARENESS SLIDE */}
-                <section className="min-h-[85vh] flex items-center justify-center px-6">
+                <section id="awareness" ref={awarenessRef} className="min-h-[85vh] flex items-center justify-center px-6">
                     <div className="text-center text-white drop-shadow-xl">
-                        <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">Votre impact, en équivalents concrets 🌍</h2>
+                        <h2 className="flex items-center justify-center gap-3 text-3xl md:text-5xl font-extrabold tracking-tight mb-4">
+                            Votre impact, en équivalents concrets
+                            <motion.div
+                                className="w-10 h-10"
+                                animate={{ rotate: 360 }}
+                                transition={{ repeat: Infinity, duration: 10, ease: "linear" }}
+                            >
+                                <img
+                                    src="https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg"
+                                    alt="Terre"
+                                    className="w-10 h-10 rounded-full shadow-md"
+                                />
+                            </motion.div>
+                        </h2>
                         <p className="max-w-2xl mx-auto text-lg opacity-90 mb-8">
                             Visualisez ce que représente le CO₂ pour mieux prioriser vos actions.
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
-                            {equivalences.map((e, i) => (
-                                <div key={i} className="rounded-2xl bg-black/30 backdrop-blur p-4 border border-white/10">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
+                            {EQUIV.map((e) => (
+                                <div key={`equiv-${e.amount}`} className="rounded-2xl bg-black/40 backdrop-blur p-4 border border-white/10 min-h-[104px]">
                                     <div className="text-2xl font-bold">{e.amount}</div>
                                     <div className="opacity-90">{e.eq}</div>
                                 </div>
@@ -363,35 +381,3 @@ export default function HomePageParallax() {
         </div>
     );
 }
-
-/* =============================
-   TESTS (extend __tests__/HomePageParallax.test.tsx)
-   ============================= */
-
-/**
- * Add tests for Agir dialogs:
- *
- * import React from 'react';
- * import { render, screen, fireEvent } from '@testing-library/react';
- * import '@testing-library/jest-dom';
- * import HomePageParallax from '@/pages/HomePageParallax';
- *
- * window.HTMLElement.prototype.scrollIntoView = jest.fn();
- *
- * describe('HomePageParallax dialogs', () => {
- *   test('renders action chips', () => {
- *     render(<HomePageParallax />);
- *     expect(screen.getByRole('button', { name: /Conseils Transport/i })).toBeInTheDocument();
- *     expect(screen.getByRole('button', { name: /Conseils Alimentation/i })).toBeInTheDocument();
- *     expect(screen.getByRole('button', { name: /Conseils Logement/i })).toBeInTheDocument();
- *   });
- *
- *   test('opens Transport dialog and shows 3 tip levels', () => {
- *     render(<HomePageParallax />);
- *     fireEvent.click(screen.getByRole('button', { name: /Conseils Transport/i }));
- *     expect(screen.getByText(/Facile/i)).toBeInTheDocument();
- *     expect(screen.getByText(/Moyen/i)).toBeInTheDocument();
- *     expect(screen.getByText(/Difficile/i)).toBeInTheDocument();
- *   });
- * });
- */
