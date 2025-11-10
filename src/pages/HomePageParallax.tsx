@@ -69,21 +69,32 @@ export default function HomePageParallax() {
         safeScrollIntoView(el);
     };
 
+    // 1 seul useEffect scroll
+    useEffect(() => {
+        const onScroll = () => setScrollY(window.scrollY);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
-    const equivalences = [
+// 1 seul useLayoutEffect
+    useLayoutEffect(() => setMounted(true), []);
+
+// fige le tableau
+    const equivalences = useMemo(() => ([
         { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
         { amount: "10 kg CO₂", eq: "≈ 1,5 h de chauffage gaz (maison)" },
         { amount: "100 kg CO₂", eq: "≈ 500 km en voiture" },
         { amount: "1 t CO₂", eq: "≈ un AR Paris–New York" },
-        {},
-        {}
-    ];
+    ]), []);
+    const SKELETON = { amount: "\u00A0", eq: "\u00A0" }; // espaces insécables
+    const slots = Array.from({ length: 4 });
 
-
+// filtre mémoïsé sans dépendances changeantes
     const EQUIV = useMemo(
-        () => equivalences.filter((e: any): e is { amount: string; eq: string } => e && e.amount && e.eq),
+        () => equivalences.filter((e): e is { amount: string; eq: string } => !!e?.amount && !!e?.eq),
         [equivalences]
     );
+
 
     // Action tips for modals (Agir)
     const ACTIONS = useMemo(
@@ -127,7 +138,7 @@ export default function HomePageParallax() {
             {/* === Parallax LAYERS === */}
             {/* Layer 1 - Mountains */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none"
                 style={{ transform: `translateY(${scrollY * layer1Speed}px)`, zIndex: 1 }}
                 aria-hidden
             >
@@ -165,7 +176,7 @@ export default function HomePageParallax() {
 
             {/* Layer 2 - Forest */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none"
                 style={{ transform: `translateY(${scrollY * layer2Speed}px)`, zIndex: 2 }}
                 aria-hidden
             >
@@ -191,7 +202,7 @@ export default function HomePageParallax() {
 
             {/* Layer 3 - Hills */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none"
                 style={{ transform: `translateY(${scrollY * layer3Speed}px)`, zIndex: 3 }}
                 aria-hidden
             >
@@ -244,13 +255,24 @@ export default function HomePageParallax() {
                         <p className="max-w-2xl mx-auto text-lg opacity-90 mb-8">
                             Visualisez ce que représente le CO₂ pour mieux prioriser vos actions.
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                            {EQUIV.map((e) => (
-                                <div key={`equiv-${e.amount}`} className="rounded-2xl bg-black/40 backdrop-blur p-4 border border-white/10 min-h-[104px]">
-                                    <div className="text-2xl font-bold">{e.amount}</div>
-                                    <div className="opacity-90">{e.eq}</div>
-                                </div>
-                            ))}
+                        <div className="text-center text-white drop-shadow-xl isolate"> {/* <— ajoute isolate */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
+                                {slots.map((_, i) => {
+                                    const it = EQUIV[i] ?? SKELETON;
+                                    const isSkeleton = !EQUIV[i];
+                                    return (
+                                        <div
+                                            key={`equiv-${i}`}
+                                            className={`rounded-2xl p-4 border border-white/10 min-h-[104px] ${
+                                                isSkeleton ? "bg-white/10" : "bg-black/40 backdrop-blur"
+                                            }`}
+                                        >
+                                            <div className={`text-2xl font-bold ${isSkeleton ? "opacity-0" : ""}`}>{it.amount}</div>
+                                            <div className={`${isSkeleton ? "opacity-0" : "opacity-90"}`}>{it.eq}</div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
                 </section>
