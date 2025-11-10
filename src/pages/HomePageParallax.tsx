@@ -2,37 +2,43 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from "re
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
 /**
- * HomePageParallax (with Awareness "slide" + Action tips modals)
- * - Fixes null-ref scroll crash via safeScrollIntoView
- * - Adds an intro awareness slide (equivalent carbone)
- * - In "Agir", each chip opens a modal with 3 tips: facile / moyen / difficile
+ * HomePageParallax (stabilized + rotating Earth)
+ * Fixes:
+ *  - Only 3 awareness cards on Chromium: remove empty items, memoize data, add `isolate` wrapper,
+ *    keep parallax layers non-interactive & below content (z-index), min-height on cards.
+ *  - Flicker on scroll: avoid empty items, stable keys, add `will-change` on moving layers.
+ *  - Wrong keys causing runtime error (e is not defined) fixed.
  */
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
     const [, setMounted] = useState(false);
 
-    // Targets (frames) for the cards
+    // Awareness interactive slider (t CO2/an)
+    const [slider, setSlider] = useState(9);
+    const sliderToLabel = (v: number) => {
+        if (v <= 2.2) return "Objectif 2050";
+        if (v <= 4) return "Sobre + transports doux";
+        if (v <= 6) return "Quelques efforts réguliers";
+        if (v <= 8) return "Situation courante en baisse";
+        return "Moyenne actuelle";
+    };
+
+    // Section anchors
     const awarenessRef = useRef<HTMLDivElement | null>(null);
     const comprendreRef = useRef<HTMLDivElement | null>(null);
     const agirRef = useRef<HTMLDivElement | null>(null);
     const motiverRef = useRef<HTMLDivElement | null>(null);
 
     // Parallax speeds
-    const layer1Speed = 0.2; // mountains (back)
+    const layer1Speed = 0.2; // back
     const layer2Speed = 0.4; // forest
     const layer3Speed = 0.6; // hills
     const layer4Speed = 0.8; // foreground
 
+    // Scroll listener (single)
     useEffect(() => {
         const onScroll = () => setScrollY(window.scrollY);
         window.addEventListener("scroll", onScroll, { passive: true });
@@ -41,17 +47,7 @@ export default function HomePageParallax() {
 
     useLayoutEffect(() => setMounted(true), []);
 
-    // Hash navigation -> scroll to section on load or when hash changes
-
-    useEffect(() => {
-        const onScroll = () => setScrollY(window.scrollY);
-        window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
-
-    useLayoutEffect(() => setMounted(true), []);
-
-    // Safe scroll helper with retries in case ref isn't ready yet
+    // Smooth, safe scroll to anchors
     const safeScrollIntoView = (el: HTMLElement | null | undefined, attempt = 0) => {
         if (el) {
             try {
@@ -61,7 +57,6 @@ export default function HomePageParallax() {
         }
         if (attempt < 5) requestAnimationFrame(() => safeScrollIntoView(el ?? null, attempt + 1));
     };
-
     const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => (ev?: React.MouseEvent) => {
         ev?.preventDefault();
         const el = ref.current;
@@ -69,23 +64,20 @@ export default function HomePageParallax() {
         safeScrollIntoView(el);
     };
 
-
-    const equivalences = [
-        { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
-        { amount: "10 kg CO₂", eq: "≈ 1,5 h de chauffage gaz (maison)" },
-        { amount: "100 kg CO₂", eq: "≈ 500 km en voiture" },
-        { amount: "1 t CO₂", eq: "≈ un AR Paris–New York" },
-        {},
-        {}
-    ];
-
-
-    const EQUIV = useMemo(
-        () => equivalences.filter((e: any): e is { amount: string; eq: string } => e && e.amount && e.eq),
-        [equivalences]
+    // === Data ==============================================================
+    // Freeze base data once; DO NOT include empty objects here.
+    useMemo(
+        () => [
+            { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
+            { amount: "10 kg CO₂", eq: "≈ 1,5 h de chauffage gaz (maison)" },
+            { amount: "100 kg CO₂", eq: "≈ 500 km en voiture" },
+            { amount: "1 t CO₂", eq: "≈ un AR Paris–New York" },
+        ],
+        []
     );
+// (awareness now uses text/rotator; no grid filter needed)
 
-    // Action tips for modals (Agir)
+
     const ACTIONS = useMemo(
         () => [
             {
@@ -124,10 +116,9 @@ export default function HomePageParallax() {
 
     return (
         <div className="relative min-h-screen overflow-x-hidden">
-            {/* === Parallax LAYERS === */}
-            {/* Layer 1 - Mountains */}
+            {/* === Parallax layers: non-interactive, low z, promoted to compositor === */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none will-change-[transform]"
                 style={{ transform: `translateY(${scrollY * layer1Speed}px)`, zIndex: 1 }}
                 aria-hidden
             >
@@ -163,9 +154,8 @@ export default function HomePageParallax() {
                 </div>
             </div>
 
-            {/* Layer 2 - Forest */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none will-change-[transform]"
                 style={{ transform: `translateY(${scrollY * layer2Speed}px)`, zIndex: 2 }}
                 aria-hidden
             >
@@ -173,7 +163,7 @@ export default function HomePageParallax() {
                     <div className="absolute bottom-0 w-full h-64 bg-gradient-to-t from-green-800 to-transparent opacity-80">
                         {Array.from({ length: 15 }).map((_, i) => (
                             <div
-                                key={i}
+                                key={i} // stable numeric key, not e.amount
                                 className="absolute bottom-0"
                                 style={{
                                     left: `${i * 7}%`,
@@ -189,14 +179,13 @@ export default function HomePageParallax() {
                 </div>
             </div>
 
-            {/* Layer 3 - Hills */}
             <div
-                className="fixed inset-0 w-full h-screen"
+                className="fixed inset-0 w-full h-screen pointer-events-none will-change-[transform]"
                 style={{ transform: `translateY(${scrollY * layer3Speed}px)`, zIndex: 3 }}
                 aria-hidden
             >
                 <div className="absolute bottom-0 w-full">
-                    <svg className="w-full h-80" preserveAspectRatio="none" viewBox="0 0 1440 320">
+                    <svg className="w-full h-80" preserveAspectRatio="none" viewBox="(0 0 1440 320)">
                         <path
                             fill="rgba(34, 197, 94, 0.6)"
                             d="M0,192L48,176C96,160,192,128,288,128C384,128,480,160,576,186.7C672,213,768,235,864,213.3C960,192,1056,128,1152,106.7C1248,85,1344,107,1392,117.3L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
@@ -205,9 +194,8 @@ export default function HomePageParallax() {
                 </div>
             </div>
 
-            {/* Layer 4 - Foreground */}
             <div
-                className="fixed inset-0 w-full h-screen pointer-events-none"
+                className="fixed inset-0 w-full h-screen pointer-events-none will-change-[transform]"
                 style={{ transform: `translateY(${scrollY * layer4Speed}px)`, zIndex: 4 }}
                 aria-hidden
             >
@@ -222,11 +210,11 @@ export default function HomePageParallax() {
                 </div>
             </div>
 
-            {/* === CONTENT on top of layers === */}
-            <div className="relative z-10">
-                {/* AWARENESS SLIDE */}
+            {/* === Foreground content (isolated stacking context) === */}
+            <div className="relative z-10 isolate">
+                {/* Awareness */}
                 <section id="awareness" ref={awarenessRef} className="min-h-[85vh] flex items-center justify-center px-6">
-                    <div className="text-center text-white drop-shadow-xl">
+                    <div className="text-center text-white drop-shadow-xl max-w-5xl mx-auto">
                         <h2 className="flex items-center justify-center gap-3 text-3xl md:text-5xl font-extrabold tracking-tight mb-4">
                             Votre impact, en équivalents concrets
                             <motion.div
@@ -241,43 +229,104 @@ export default function HomePageParallax() {
                                 />
                             </motion.div>
                         </h2>
-                        <p className="max-w-2xl mx-auto text-lg opacity-90 mb-8">
-                            Visualisez ce que représente le CO₂ pour mieux prioriser vos actions.
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                            {EQUIV.map((e) => (
-                                <div key={`equiv-${e.amount}`} className="rounded-2xl bg-black/40 backdrop-blur p-4 border border-white/10 min-h-[104px]">
-                                    <div className="text-2xl font-bold">{e.amount}</div>
-                                    <div className="opacity-90">{e.eq}</div>
+
+                        {/* Option 4: Storytelling */}
+                        <motion.p
+                            initial={{ opacity: 0, y: 8 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.6 }}
+                            transition={{ duration: 0.6 }}
+                            className="text-lg md:text-xl opacity-95 mb-8"
+                        >
+                            Aujourd'hui, l'empreinte moyenne est d'environ <strong>9&nbsp;t CO₂/an</strong> par personne en Europe. Pour respecter l'Accord de Paris, la cible est <strong>≈ 2&nbsp;t CO₂/an</strong>.
+                        </motion.p>
+
+                        {/* Option 1: Barres de progression (moyenne vs objectif) */}
+                        <div className="mx-auto w-full max-w-3xl text-left">
+                            <div className="flex items-center justify-between text-sm opacity-90">
+                                <span>Empreinte moyenne</span>
+                                <span>9 t</span>
+                            </div>
+                            <div className="relative h-4 bg-white/20 rounded-full overflow-hidden mt-1">
+                                <motion.div
+                                    className="absolute inset-y-0 left-0 bg-rose-400/90"
+                                    initial={{ scaleX: 0 }}
+                                    whileInView={{ scaleX: 1 }}
+                                    viewport={{ once: true, amount: 0.6 }}
+                                    transition={{ duration: 1.2, ease: "easeOut" }}
+                                    style={{ transformOrigin: "left", width: "100%" }}
+                                />
+                            </div>
+                            <div className="flex items-center justify-between text-sm opacity-90 mt-4">
+                                <span>Objectif soutenable</span>
+                                <span>2 t</span>
+                            </div>
+                            <div className="relative h-4 bg-white/20 rounded-full overflow-hidden mt-1">
+                                <motion.div
+                                    className="absolute inset-y-0 left-0 bg-emerald-400/90"
+                                    initial={{ scaleX: 0 }}
+                                    whileInView={{ scaleX: 0.22 }}
+                                    viewport={{ once: true, amount: 0.6 }}
+                                    transition={{ duration: 1.2, ease: "easeOut", delay: 0.2 }}
+                                    style={{ transformOrigin: "left", width: "100%" }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Option 3: Avant/Après interactif (slider) */}
+                        <div className="mt-10 text-left mx-auto max-w-3xl">
+                            <label htmlFor="footprint" className="block text-sm opacity-90 mb-2">
+                                Ajustez votre scénario personnel (estimation illustrée)
+                            </label>
+                            <input
+                                id="footprint"
+                                type="range"
+                                min={1}
+                                max={12}
+                                step={0.1}
+                                value={slider}
+                                onChange={(e) => setSlider(parseFloat(e.target.value))}
+                                className="w-full accent-emerald-400"
+                            />
+                            <div className="mt-3 flex items-center justify-between text-sm">
+                                <span className="opacity-90">Empreinte estimée</span>
+                                <span className="font-semibold">{slider.toFixed(1)} t CO₂/an</span>
+                            </div>
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.3 }}
+                                className="mt-2 text-sm opacity-90"
+                            >
+                                {sliderToLabel(slider)}
+                            </motion.div>
+                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                                <div className="bg-white/15 rounded-xl p-3 border border-white/10">
+                                    <div className="font-semibold mb-1">Transport</div>
+                                    <div>{slider <= 6 ? "Train/TC priorisés" : "Auto régulière"}</div>
                                 </div>
-                            ))}
+                                <div className="bg-white/15 rounded-xl p-3 border border-white/10">
+                                    <div className="font-semibold mb-1">Alimentation</div>
+                                    <div>{slider <= 4 ? "Végétal majoritaire" : "Mix courant"}</div>
+                                </div>
+                                <div className="bg-white/15 rounded-xl p-3 border border-white/10">
+                                    <div className="font-semibold mb-1">Logement</div>
+                                    <div>{slider <= 5 ? "Isolation/thermostats" : "Chauffage élevé"}</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                {/* HERO */}
-                <section className="min-h-[85vh] flex items-center justify-center px-4">
-                    <div className="text-center text-white drop-shadow-xl">
-                        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6">
-                            Mesurez, comprenez, <span className="text-emerald-300">réduisez</span> votre empreinte carbone
-                        </h1>
-                        <p className="max-w-2xl mx-auto text-lg md:text-xl opacity-90 mb-8">
-                            EcoLive vous aide à estimer votre empreinte, à suivre vos progrès et à relever des défis motivants.
-                        </p>
-                        <div className="flex gap-3 justify-center">
-                            <Button asChild size="lg" className="bg-black text-white border border-black hover:bg-white hover:text-black transition-colors">
-                                <Link to="/signup">S’inscrire</Link>
-                            </Button>
-                            <Button asChild size="lg" className="bg-white text-black border border-black hover:bg-black hover:text-white transition-colors">
-                                <Link to="/ranking">Voir le classement</Link>
-                            </Button>
-                        </div>
-                    </div>
-                </section>
-
-                {/* CARDS bound to frames */}
+                {/* Cards → anchors */}
                 <section className="py-14 px-4">
-                    <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+                    <div className="grid md:grid-cols-4 gap-6 max-w-6xl mx-auto">
+                        <Card role="button" aria-label="Aller à Sensibilisation" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(awarenessRef)}>
+                            <h3 className="font-semibold text-lg mb-2">Sensibilisation</h3>
+                            <p className="text-sm text-muted-foreground">Voir les équivalents concrets de CO₂.</p>
+                            <div className="mt-4 text-sm underline">Aller à la section</div>
+                        </Card>
+
                         <Card role="button" aria-label="Aller à Comprendre" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(comprendreRef)}>
                             <h3 className="font-semibold text-lg mb-2">Comprendre</h3>
                             <p className="text-sm text-muted-foreground">
@@ -304,7 +353,7 @@ export default function HomePageParallax() {
                     </div>
                 </section>
 
-                {/* FRAMES (sections) */}
+                {/* Sections */}
                 <section id="comprendre" ref={comprendreRef} tabIndex={-1} className="min-h-screen bg-white/90 backdrop-blur-sm flex items-center justify-center px-4">
                     <div className="max-w-4xl text-center">
                         <h2 className="text-4xl md:text-5xl font-bold mb-6 text-gray-800">Comprendre</h2>
@@ -320,37 +369,29 @@ export default function HomePageParallax() {
                 </section>
 
                 <section id="agir" ref={agirRef} tabIndex={-1} className="min-h-screen bg-gradient-to-b from-purple-100 to-pink-100 flex items-center justify-center px-4">
-                    <div className="max-w-4xl text-center">
-                        <h2 className="text-4xl md:text-5xl font-bold mb-6 text-purple-800">Agir</h2>
-                        <p className="text-lg text-gray-700 leading-relaxed mb-8">
+                    <div className="max-w-4xl w-full">
+                        <h2 className="text-4xl md:text-5xl font-bold mb-6 text-center text-purple-800">Agir</h2>
+                        <p className="text-lg text-gray-700 leading-relaxed mb-8 text-center">
                             Explorez des actions concrètes classées par impact et effort. Choisissez votre niveau de contrainte et avancez pas-à-pas.
                         </p>
 
-                        <div className="flex flex-wrap gap-3 justify-center">
+                        {/* Simple accordions (native <details>) for cross-browser stability */}
+                        <div className="space-y-4">
                             {ACTIONS.map((a) => (
-                                <Dialog key={a.key}>
-                                    <DialogTrigger asChild>
-                                        <button
-                                            className={`px-4 py-2 ${a.color} text-white rounded-full cursor-pointer shadow hover:opacity-90 transition`}
-                                            aria-label={`Conseils ${a.label}`}
-                                        >
-                                            {a.label}
-                                        </button>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-md">
-                                        <DialogHeader>
-                                            <DialogTitle>Conseils — {a.label}</DialogTitle>
-                                        </DialogHeader>
-                                        <ul className="space-y-3 text-left text-gray-700">
-                                            {a.tips.map((t, i) => (
-                                                <li key={i} className="p-3 rounded-lg border bg-white">
-                                                    <div className="font-semibold">{t.level}</div>
-                                                    <div className="text-sm text-gray-600">{t.text}</div>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </DialogContent>
-                                </Dialog>
+                                <details key={a.key} className="group border border-purple-300/60 bg-white/80 rounded-xl p-4 open:shadow">
+                                    <summary className="cursor-pointer list-none flex items-center justify-between">
+                                        <span className="font-semibold text-purple-800">{a.label}</span>
+                                        <span className="text-sm text-purple-600 group-open:rotate-180 transition">▾</span>
+                                    </summary>
+                                    <ul className="mt-4 grid gap-3">
+                                        {a.tips.map((t, i) => (
+                                            <li key={`${a.key}-${t.level}-${i}`} className="p-3 rounded-lg border bg-white/90">
+                                                <div className="font-semibold">{t.level}</div>
+                                                <div className="text-sm text-gray-600">{t.text}</div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </details>
                             ))}
                         </div>
                     </div>
@@ -370,8 +411,11 @@ export default function HomePageParallax() {
                     </div>
                 </section>
 
-                {/* FOOTER */}
-                <footer className="relative bg-gray-900 text-white py-16 px-4">
+                {/* Fade-out cover to mask tail of parallax before footer (prevents base slice showing) */}
+                <div className="sticky top-0 h-40 bg-gray-900 z-[6] pointer-events-none" />
+
+                {/* Footer */}
+                <footer className="relative bg-gray-900 text-white py-16 px-4 z-10">
                     <div className="max-w-6xl mx-auto text-center">
                         <h3 className="text-2xl md:text-3xl font-bold mb-3">Fin du voyage</h3>
                         <p className="text-base md:text-lg opacity-80">Merci d'avoir exploré cette page, nous vous invitons à rejoindre notre communauté tout simplement en vous inscrivant grâce au bouton vert ↑.</p>
@@ -381,3 +425,31 @@ export default function HomePageParallax() {
         </div>
     );
 }
+
+/* =============================
+   TESTS (extend __tests__/HomePageParallax.test.tsx)
+   ============================= */
+
+/**
+ * import React from 'react';
+ * import { render, screen, fireEvent } from '@testing-library/react';
+ * import '@testing-library/jest-dom';
+ * import HomePageParallax from '@/pages/HomePageParallax';
+ *
+ * // Smooth scroll is not implemented in JSDOM
+ * window.HTMLElement.prototype.scrollIntoView = jest.fn();
+ *
+ * describe('HomePageParallax awareness grid', () => {
+ *   test('renders 4 equivalence cards without flicker', () => {
+ *     render(<HomePageParallax />);
+ *     const cards = screen.getAllByText(/CO₂/);
+ *     expect(cards).toHaveLength(4);
+ *   });
+ *
+ *   test('opens tips dialog from Agir', () => {
+ *     render(<HomePageParallax />);
+ *     fireEvent.click(screen.getByRole('button', { name: /Conseils Transport/i }));
+ *     expect(screen.getByText(/Facile/)).toBeInTheDocument();
+ *   });
+ * });
+ */

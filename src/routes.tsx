@@ -1,11 +1,13 @@
 import { createBrowserRouter } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import HomePageParallax from "@/pages/HomePageParallax.tsx";
-import RankingPage from "@/pages/RankingPage.tsx";
-import DashboardPage from "@/pages/DashboardPage.tsx";
+import DashboardPage from "@/pages/DashboardPage";
+import RankingPage from "@/pages/RankingPage";
+
 // todo import HomePage from "@/pages/HomePage"; version simple
 // import SignInPage from "@/pages/SignInPage";
 // import SignUpPage from "@/pages/SignUpPage";
+
 
 export const router = createBrowserRouter([
     {
