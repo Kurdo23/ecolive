@@ -20,7 +20,7 @@ export default function HomePageParallax() {
     const [slider, setSlider] = useState(9);
     const sliderToLabel = (v: number) => {
         if (v <= 2.2) return "Objectif 2050";
-        if (v <= 4) return "Sobre + transports doux";
+        if (v <= 4) return "Sobre et transports doux";
         if (v <= 6) return "Quelques efforts réguliers";
         if (v <= 8) return "Situation courante en baisse";
         return "Moyenne actuelle";
@@ -43,6 +43,13 @@ export default function HomePageParallax() {
         const onScroll = () => setScrollY(window.scrollY);
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+
+    useEffect(() => {
+        document.body.classList.add("home-gradient");
+        return () => {
+            document.body.classList.remove("home-gradient");
+        };
     }, []);
 
     useLayoutEffect(() => setMounted(true), []);
@@ -115,7 +122,16 @@ export default function HomePageParallax() {
     );
 
     return (
+
         <div className="relative min-h-screen overflow-x-hidden">
+            <div
+                className="absolute bottom-0 left-0 w-full h-40 pointer-events-none"
+                style={{
+                    background: "linear-gradient(to bottom, transparent 0%, #d7f7d7 100%)"
+                }}
+            />
+            <div className="absolute bottom-0 w-full h-40 bg-gradient-to-b from-transparent to-[#d7f7d7] pointer-events-none" />
+
             {/* === Parallax layers: non-interactive, low z, promoted to compositor === */}
             <div
                 className="fixed inset-0 w-full h-screen pointer-events-none will-change-[transform]"
@@ -185,7 +201,11 @@ export default function HomePageParallax() {
                 aria-hidden
             >
                 <div className="absolute bottom-0 w-full">
-                    <svg className="w-full h-80" preserveAspectRatio="none" viewBox="(0 0 1440 320)">
+                    <svg
+                        className="w-full h-[26rem] md:h-[28rem] overflow-visible"
+                        preserveAspectRatio="none"
+                        viewBox="0 0 1440 320"               // ← 1) viewBox corrigé (sans parenthèses)
+                    >
                         <path
                             fill="rgba(34, 197, 94, 0.6)"
                             d="M0,192L48,176C96,160,192,128,288,128C384,128,480,160,576,186.7C672,213,768,235,864,213.3C960,192,1056,128,1152,106.7C1248,85,1344,107,1392,117.3L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
@@ -206,7 +226,6 @@ export default function HomePageParallax() {
                             d="M0,224L60,240C120,256,240,288,360,277.3C480,267,600,213,720,202.7C840,192,960,224,1080,240C1200,256,1320,256,1380,256L1440,256L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"
                         />
                     </svg>
-                    <div className="absolute bottom-0 w-full h-20 bg-gradient-to-t from-green-700 to-transparent opacity-60" />
                 </div>
             </div>
 
@@ -425,31 +444,3 @@ export default function HomePageParallax() {
         </div>
     );
 }
-
-/* =============================
-   TESTS (extend __tests__/HomePageParallax.test.tsx)
-   ============================= */
-
-/**
- * import React from 'react';
- * import { render, screen, fireEvent } from '@testing-library/react';
- * import '@testing-library/jest-dom';
- * import HomePageParallax from '@/pages/HomePageParallax';
- *
- * // Smooth scroll is not implemented in JSDOM
- * window.HTMLElement.prototype.scrollIntoView = jest.fn();
- *
- * describe('HomePageParallax awareness grid', () => {
- *   test('renders 4 equivalence cards without flicker', () => {
- *     render(<HomePageParallax />);
- *     const cards = screen.getAllByText(/CO₂/);
- *     expect(cards).toHaveLength(4);
- *   });
- *
- *   test('opens tips dialog from Agir', () => {
- *     render(<HomePageParallax />);
- *     fireEvent.click(screen.getByRole('button', { name: /Conseils Transport/i }));
- *     expect(screen.getByText(/Facile/)).toBeInTheDocument();
- *   });
- * });
- */
