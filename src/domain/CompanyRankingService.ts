@@ -1,39 +1,57 @@
 import { supabase } from "@/api/supabaseClient";
 import type { CompanyRank } from "@/domain/CompanyRank";
 
-
 export class CompanyRankingService {
     /**
      * Récupère toutes les entreprises certifiées et calcule leur empreinte carbone
      * en additionnant celle de leurs membres.
      */
     static async getCertifiedCompanies(): Promise<CompanyRank[]> {
-        console.log("Fetching certified companies...");
+
         const { data: groups, error } = await supabase
             .from("Group")
             .select("idGroup, name, isCertified")
             .eq("isCertified", true);
 
-        if (error) throw error;
-        if (!groups || groups.length === 0) return [];
+        if (error) {
+            console.error("❌ [CompanyRankingService] Error fetching groups:", error.message);
+            throw error;
+        }
+        if (!groups || groups.length === 0) {
+            console.warn("⚠️ [CompanyRankingService] No certified companies found.");
+            return [];
+        }
+
 
         const companies: CompanyRank[] = [];
 
         for (const g of groups) {
-            // Récupérer les membres du groupe
+
             const { data: members, error: memberError } = await supabase
                 .from("GroupMember")
                 .select("idUser")
                 .eq("idGroup", g.idGroup);
 
-            if (memberError) throw memberError;
+            if (memberError) {
+                console.error(`❌ [CompanyRankingService] Error fetching members for group ${g.idGroup}:`, memberError.message);
+                continue;
+            }
+
 
             let totalCarbon = 0;
 
-            // Calculer l'empreinte carbone pour chaque membre
             for (const m of members ?? []) {
-                const userCarbon = await CompanyRankingService.computeUserCarbon(m.idUser);
-                totalCarbon += userCarbon;
+                if (!m.idUser || m.idUser === "null") {
+                    console.warn(`⚠️ [CompanyRankingService] Skipping member with invalid idUser in group ${g.idGroup}`, m);
+                    continue;
+                }
+
+                try {
+                    const userCarbon = await CompanyRankingService.computeUserCarbon(m.idUser);
+                    totalCarbon += userCarbon;
+                } catch (err) {
+                    console.error(`❌ [CompanyRankingService] Error computing carbon for user ${m.idUser}:`, err);
+                }
             }
 
             companies.push({
@@ -49,10 +67,13 @@ export class CompanyRankingService {
     /**
      * Calcule l'empreinte carbone d'un utilisateur en se basant sur son dernier questionnaire.
      */
-    private static async computeUserCarbon(userId: number): Promise<number> {
-        let total = 0;
+    private static async computeUserCarbon(userId: string | null): Promise<number> {
 
-        // Récupérer le dernier questionnaire
+        if (!userId || userId === "null") {
+            console.warn(`⚠️ [computeUserCarbon] Invalid userId (${userId}), skipping.`);
+            return 0;
+        }
+
         const { data: questionary, error: qError } = await supabase
             .from("Questionary")
             .select("idQuestionary")
@@ -61,23 +82,30 @@ export class CompanyRankingService {
             .limit(1)
             .maybeSingle();
 
-        if (qError) throw qError;
-        if (!questionary) return 0;
+        if (qError) {
+            console.error(`❌ [computeUserCarbon] Error fetching questionnaire for userId=${userId}:`, qError.message);
+            throw qError;
+        }
+        if (!questionary) {
+            console.warn(`⚠️ [computeUserCarbon] No questionnaire found for userId=${userId}`);
+            return 0;
+        }
 
         const questionaryId = questionary.idQuestionary;
 
-        // Récupérer les choix multiples
+        let total = 0;
+
+        // Fetch choices
         const { data: choices, error: cError } = await supabase
             .from("Choice")
             .select("idMultipleChoicesAnswer")
             .eq("idQuestionary", questionaryId);
-
         if (cError) throw cError;
 
+        // Fetch multiple choice answers
         const { data: mcAnswers, error: mcError } = await supabase
             .from("MultipleChoicesAnswer")
             .select("idMultipleChoicesAnswer, value");
-
         if (mcError) throw mcError;
 
         const mcMap = new Map<number, number>();
@@ -88,19 +116,17 @@ export class CompanyRankingService {
             if (val) total += val;
         });
 
-        // Récupérer les réponses libres
+        // Fetch encoded answers
         const { data: encodedAnswers, error: eaError } = await supabase
             .from("EncodedAnswer")
             .select("idQuestion, value")
             .eq("idQuestionary", questionaryId);
-
         if (eaError) throw eaError;
 
-        // Récupérer les coefficients
+        // Fetch coefficients
         const { data: coeficients, error: coefError } = await supabase
             .from("Coeficient")
             .select("idQuestion, value");
-
         if (coefError) throw coefError;
 
         const coefByQuestion = new Map<number, number>();

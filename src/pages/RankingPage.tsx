@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect, useMemo } from "react";
 import SearchBar from "../components/Ranking/SearchBar";
 import TypeToggle from "../components/Ranking/TypeToggle";
@@ -10,6 +9,8 @@ import { RankingService } from "@/domain/RankingService";
 import type { UserRank } from "@/domain/UserRank";
 import { useCompanyRankingStore } from "@/store/useCompanyRankingStore";
 
+//TODO: afficher que les 10 premiers users puis les utilisateurs au dessus et en dessous du user courant
+
 const PAGE_SIZE = 8;
 
 export default function RankingPage() {
@@ -17,13 +18,12 @@ export default function RankingPage() {
     const [query, setQuery] = useState("");
     const [type, setType] = useState<"co2" | "effort">("co2");
     const [page, setPage] = useState(1);
-
     const [users, setUsers] = useState<UserRank[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const currentUserId = 3; // exemple
 
-    // 🏢 Zustand store pour les entreprises
+    const currentUserId = "78273e1f-25d9-4d5f-b9a6-48a577c1bc19"; // exemple
+
     const {
         companies,
         loading: companyLoading,
@@ -31,7 +31,6 @@ export default function RankingPage() {
         fetchCompanies,
     } = useCompanyRankingStore();
 
-    // Fetch users
     useEffect(() => {
         let mounted = true;
         const fetchUsers = async () => {
@@ -41,6 +40,7 @@ export default function RankingPage() {
                     ...u,
                     monthly_avg: u.monthly_avg ?? 0,
                     previous_month_avg: u.previous_month_avg ?? 0,
+                    effort: u.effort ?? 0,
                 }));
                 if (mounted) setUsers(safeUsers);
             } catch (err: unknown) {
@@ -51,40 +51,30 @@ export default function RankingPage() {
             }
         };
         fetchUsers();
-
-        // ✅ fetch entreprises (une seule fois)
         fetchCompanies();
-
         return () => {
             mounted = false;
         };
     }, [fetchCompanies]);
 
-    // 🔎 Filtrage utilisateurs
     const filteredUsers = useMemo(() => {
         return users.filter((u) =>
             (u.username ?? "").toLowerCase().includes(query.toLowerCase())
         );
     }, [users, query]);
 
-    // 🔢 Tri utilisateurs
     const sortedUsers = useMemo(() => {
         const copy = [...filteredUsers];
         if (type === "co2") {
             copy.sort((a, b) => (a.monthly_avg ?? Infinity) - (b.monthly_avg ?? Infinity));
         } else {
-            copy.sort(
-                (a, b) =>
-                    ((b.previous_month_avg ?? 0) - (b.monthly_avg ?? 0)) -
-                    ((a.previous_month_avg ?? 0) - (a.monthly_avg ?? 0))
-            );
+            copy.sort((a, b) => (b.effort ?? 0) - (a.effort ?? 0)); // ✅ plus gros effort en premier
         }
         return copy;
     }, [filteredUsers, type]);
 
     const paginatedUsers = sortedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    // 🏢 Filtrage entreprises depuis Zustand
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) =>
             c.name.toLowerCase().includes(query.toLowerCase())
@@ -110,7 +100,6 @@ export default function RankingPage() {
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
-            {/* Boutons de bascule */}
             <div className="flex gap-4 mb-4">
                 <button
                     className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors ${
@@ -140,7 +129,6 @@ export default function RankingPage() {
                 </button>
             </div>
 
-            {/* 🔍 Barre de recherche */}
             {view === "users" && (
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
                     <div className="flex items-center gap-4 w-full md:w-auto">
@@ -162,7 +150,6 @@ export default function RankingPage() {
                     </div>
                 </div>
             )}
-
             {view === "companies" && (
                 <div className="flex mb-4 w-full md:w-80">
                     <SearchBar
@@ -176,7 +163,6 @@ export default function RankingPage() {
                 </div>
             )}
 
-            {/* 🧾 Table */}
             <div className="bg-white shadow rounded border">
                 {view === "users" ? (
                     <RankingTable
@@ -192,14 +178,13 @@ export default function RankingPage() {
                 )}
             </div>
 
-            {/* 📄 Pagination */}
             <div className="flex items-center justify-between mt-4">
                 <div className="text-sm text-gray-600">
                     {Math.min((page - 1) * PAGE_SIZE + 1, total)} -{" "}
                     {Math.min(page * PAGE_SIZE, total)} de {total}{" "}
                     {view === "users" ? "utilisateurs" : "entreprises"}
                 </div>
-                <Pagination page={page} setPage={setPage} totalPages={totalPages} />
+                <Pagination page={page} setPage={setPage} totalPages={totalPages}/>
             </div>
         </div>
     );

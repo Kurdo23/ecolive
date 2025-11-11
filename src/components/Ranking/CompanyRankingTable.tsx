@@ -18,23 +18,25 @@ export default function CompanyRankingTable({
     if (!rows || rows.length === 0) return <div>Aucune entreprise certifiée à afficher.</div>;
 
     return (
-        <table className="w-full border-collapse">
-            <thead>
-            <tr className="bg-gray-100">
-                <th className="px-12 py-4 text-center w-20">#</th>
-                <th className="px-12 py-4 text-center min-w-[300px]">Entreprise</th>
-                <th className="px-12 py-4 text-center min-w-[300px]">Empreinte carbone totale</th>
-            </tr>
-            </thead>
-            <tbody>
-            {rows.map((company, idx) => (
-                <tr key={company.id} className="border-t hover:bg-gray-50">
-                    <td className="px-12 py-4 text-center">{offset + idx + 1}</td>
-                    <td className="px-12 py-4 text-center">{company.name}</td>
-                    <td className="px-12 py-4 text-center">{fmt(company.totalCarbon)}</td>
+        <div className="overflow-x-auto">
+            <table className="min-w-full border border-gray-300 text-left">
+                <thead className="bg-gray-100">
+                <tr>
+                    <th className="px-4 py-2 border">#</th>
+                    <th className="px-4 py-2 border">Entreprise</th>
+                    <th className="px-4 py-2 border">Empreinte carbone totale</th>
                 </tr>
-            ))}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                {rows.map((company, idx) => (
+                    <tr key={company.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-2 border">{offset + idx + 1}</td>
+                        <td className="px-4 py-2 border">{company.name}</td>
+                        <td className="px-4 py-2 border">{fmt(company.totalCarbon)}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
