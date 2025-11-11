@@ -6,7 +6,7 @@ import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
 import { RankingService } from "@/domain/RankingService";
 import type { UserRank } from "@/domain/UserRank";
-import type { CompanyRank } from "@/components/Ranking/types.ts";
+import type { CompanyRank } from "../components/Ranking/types";
 
 const PAGE_SIZE = 8;
 
@@ -31,10 +31,9 @@ export default function RankingPage() {
     const [users, setUsers] = useState<UserRank[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const currentUserId = 3; // corrigé en number
 
-    const currentUserId = "u3";
-
-    // ⚡ Fetch users once
+    // Fetch users
     useEffect(() => {
         let mounted = true;
         const fetchUsers = async () => {
@@ -54,19 +53,19 @@ export default function RankingPage() {
             }
         };
         fetchUsers();
-        return () => { mounted = false; };
+        return () => {
+            mounted = false;
+        };
     }, []);
 
-    // Filter & sort users (plus de filtre par communauté)
+    // Filter users by query
     const filteredUsers = useMemo(() => {
-        return users.filter(u => {
-            const matchesQuery =
-                !query ||
-                (u.username ?? "").toLowerCase().includes(query.toLowerCase());
-            return matchesQuery;
-        });
+        return users.filter(u =>
+            (u.username ?? "").toLowerCase().includes(query.toLowerCase())
+        );
     }, [users, query]);
 
+    // Sort users
     const sortedUsers = useMemo(() => {
         const copy = [...filteredUsers];
         if (type === "co2") {
@@ -81,15 +80,20 @@ export default function RankingPage() {
         return copy;
     }, [filteredUsers, type]);
 
+    // Pagination
     const paginatedUsers = sortedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    // Filter & sort companies
+    // Companies filtering
     const filteredCompanies = useMemo(() => {
         if (!query) return seedCompanies;
         return seedCompanies.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
     }, [query]);
 
-    const sortedCompanies = useMemo(() => [...filteredCompanies].sort((a, b) => a.totalCarbon - b.totalCarbon), [filteredCompanies]);
+    const sortedCompanies = useMemo(
+        () => [...filteredCompanies].sort((a, b) => a.totalCarbon - b.totalCarbon),
+        [filteredCompanies]
+    );
+
     const paginatedCompanies = sortedCompanies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
@@ -103,42 +107,71 @@ export default function RankingPage() {
             {/* View switch */}
             <div className="flex gap-4 mb-4">
                 <button
-                    className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors
-                        ${view === "users" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
-                    onClick={() => { setView("users"); setPage(1); }}
+                    className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors ${
+                        view === "users"
+                            ? "bg-green-500 text-white hover:bg-green-600"
+                            : "bg-gray-200 text-gray-800 hover:bg-gray-300"
+                    }`}
+                    onClick={() => {
+                        setView("users");
+                        setPage(1);
+                    }}
                 >
                     Classement Utilisateurs
                 </button>
                 <button
-                    className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors
-                        ${view === "companies" ? "bg-green-500 text-white hover:bg-green-600" : "bg-gray-200 text-gray-800 hover:bg-gray-300"}`}
-                    onClick={() => { setView("companies"); setPage(1); }}
+                    className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors ${
+                        view === "companies"
+                            ? "bg-green-500 text-white hover:bg-green-600"
+                            : "bg-gray-200 text-gray-800 hover:bg-gray-300"
+                    }`}
+                    onClick={() => {
+                        setView("companies");
+                        setPage(1);
+                    }}
                 >
                     Classement Entreprises
                 </button>
             </div>
 
-            {/* Top controls */}
+            {/* Controls */}
             {view === "users" && (
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
                     <div className="flex items-center gap-4 w-full md:w-auto">
-                        <SearchBar value={query} onChange={setQuery} placeholder="Rechercher un utilisateur" />
+                        <SearchBar
+                            value={query}
+                            onChange={(v) => {
+                                setQuery(v);
+                                setPage(1); // reset pagination
+                            }}
+                            placeholder="Rechercher un utilisateur"
+                        />
                         <TypeToggle type={type} setType={(t) => { setType(t); setPage(1); }} />
                     </div>
                 </div>
             )}
 
-            {/* Search bar for companies */}
             {view === "companies" && (
                 <div className="flex mb-4 w-full md:w-80">
-                    <SearchBar value={query} onChange={setQuery} placeholder="Rechercher une entreprise" />
+                    <SearchBar
+                        value={query}
+                        onChange={(v) => {
+                            setQuery(v);
+                            setPage(1);
+                        }}
+                        placeholder="Rechercher une entreprise"
+                    />
                 </div>
             )}
 
             {/* Table */}
             <div className="bg-white shadow rounded border">
                 {view === "users" ? (
-                    <RankingTable rows={paginatedUsers} offset={(page - 1) * PAGE_SIZE} currentUserId={currentUserId} />
+                    <RankingTable
+                        rows={paginatedUsers}
+                        offset={(page - 1) * PAGE_SIZE}
+                        currentUserId={currentUserId}
+                    />
                 ) : (
                     <CompanyRankingTable rows={paginatedCompanies} offset={(page - 1) * PAGE_SIZE} />
                 )}
@@ -147,7 +180,8 @@ export default function RankingPage() {
             {/* Footer / pagination */}
             <div className="flex items-center justify-between mt-4">
                 <div className="text-sm text-gray-600">
-                    {Math.min((page - 1) * PAGE_SIZE + 1, total)} - {Math.min(page * PAGE_SIZE, total)} de {total} {view === "users" ? "utilisateurs" : "entreprises"}
+                    {Math.min((page - 1) * PAGE_SIZE + 1, total)} - {Math.min(page * PAGE_SIZE, total)} de {total}{" "}
+                    {view === "users" ? "utilisateurs" : "entreprises"}
                 </div>
                 <Pagination page={page} setPage={setPage} totalPages={totalPages} />
             </div>

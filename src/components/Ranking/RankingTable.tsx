@@ -1,8 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRankingStore } from "@/store/useRankingStore";
-
 function getXpBadge(xp: number): string {
     if (xp < 50) return "🌱";
     if (xp < 150) return "🌿";
@@ -10,38 +7,49 @@ function getXpBadge(xp: number): string {
     return "🌲";
 }
 
-export default function RankingTable({ currentUserId }: { currentUserId: string | null }) {
-    const { users, loading, error, fetchUserRanks } = useRankingStore();
+type UserRank = {
+    id: number; // corrigé pour correspondre à ton type réel
+    username: string | null;
+    xp: number | null;
+    monthly_avg: number | null;
+    effort: number | null;
+};
 
-    useEffect(() => {
-        fetchUserRanks();
-    }, [fetchUserRanks]);
-
-    if (loading) return <div>Chargement du classement...</div>;
-    if (error) return <div className="text-red-500">Erreur : {error}</div>;
-    if (!users || users.length === 0) return <div>Aucun utilisateur à afficher.</div>;
+export default function RankingTable({
+                                         rows,
+                                         offset,
+                                         currentUserId,
+                                     }: {
+    rows: UserRank[];
+    offset: number;
+    currentUserId: number | null; // corrigé
+}) {
+    if (!rows || rows.length === 0) return <div>Aucun utilisateur à afficher.</div>;
 
     return (
-        <table className="min-w-full divide-y">
+        <table className="w-full border-collapse">
             <thead>
-            <tr className="bg-white">
-                <th className="px-4 py-2">#</th>
-                <th className="px-4 py-2">Username</th>
-                <th className="px-4 py-2">Badge</th>
-                <th className="px-4 py-2">Empreinte carbone</th>
-                <th className="px-4 py-2">Effort</th>
+            <tr className="bg-gray-100">
+                <th className="px-6 py-3 text-center">#</th>
+                <th className="px-6 py-3 text-left">Username</th>
+                <th className="px-6 py-3 text-center">Badge</th>
+                <th className="px-6 py-3 text-center">Empreinte carbone</th>
+                <th className="px-6 py-3 text-center">Effort</th>
             </tr>
             </thead>
             <tbody>
-            {users.map((user, idx) => (
-                <tr key={user.id} className={user.id === Number(currentUserId) ? "bg-green-50" : ""}>
-                    <td className="px-4 py-2">{idx + 1}</td>
-                    <td className="px-4 py-2">{user.username ?? "(Sans username)"}</td>
-                    <td className="px-4 py-2 text-center">{getXpBadge(user.xp ?? 0)}</td>
-                    <td className="px-4 py-2">
+            {rows.map((user, idx) => (
+                <tr
+                    key={user.id}
+                    className={`border-t ${user.id === currentUserId ? "bg-green-100" : ""}`}
+                >
+                    <td className="px-6 py-3 text-center">{offset + idx + 1}</td>
+                    <td className="px-6 py-3 text-left">{user.username ?? "(Sans username)"}</td>
+                    <td className="px-6 py-3 text-center">{getXpBadge(user.xp ?? 0)}</td>
+                    <td className="px-6 py-3 text-center">
                         {user.monthly_avg !== null ? user.monthly_avg.toFixed(2) : "-"}
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="px-6 py-3 text-center">
                         {user.effort !== null ? user.effort.toFixed(2) : "-"}
                     </td>
                 </tr>
