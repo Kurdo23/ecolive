@@ -1,4 +1,7 @@
-import type { UserRank } from "@/domain/UserRank";
+"use client";
+
+import { useEffect } from "react";
+import { useRankingStore } from "@/store/useRankingStore";
 
 function getXpBadge(xp: number): string {
     if (xp < 50) return "🌱";
@@ -7,15 +10,16 @@ function getXpBadge(xp: number): string {
     return "🌲";
 }
 
-export default function RankingTable({
-                                         rows,
-                                         currentUserId
-                                     }: {
-    rows: UserRank[],
-    currentUserId: string | null,
-    offset?: number
-}) {
-    if (!rows || rows.length === 0) return <div>Aucun utilisateur à afficher.</div>;
+export default function RankingTable({ currentUserId }: { currentUserId: string | null }) {
+    const { users, loading, error, fetchUserRanks } = useRankingStore();
+
+    useEffect(() => {
+        fetchUserRanks();
+    }, [fetchUserRanks]);
+
+    if (loading) return <div>Chargement du classement...</div>;
+    if (error) return <div className="text-red-500">Erreur : {error}</div>;
+    if (!users || users.length === 0) return <div>Aucun utilisateur à afficher.</div>;
 
     return (
         <table className="min-w-full divide-y">
@@ -29,7 +33,7 @@ export default function RankingTable({
             </tr>
             </thead>
             <tbody>
-            {rows.map((user, idx) => (
+            {users.map((user, idx) => (
                 <tr key={user.id} className={user.id === Number(currentUserId) ? "bg-green-50" : ""}>
                     <td className="px-4 py-2">{idx + 1}</td>
                     <td className="px-4 py-2">{user.username ?? "(Sans username)"}</td>

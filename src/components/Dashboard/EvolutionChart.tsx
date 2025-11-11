@@ -1,33 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { EvolutionService, type EvolutionPoint } from "@/domain/EvolutionService";
+import { useEvolutionStore } from "@/store/useEvolutionStore";
 
 export default function EvolutionChart() {
-    const [data, setData] = useState<EvolutionPoint[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const { data, loading, error, fetchEvolutionData } = useEvolutionStore();
 
+    // Charger les données une seule fois
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const results = await EvolutionService.getEvolutionData(1);
-                setData(results);
-            } catch (err: unknown) {
-                console.error("❌ Erreur:", err);
-                if (err instanceof Error) setErrorMsg(err.message);
-                else setErrorMsg(JSON.stringify(err));
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, []);
+        fetchEvolutionData(1); // tu peux remplacer 1 par l'ID utilisateur réel (auth store)
+    }, [fetchEvolutionData]);
 
     if (loading) return <div>Chargement du graphique...</div>;
-    if (errorMsg) return <div className="text-red-500">Erreur : {errorMsg}</div>;
+    if (error) return <div className="text-red-500">Erreur : {error}</div>;
     if (data.length === 0) return <div>Aucune donnée disponible.</div>;
 
     return (

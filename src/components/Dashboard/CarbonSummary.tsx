@@ -1,30 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
-import { CarbonService } from "@/domain/CarbonService";
-import type {CategoryData} from "@/domain/CategoryData";
+import { useEffect } from "react";
+import { useCarbonStore } from "@/store/useCarbonStore";
 
 export default function CarbonSummary() {
-    const [categories, setCategories] = useState<CategoryData[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const results = await CarbonService.getCarbonSummary(1);
-                setCategories(results);
-            } catch (err: any) {
-                setErrorMsg(err.message ?? JSON.stringify(err));
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, []);
+        fetchCarbonSummary(1); // 👈 id utilisateur à récupérer dynamiquement plus tard
+    }, [fetchCarbonSummary]);
 
     if (loading) return <div>Chargement...</div>;
-    if (errorMsg) return <div className="text-red-500">Erreur : {errorMsg}</div>;
+    if (error) return <div className="text-red-500">Erreur : {error}</div>;
     if (categories.length === 0) return <div>Aucune donnée disponible.</div>;
 
     const total = categories.reduce((sum, c) => sum + c.value, 0);
