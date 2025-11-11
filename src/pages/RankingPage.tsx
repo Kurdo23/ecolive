@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect, useMemo } from "react";
 import SearchBar from "../components/Ranking/SearchBar";
 import TypeToggle from "../components/Ranking/TypeToggle";
@@ -6,32 +8,28 @@ import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
 import { RankingService } from "@/domain/RankingService";
 import type { UserRank } from "@/domain/UserRank";
-import type { CompanyRank } from "../components/Ranking/types";
+import { useCompanyRankingStore } from "@/store/useCompanyRankingStore";
 
 const PAGE_SIZE = 8;
-
-const seedCompanies: CompanyRank[] = [
-    { id: "comp1", name: "Entreprise A", totalCarbon: 2500 },
-    { id: "comp2", name: "Entreprise B", totalCarbon: 1800 },
-    { id: "comp3", name: "Entreprise C", totalCarbon: 3200 },
-    { id: "comp4", name: "Entreprise D", totalCarbon: 1500 },
-    { id: "comp5", name: "Entreprise E", totalCarbon: 2100 },
-    { id: "comp6", name: "Entreprise F", totalCarbon: 2750 },
-    { id: "comp7", name: "Entreprise G", totalCarbon: 1900 },
-    { id: "comp8", name: "Entreprise H", totalCarbon: 2300 },
-    { id: "comp9", name: "Entreprise I", totalCarbon: 3000 },
-    { id: "comp10", name: "Entreprise J", totalCarbon: 1600 },
-];
 
 export default function RankingPage() {
     const [view, setView] = useState<"users" | "companies">("users");
     const [query, setQuery] = useState("");
     const [type, setType] = useState<"co2" | "effort">("co2");
     const [page, setPage] = useState(1);
+
     const [users, setUsers] = useState<UserRank[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const currentUserId = 3; // corrigé en number
+    const currentUserId = 3; // exemple
+
+    // 🏢 Zustand store pour les entreprises
+    const {
+        companies,
+        loading: companyLoading,
+        error: companyError,
+        fetchCompanies,
+    } = useCompanyRankingStore();
 
     // Fetch users
     useEffect(() => {
@@ -39,7 +37,7 @@ export default function RankingPage() {
         const fetchUsers = async () => {
             try {
                 const fetchedUsers = await RankingService.getUserRanks();
-                const safeUsers = fetchedUsers.map(u => ({
+                const safeUsers = fetchedUsers.map((u) => ({
                     ...u,
                     monthly_avg: u.monthly_avg ?? 0,
                     previous_month_avg: u.previous_month_avg ?? 0,
@@ -53,19 +51,23 @@ export default function RankingPage() {
             }
         };
         fetchUsers();
+
+        // ✅ fetch entreprises (une seule fois)
+        fetchCompanies();
+
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [fetchCompanies]);
 
-    // Filter users by query
+    // 🔎 Filtrage utilisateurs
     const filteredUsers = useMemo(() => {
-        return users.filter(u =>
+        return users.filter((u) =>
             (u.username ?? "").toLowerCase().includes(query.toLowerCase())
         );
     }, [users, query]);
 
-    // Sort users
+    // 🔢 Tri utilisateurs
     const sortedUsers = useMemo(() => {
         const copy = [...filteredUsers];
         if (type === "co2") {
@@ -80,31 +82,35 @@ export default function RankingPage() {
         return copy;
     }, [filteredUsers, type]);
 
-    // Pagination
     const paginatedUsers = sortedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    // Companies filtering
+    // 🏢 Filtrage entreprises depuis Zustand
     const filteredCompanies = useMemo(() => {
-        if (!query) return seedCompanies;
-        return seedCompanies.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
-    }, [query]);
+        return companies.filter((c) =>
+            c.name.toLowerCase().includes(query.toLowerCase())
+        );
+    }, [companies, query]);
 
     const sortedCompanies = useMemo(
-        () => [...filteredCompanies].sort((a, b) => a.totalCarbon - b.totalCarbon),
+        () => [...filteredCompanies].sort((a, b) => (a.totalCarbon ?? 0) - (b.totalCarbon ?? 0)),
         [filteredCompanies]
     );
 
-    const paginatedCompanies = sortedCompanies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const paginatedCompanies = sortedCompanies.slice(
+        (page - 1) * PAGE_SIZE,
+        page * PAGE_SIZE
+    );
 
     const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-    if (loading) return <div>Chargement...</div>;
-    if (error) return <div className="text-red-500">{error}</div>;
+    if (loading || companyLoading) return <div>Chargement...</div>;
+    if (error || companyError)
+        return <div className="text-red-500">{error ?? companyError}</div>;
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
-            {/* View switch */}
+            {/* Boutons de bascule */}
             <div className="flex gap-4 mb-4">
                 <button
                     className={`px-4 py-2 rounded shadow-sm focus:outline-none focus:ring transition-colors ${
@@ -134,7 +140,7 @@ export default function RankingPage() {
                 </button>
             </div>
 
-            {/* Controls */}
+            {/* 🔍 Barre de recherche */}
             {view === "users" && (
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
                     <div className="flex items-center gap-4 w-full md:w-auto">
@@ -142,11 +148,17 @@ export default function RankingPage() {
                             value={query}
                             onChange={(v) => {
                                 setQuery(v);
-                                setPage(1); // reset pagination
+                                setPage(1);
                             }}
                             placeholder="Rechercher un utilisateur"
                         />
-                        <TypeToggle type={type} setType={(t) => { setType(t); setPage(1); }} />
+                        <TypeToggle
+                            type={type}
+                            setType={(t) => {
+                                setType(t);
+                                setPage(1);
+                            }}
+                        />
                     </div>
                 </div>
             )}
@@ -164,7 +176,7 @@ export default function RankingPage() {
                 </div>
             )}
 
-            {/* Table */}
+            {/* 🧾 Table */}
             <div className="bg-white shadow rounded border">
                 {view === "users" ? (
                     <RankingTable
@@ -173,14 +185,18 @@ export default function RankingPage() {
                         currentUserId={currentUserId}
                     />
                 ) : (
-                    <CompanyRankingTable rows={paginatedCompanies} offset={(page - 1) * PAGE_SIZE} />
+                    <CompanyRankingTable
+                        rows={paginatedCompanies}
+                        offset={(page - 1) * PAGE_SIZE}
+                    />
                 )}
             </div>
 
-            {/* Footer / pagination */}
+            {/* 📄 Pagination */}
             <div className="flex items-center justify-between mt-4">
                 <div className="text-sm text-gray-600">
-                    {Math.min((page - 1) * PAGE_SIZE + 1, total)} - {Math.min(page * PAGE_SIZE, total)} de {total}{" "}
+                    {Math.min((page - 1) * PAGE_SIZE + 1, total)} -{" "}
+                    {Math.min(page * PAGE_SIZE, total)} de {total}{" "}
                     {view === "users" ? "utilisateurs" : "entreprises"}
                 </div>
                 <Pagination page={page} setPage={setPage} totalPages={totalPages} />

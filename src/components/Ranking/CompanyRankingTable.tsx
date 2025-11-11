@@ -1,5 +1,10 @@
-// src/components/Ranking/CompanyRankingTable.tsx
-import type { CompanyRank } from "./types";
+"use client";
+
+type CompanyRank = {
+    id: number;
+    name: string;
+    totalCarbon?: number | null;
+};
 
 const fmt = (n?: number | null) => (typeof n === "number" ? n.toFixed(0) : "—");
 
@@ -10,21 +15,23 @@ export default function CompanyRankingTable({
     rows: CompanyRank[];
     offset?: number;
 }) {
+    if (!rows || rows.length === 0) return <div>Aucune entreprise certifiée à afficher.</div>;
+
     return (
-        <table className="min-w-full divide-y">
+        <table className="w-full border-collapse">
             <thead>
-            <tr className="bg-white">
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-12">#</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500">Entreprise</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-56">Empreinte carbone totale</th>
+            <tr className="bg-gray-100">
+                <th className="px-12 py-4 text-center w-20">#</th>
+                <th className="px-12 py-4 text-center min-w-[300px]">Entreprise</th>
+                <th className="px-12 py-4 text-center min-w-[300px]">Empreinte carbone totale</th>
             </tr>
             </thead>
-            <tbody className="bg-white divide-y">
-            {rows.map((r, idx) => (
-                <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">{offset + idx + 1}</td>
-                    <td className="px-6 py-4 text-sm text-gray-800">{r.name}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{fmt(r.totalCarbon)}</td>
+            <tbody>
+            {rows.map((company, idx) => (
+                <tr key={company.id} className="border-t hover:bg-gray-50">
+                    <td className="px-12 py-4 text-center">{offset + idx + 1}</td>
+                    <td className="px-12 py-4 text-center">{company.name}</td>
+                    <td className="px-12 py-4 text-center">{fmt(company.totalCarbon)}</td>
                 </tr>
             ))}
             </tbody>
