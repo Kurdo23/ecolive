@@ -6,7 +6,7 @@ interface EvolutionState {
     loading: boolean;
     error: string | null;
     hasFetched: boolean;
-    fetchEvolutionData: (userId: number) => Promise<void>;
+    fetchEvolutionData: (userId: string) => Promise<void>;
 }
 
 export const useEvolutionStore = create<EvolutionState>((set, get) => ({

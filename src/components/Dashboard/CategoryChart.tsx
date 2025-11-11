@@ -14,14 +14,18 @@ import {
 
 const COLORS = ["#2E8B57", "#3CB371", "#66CDAA", "#8FBC8F", "#A9DFBF", "#82E0AA"];
 
-export default function CategoryChart() {
+interface CategoryChartProps {
+    userId: string; // UUID de l'utilisateur
+}
+
+export default function CategoryChart({ userId }: CategoryChartProps) {
     const { data, loading, error, fetchCategoryData } = useCategoryStore();
     const [isSmallScreen, setIsSmallScreen] = useState(false);
 
-    // Charger les données une seule fois (par ex. userId = 1)
+    // Charger les données pour l'utilisateur passé en prop
     useEffect(() => {
-        if (data.length === 0) fetchCategoryData(1);
-    }, [fetchCategoryData, data.length]);
+        if (data.length === 0) fetchCategoryData(userId);
+    }, [fetchCategoryData, data.length, userId]);
 
     // détecter petit écran pour ajuster l'affichage
     useEffect(() => {

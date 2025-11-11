@@ -6,7 +6,7 @@ interface CarbonStore {
     categories: CategoryData[];
     loading: boolean;
     error: string | null;
-    fetchCarbonSummary: (userId: number) => Promise<void>;
+    fetchCarbonSummary: (userId: string) => Promise<void>;
     reset: () => void;
 }
 

@@ -6,7 +6,7 @@ interface CategoryState {
     data: CategoryData[];
     loading: boolean;
     error: string | null;
-    fetchCategoryData: (userId: number) => Promise<void>;
+    fetchCategoryData: (userId: string) => Promise<void>;
     reset: () => void;
 }
 

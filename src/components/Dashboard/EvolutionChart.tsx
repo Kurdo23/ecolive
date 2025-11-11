@@ -4,13 +4,17 @@ import { useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { useEvolutionStore } from "@/store/useEvolutionStore";
 
-export default function EvolutionChart() {
+interface EvolutionChartProps {
+    userId: string; // UUID de l'utilisateur
+}
+
+export default function EvolutionChart({ userId }: EvolutionChartProps) {
     const { data, loading, error, fetchEvolutionData } = useEvolutionStore();
 
-    // Charger les données une seule fois
+    // Charger les données pour l'utilisateur passé en prop
     useEffect(() => {
-        fetchEvolutionData(1); // tu peux remplacer 1 par l'ID utilisateur réel (auth store)
-    }, [fetchEvolutionData]);
+        fetchEvolutionData(userId);
+    }, [fetchEvolutionData, userId]);
 
     if (loading) return <div>Chargement du graphique...</div>;
     if (error) return <div className="text-red-500">Erreur : {error}</div>;
