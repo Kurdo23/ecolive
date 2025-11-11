@@ -3,15 +3,15 @@
 
 @custom-variant dark (&:is(.dark *));
 #root {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    text-align: initial;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  text-align: initial;
 }
 
 html, body, #root {
-    height: 100%;
+  height: 100%;
 }
 
 .logo {
@@ -43,7 +43,7 @@ html, body, #root {
 }
 
 body, #root {
-    background-color: #d7f7d7; /* ton vert pâle */
+  background-color: #d7f7d7; /* ton vert pâle */
 }
 
 
@@ -56,14 +56,14 @@ body, #root {
 }
 
 :root {
-    --radius: 0.625rem;
-    /* Fond global pour le site (vert très pâle) */
-    --background: #d7f7d7;
+  --radius: 0.625rem;
+  /* Fond global pour le site (vert très pâle) */
+  --background: #d7f7d7;
 
-    /* le reste inchangé… */
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    /* ... */
+  /* le reste inchangé… */
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  /* ... */
 }
 
 @theme inline {
@@ -183,15 +183,15 @@ body, #root {
 }
 
 body.home-gradient {
-    /* on neutralise la couleur appliquée par @apply bg-background */
-    background-color: transparent !important;
+  /* on neutralise la couleur appliquée par @apply bg-background */
+  background-color: transparent !important;
 
-    /* dégradé mauve → rose → bleu (même palette que le parallax) */
-    background-image: linear-gradient(to bottom, #d8b4fe 0%, #fbcfe8 40%, #bfdbfe 100%) !important;
+  /* dégradé mauve → rose → bleu (même palette que le parallax) */
+  background-image: linear-gradient(to bottom, #d8b4fe 0%, #fbcfe8 40%, #bfdbfe 100%) !important;
 
-    /* assure la couverture en scroll */
-    background-attachment: fixed;
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: top center;
+  /* assure la couverture en scroll */
+  background-attachment: fixed;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: top center;
 }
