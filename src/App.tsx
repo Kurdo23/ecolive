@@ -1,14 +1,4 @@
-import SignUpPage from "@/pages/SignUpPage.tsx";
-
-function App() {
-
-    return (
-        <>
-            <div>
-                <SignUpPage />
-            </div>
-        </>
-    )
-}
-
-export default App
+import './App.css'
+import { RouterProvider } from "react-router-dom";
+import { router } from "@/routes.tsx";
+export default function App() { return <RouterProvider router={router} />; }
