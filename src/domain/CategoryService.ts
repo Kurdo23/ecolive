@@ -16,12 +16,12 @@ export class CategoryService {
      * Les réponses libres sont ajoutées à la catégorie correspondante
      * en utilisant la table `Coeficient` (value * coefficient).
      */
-    static async getCategoryData(userId: number): Promise<CategoryData[]> {
+    static async getCategoryData(userId: string): Promise<CategoryData[]> {
         // 1️⃣ Récupérer le questionnaire le plus récent selon `dateSended`
         const { data: questionary, error: qError } = await supabase
             .from("Questionary")
             .select("idQuestionary, dateSended")
-            .eq("idUser", userId)
+            .eq("idUser", userId) // UUID maintenant
             .order("dateSended", { ascending: false }) // le plus récent
             .limit(1)
             .maybeSingle<Questionary>();
@@ -38,7 +38,6 @@ export class CategoryService {
             .returns<Choice[]>();
 
         if (cError) throw cError;
-        // ne plus throw si choices vide — on peut avoir uniquement des réponses libres
 
         // 3️⃣ Récupérer toutes les réponses possibles (choix multiples)
         const { data: mcAnswersRaw, error: mError } = await supabase
@@ -48,9 +47,9 @@ export class CategoryService {
 
         if (mError) throw mError;
 
-        const mcMap = new Map<number, { idQuestion: number; value: number }>();
+        const mcMap = new Map<string, { idQuestion: number; value: number }>();
         mcAnswersRaw.forEach((mc) => {
-            mcMap.set(Number(mc.idMultipleChoicesAnswer), {
+            mcMap.set(String(mc.idMultipleChoicesAnswer), {
                 idQuestion: Number(mc.idQuestion),
                 value: Number(mc.value) || 0,
             });
@@ -76,22 +75,19 @@ export class CategoryService {
 
         // 5️⃣ Construire la correspondance question → catégorie
         const questionToType = new Map<number, number>();
-        questions.forEach((q) => {
-            questionToType.set(q.idQuestion, q.idTypeQuestion);
-        });
+        questions.forEach((q) => questionToType.set(q.idQuestion, q.idTypeQuestion));
 
         // 6️⃣ Calculer le total par catégorie (initialisé à 0)
         const totalsByTypeId = new Map<number, number>();
 
         (choices ?? []).forEach((choice) => {
-            const mc = mcMap.get(Number(choice.idMultipleChoicesAnswer));
+            const mc = mcMap.get(String(choice.idMultipleChoicesAnswer));
             if (!mc) return;
 
             const typeId = questionToType.get(mc.idQuestion);
             if (!typeId) return;
 
-            const previous = totalsByTypeId.get(typeId) ?? 0;
-            totalsByTypeId.set(typeId, previous + mc.value);
+            totalsByTypeId.set(typeId, (totalsByTypeId.get(typeId) ?? 0) + mc.value);
         });
 
         // 7️⃣ Récupérer les réponses libres pour ce questionnaire

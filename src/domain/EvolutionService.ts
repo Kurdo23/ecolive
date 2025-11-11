@@ -1,5 +1,4 @@
-// typescript
-// `src/domain/EvolutionService.ts`
+// src/domain/EvolutionService.ts
 import { supabase } from "@/api/supabaseClient";
 import type { Choice } from "@/domain/Choice";
 import type { MultipleChoiceAnswer } from "@/domain/MultipleChoiceAnswer";
@@ -14,12 +13,12 @@ export interface EvolutionPoint {
 }
 
 export class EvolutionService {
-    static async getEvolutionData(userId: number): Promise<EvolutionPoint[]> {
+    static async getEvolutionData(userId: string): Promise<EvolutionPoint[]> {
         // 1️⃣ Récupérer tous les questionnaires de l'utilisateur
         const { data: questionaries, error: qError } = await supabase
             .from("Questionary")
             .select("idQuestionary, dateSended")
-            .eq("idUser", userId)
+            .eq("idUser", userId) // UUID maintenant
             .order("dateSended", { ascending: true })
             .returns<Questionary[]>();
 
@@ -35,10 +34,11 @@ export class EvolutionService {
             .returns<MultipleChoiceAnswer[]>();
 
         if (mcError) throw mcError;
-        const mcMap = new Map<number, MultipleChoiceAnswer>();
-        (mcAnswers ?? []).forEach((mc) => mcMap.set(Number(mc.idMultipleChoicesAnswer), mc));
 
-        // 3️⃣ Récupérer les questions (on garde idTypeQuestion si besoin futur)
+        const mcMap = new Map<string, MultipleChoiceAnswer>();
+        (mcAnswers ?? []).forEach((mc) => mcMap.set(String(mc.idMultipleChoicesAnswer), mc));
+
+        // 3️⃣ Récupérer les questions (garder idTypeQuestion si besoin futur)
         const {error: q2Error } = await supabase
             .from("Question")
             .select("idQuestion, idTypeQuestion")
@@ -74,7 +74,7 @@ export class EvolutionService {
 
             // contributions des choix multiples
             (choices ?? []).forEach((choice) => {
-                const mc = mcMap.get(choice.idMultipleChoicesAnswer);
+                const mc = mcMap.get(String(choice.idMultipleChoicesAnswer));
                 if (mc && !isNaN(Number(mc.value))) {
                     total += Number(mc.value);
                 }
@@ -92,8 +92,7 @@ export class EvolutionService {
             // contributions des réponses libres (value * coefficient)
             (encodedAnswers ?? []).forEach((ea) => {
                 const coef = coefByQuestion.get(ea.idQuestion) ?? 0;
-                const contrib = Number(ea.value ?? 0) * coef;
-                total += contrib;
+                total += Number(ea.value ?? 0) * coef;
             });
 
             const date = new Date(q.dateSended);
