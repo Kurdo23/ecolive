@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import { LogIn } from "lucide-react";
-import InputSignInUp from "@/components/ui/InputSignInUp.tsx";
-import ButtonEvent from "@/components/ui/ButtonEvent.tsx";
-import { useAuthStore } from "@/state/AuthContext.ts";
+import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
+import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 
 function SignInPage() {
     const session = useAuthStore((state) => state.session);
-    const error = useAuthStore((state) => state.error);
 
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
@@ -47,7 +46,6 @@ function SignInPage() {
                 <div className="flex flex-col items-center w-full max-w-md bg-white border-2 rounded-lg p-6 shadow-md">
                     <p className="text-4xl font-bold mb-6 mt-2 text-center">Se connecter</p>
 
-                    {error && <p className="text-red-500 mb-2 text-center">{error}</p>}
 
                     <form className="flex flex-col items-center" onSubmit={handleSignIn}>
                         <InputSignInUp

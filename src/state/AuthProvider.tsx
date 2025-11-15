@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useAuthStore } from "@/state/AuthContext.ts";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 
 interface AuthProviderProps {
     children: React.ReactNode;

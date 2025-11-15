@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
-import ButtonEvent from "@/components/ui/ButtonEvent.tsx";
-import InputSignInUp from "@/components/ui/InputSignInUp.tsx";
-import { useAuthStore } from "@/state/AuthContext.ts";
+import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
+import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 
 function SignUpPage() {
     const [email, setEmail] = useState("");
@@ -13,9 +13,17 @@ function SignUpPage() {
     const [mdp, setMdp] = useState("");
     const [mdpConf, setMdpConf] = useState("");
 
-    const error = useAuthStore((state) => state.error);
     const signUp = useAuthStore((state) => state.signUp);
     const navigate = useNavigate();
+
+    /**
+     * Méthode qui gère la création d'un compte utilisateur.
+     *
+     * La page récolte le nom, prénom, email, pseudo et mot de passe de l'utilisateur et crée un compte
+     *
+     * @param e c'est l'événement déclenché lors de la soumission du formulaire, il est utilisé pour empêcher la page
+     * de se rafraichir et d''afficher un message sur le succès de la création du compte ou non.
+     */
 
     const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -27,10 +35,16 @@ function SignUpPage() {
 
         await signUp(email, mdp);
 
+        /**
+         * La page Zustand useAuthStore récupère les erreurs lors d'une opération avec la BD, si c'est le cas
+         * alors cette erreur sera affiché
+         */
         const storeError = useAuthStore.getState().error;
         if (!storeError) {
             alert("Compte créé avec succès !");
             navigate("/");
+        }else{
+            alert("Une erreur est survenue lors de la création du compte, veuillez recommencer.")
         }
     };
 
@@ -38,8 +52,6 @@ function SignUpPage() {
         <div className="flex flex-col items-center justify-center min-h-screen">
             <div className="w-100 flex flex-col items-center bg-white border-2 rounded-xs p-6">
                 <p className="text-4xl font-bold mb-6 mt-2">Crée ton compte</p>
-
-                {error && <p className="text-red-500 mb-2">{error}</p>}
 
                 <form className="flex flex-col items-center" onSubmit={handleSignUp}>
                     <InputSignInUp
