@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { supabase } from "@/api/supabaseClient";
+import { supabase } from "@/api/supabaseClient.ts";
 import type { Session } from "@supabase/supabase-js";
 
 interface AuthState {
@@ -7,7 +7,7 @@ interface AuthState {
     session: Session | null;
     initialize: () => Promise<() => void>;
     signIn: (email: string, password: string) => void;
-    signUp: (email: string, password: string) => void;
+    signUp: (email: string, password: string) => Promise<string | undefined>;
     signInWithGoogle: () => void;
     logOut: () => void;
 }
@@ -22,10 +22,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     // Méthode appelé lors du lancement de l'application
     initialize: async () => {
+
         /**
          * Pourquoi faire un getSession lors du lancement de l'app web ? Car lorsqu'une connexion a eu lieu précédement
          * un acces token de connexion a été attribué et est stocké dans le LocalStorage du site, cela permet d'éviter
-         * de devoir se reconnecter en boucle dès que l'utilisateur quitte le site et y reviens directement.
+         * de devoir se reconnecter dès que l'utilisateur quitte le site et y reviens directement.
          */
         const { data } = await supabase.auth.getSession();
         set({ session: data.session });
@@ -50,19 +51,24 @@ export const useAuthStore = create<AuthState>((set) => ({
     },
 
     /**
-     * Méthode de création de compte utilisateur avec un mail et mot de passe
+     * Méthode de création de compte utilisateur avec un mail, un mot de passe et un pseudonyme
      *
      * @param email le mail de l'utilisateur
      * @param password le mot de pase de l'utilisateur
      */
     signUp: async (email: string, password: string) => {
         try {
-            const { data, error } = await supabase.auth.signUp({ email, password });
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password
+            });
             if (error) {
                 set({ error: error.message });
                 return;
             }
             set({ session: data.session, error: null });
+
+            return data.user?.id;
         } catch (err) {
             set({ error: (err as Error).message || "Erreur inattendue lors de la création du compte" });
         }

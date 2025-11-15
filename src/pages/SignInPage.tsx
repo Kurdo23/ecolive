@@ -1,23 +1,26 @@
-import { useState } from "react";
-import { useNavigate, NavLink } from "react-router-dom";
-import { LogIn } from "lucide-react";
-import InputSignInUp from "@/components/ui/InputSignInUp.tsx";
-import ButtonEvent from "@/components/ui/ButtonEvent.tsx";
-import { useAuthStore } from "@/state/AuthContext.ts";
+import {useState} from "react";
+import {useNavigate, NavLink} from "react-router-dom";
+import {LogIn} from "lucide-react";
+import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
+import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
+import {useAuthStore} from "@/store/useAuthContextStore.ts";
 
 function SignInPage() {
-    const session = useAuthStore((state) => state.session);
     const error = useAuthStore((state) => state.error);
 
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
-    const logOut = useAuthStore((state) => state.logOut);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
     const navigate = useNavigate();
 
+    /**
+     * Gère la connexion à un compte via l'email et le mot de passe
+     *
+     * @param e l'évènement du formulaire (pour éviter le refresh en cas d'erreur)
+     */
     const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         await signIn(email, password);
@@ -28,6 +31,9 @@ function SignInPage() {
         }
     };
 
+    /**
+     * Gère une connexion via Google
+     */
     const handleGoogleSignIn = async () => {
         await signInWithGoogle();
         const currentError = useAuthStore.getState().error;
@@ -36,61 +42,70 @@ function SignInPage() {
         }
     };
 
-    const handleSignOut = async () => {
-        await logOut();
-        navigate("/");
-    };
+    return (
+        <div className="flex flex-col items-center justify-center min-h-screen p-4">
+            <div
+                className="flex flex-col items-center w-full max-w-lg bg-white border border-gray-200 shadow-xl rounded-2xl p-10">
 
-    if (!session) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen">
-                <div className="flex flex-col items-center w-full max-w-md bg-white border-2 rounded-lg p-6 shadow-md">
-                    <p className="text-4xl font-bold mb-6 mt-2 text-center">Se connecter</p>
+                <p className="text-3xl font-extrabold text-gray-800 text-center mb-10">
+                    Se connecter 🔐
+                </p>
 
-                    {error && <p className="text-red-500 mb-2 text-center">{error}</p>}
+                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleSignIn}>
+                    <InputSignInUp
+                        typeInput="email"
+                        placeholderInput="Email"
+                        name="email"
+                        id="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
 
-                    <form className="flex flex-col items-center" onSubmit={handleSignIn}>
-                        <InputSignInUp
-                            typeInput="email"
-                            placeholderInput="Email"
-                            name="email"
-                            id="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <InputSignInUp
-                            typeInput="password"
-                            placeholderInput="Mot de passe"
-                            name="password"
-                            id="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <ButtonEvent textButton="Se connecter" typeButton="submit" />
-                    </form>
+                    <InputSignInUp
+                        typeInput="password"
+                        placeholderInput="Mot de passe"
+                        name="password"
+                        id="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
 
-                    <ButtonEvent textButton="Connexion via Google" onClickEvent={handleGoogleSignIn} />
+                    <ButtonEvent textButton="Se connecter" typeButton="submit"/>
+                </form>
 
-                    <p className="flex items-center justify-center gap-1 font-semibold text-gray-500 text-sm mt-4">
-                        Vous n'avez pas de compte ?
-                        <NavLink to="/signup" className="flex items-center gap-1 text-blue-500 ml-1">
-                            <LogIn className="w-5 h-5" />
-                            Créer un compte
-                        </NavLink>
+                {error && (
+                    <p className="mt-4 text-red-600 font-semibold text-center">
+                        {error}
                     </p>
+                )}
+
+                <div className="w-full flex items-center gap-4 my-6">
+                    <div className="h-px flex-1 bg-gray-300"/>
+                    <span className="text-gray-500 text-sm font-semibold">OU</span>
+                    <div className="h-px flex-1 bg-gray-300"/>
                 </div>
+
+                <div className="w-full flex justify-center mb-2">
+                    <ButtonEvent
+                        textButton="Connexion via Google"
+                        onClickEvent={handleGoogleSignIn}
+                    />
+                </div>
+
+                <p className="flex items-center justify-center gap-1 font-medium text-gray-600 text-sm mt-4">
+                    Vous n'avez pas de compte ?
+                    <NavLink
+                        to="/signup"
+                        className="flex items-center gap-1 text-pink-600 font-semibold hover:text-pink-700 transition-colors ml-1"
+                    >
+                        <LogIn className="w-5 h-5"/>
+                        Créer un compte
+                    </NavLink>
+                </p>
             </div>
-        );
-    } else {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen">
-                <p className="text-2xl font-bold mb-4">Il faut gérer l'affichage dans le dashboard quand l'utlisateur est connecté </p>
-                <p className="text-2xl font-bold mb-4">Il faut Remplacer le bouton "se connectr" par "se déconnecter" </p>
-                <p className="text-2xl font-bold mb-4">Il suffira juste d'utiliser la méthode logOut du AutContext, bisous</p>
-                <ButtonEvent textButton="Se déconnecter" onClickEvent={handleSignOut} />
-            </div>
-        );
-    }
+        </div>
+    );
 }
+
 
 export default SignInPage;

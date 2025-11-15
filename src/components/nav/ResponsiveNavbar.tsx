@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Home, BarChart3, Trophy, LogIn, UserPlus, Menu, X } from "lucide-react";
 import { NavLink, Link } from "react-router-dom";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 
 const NAV = [
     { to: "/", label: "Accueil", icon: Home },
@@ -11,6 +12,11 @@ const NAV = [
 export default function ResponsiveNavbar() {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
+
+    const session = useAuthStore((state) => state.session);
+    const logOut = useAuthStore((state) => state.logOut);
+
+    console.log(session)
 
     useEffect(() => {
         const onScroll = () => {
@@ -56,22 +62,29 @@ export default function ResponsiveNavbar() {
                         ))}
 
                         <div className="h-5 w-px bg-gray-200" />
-
                         {/* Se connecter : même hover pill */}
-                        <NavLink
-                            to="/signin"
-                            className={hoverPill}
-                        >
-                            <LogIn className="w-5 h-5" /> Se connecter
-                        </NavLink>
+                        {session ? (
+                            <button
+                                onClick={logOut}
+                                className={`${hoverPill} flex items-center gap-2`}
+                            >
+                                <LogIn className="w-5 h-5" /> Se déconnecter
+                            </button>
+                        ) : (
+                            <>
+                                <NavLink to="/signin" className={hoverPill}>
+                                    <LogIn className="w-5 h-5" /> Se connecter
+                                </NavLink>
 
-                        {/* S’inscrire : garder le bouton vert, texte devient bleu au hover */}
-                        <NavLink
-                            to="/signup"
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#77DD77] text-white hover:text-[#112A46] transition-colors"
-                        >
-                            <UserPlus className="w-5 h-5" /> S’inscrire
-                        </NavLink>
+                                <NavLink
+                                    to="/signup"
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#77DD77] text-white hover:text-[#112A46] transition-colors"
+                                >
+                                    <UserPlus className="w-5 h-5" /> S’inscrire
+                                </NavLink>
+                            </>
+                        )}
+
                     </div>
 
                     {/* Mobile toggle */}
@@ -110,23 +123,37 @@ export default function ResponsiveNavbar() {
                             ))}
 
                             <div className="h-px bg-gray-200 my-2" />
+                            {/* Connexion / Déconnexion selon session */}
+                            {session ? (
+                                <button
+                                    onClick={() => {
+                                        logOut();
+                                        setIsExpanded(false);
+                                    }}
+                                    className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                                >
+                                    <LogIn className="w-5 h-5" /> Se déconnecter
+                                </button>
 
-                            <NavLink
-                                to="/signin"
-                                onClick={() => setIsExpanded(false)}
-                                className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
-                            >
-                                <LogIn className="w-5 h-5" /> Se connecter
-                            </NavLink>
+                            ) : (
+                                <>
+                                    <NavLink
+                                        to="/signin"
+                                        onClick={() => setIsExpanded(false)}
+                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                                    >
+                                        <LogIn className="w-5 h-5" /> Se connecter
+                                    </NavLink>
 
-                            {/* S’inscrire : vert, texte → bleu au hover (fond reste vert) */}
-                            <NavLink
-                                to="/signup"
-                                onClick={() => setIsExpanded(false)}
-                                className="px-3 py-2 rounded-lg bg-[#77DD77] text-white hover:text-[#112A46] flex items-center gap-2 justify-center transition-colors"
-                            >
-                                <UserPlus className="w-5 h-5" /> S’inscrire
-                            </NavLink>
+                                    <NavLink
+                                        to="/signup"
+                                        onClick={() => setIsExpanded(false)}
+                                        className="px-3 py-2 rounded-lg bg-[#77DD77] text-white hover:text-[#112A46] flex items-center gap-2 justify-center transition-colors"
+                                    >
+                                        <UserPlus className="w-5 h-5" /> S’inscrire
+                                    </NavLink>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>
