@@ -48,6 +48,7 @@ const mockUserCategoryData = [
     { name: 'Nouveaux', value: 30, color: '#3b82f6' },
 ];
 
+
 const AdminStatsDashboard: React.FC = () => {
     // Simulation d'un utilisateur admin pour la démo
     const [userRole] = useState<'admin' | 'user' | null>('admin');
@@ -71,6 +72,7 @@ const AdminStatsDashboard: React.FC = () => {
     const totalChallenges = mockChallengeParticipationData.reduce((sum, c) => sum + c.participants, 0);
     const avgCarbonReduction = 24.7;
     const activeToday = 127;
+
 
 
     return (
