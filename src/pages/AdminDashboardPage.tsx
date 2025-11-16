@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, TrendingDown, Trophy, Activity, AlertCircle } from 'lucide-react';
+import AdminStatCard from "@/components/Admin/AdminStatCard.tsx";
 
 // Simule un store Zustand pour l'authentification
 /*interface AuthStore {
@@ -88,7 +89,16 @@ const AdminStatsDashboard: React.FC = () => {
 
                 {/* Cartes de statistiques principales */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card>
+                    <AdminStatCard
+                        title={"Utilisateurs totaux"}
+                        value={`${totalUsers}`}
+                        icon={Users}
+                        iconColor={"text-blue-600"}
+                        valueClassName={"text-2xl font-bold"}
+                        descriptionClassName={"text-xs text-slate-600 mt-1"}
+                        description={"76 ce mois-ci  "}></AdminStatCard>
+
+                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Utilisateurs totaux</CardTitle>
                             <Users className="h-4 w-4 text-blue-600" />
