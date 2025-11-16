@@ -3,7 +3,7 @@
 import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
-export default function QuestionnaireIntroPage() {
+export default function QuestionaryIntroPage() {
     return (
         <div className="relative min-h-[calc(100vh-64px)] flex items-center justify-center overflow-hidden">
             {/* Fond dégradé */}

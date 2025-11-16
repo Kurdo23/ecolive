@@ -5,8 +5,8 @@ import DashboardPage from "@/pages/DashboardPage";
 import RankingPage from "@/pages/RankingPage";
 import SignInPage from "@/pages/SignInPage.tsx";
 import SignUpPage from "@/pages/SignUpPage.tsx";
-import QuestionnaireIntroPage from "@/pages/QuestionnaireIntroPage.tsx";
-import QuestionnairePage from "@/pages/QuestionnairePage.tsx";
+import QuestionaryIntroPage from "@/pages/QuestionaryIntroPage.tsx";
+import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
 
 
 // todo import HomePage from "@/pages/HomePage"; version simple
@@ -23,8 +23,8 @@ export const router = createBrowserRouter([
             { path: "ranking", element: <RankingPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
-            { path: "questionnaire-intro", element: <QuestionnaireIntroPage /> },
-            { path: "questionnaire", element: <QuestionnairePage /> },
+            { path: "questionnaire-intro", element: <QuestionaryIntroPage /> },
+            { path: "questionnaire", element: <QuestionaryPage /> },
         ],
     },
 ]);

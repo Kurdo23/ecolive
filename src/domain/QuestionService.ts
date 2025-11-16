@@ -3,13 +3,14 @@
 import { supabase } from "@/api/supabaseClient";
 
 export const QuestionService = {
-    async getAllQuestions() {
+    async getAllQuestionsWithAnswers() {
         const { data, error } = await supabase
             .from("Question")
             .select(`
         idQuestion,
         description,
-        TypeQuestion:TypeQuestion(name)
+        TypeQuestion:TypeQuestion(name),
+        MultipleChoicesAnswer:MultipleChoicesAnswer(idMultipleChoicesAnswer, name, value)
       `);
 
         if (error) {
