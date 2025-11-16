@@ -224,6 +224,7 @@ const AdminChallengeManagement: React.FC = () => {
         return icons[category] || '🎯';
     };
 
+    // TODO create card component
     return (
         <div className="min-h-screen bg-slate-50 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
@@ -251,6 +252,8 @@ const AdminChallengeManagement: React.FC = () => {
 
                 {/* Statistiques rapides */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Défis actifs</CardTitle>
