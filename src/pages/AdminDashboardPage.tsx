@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, TrendingDown, Trophy, Activity, AlertCircle } from 'lucide-react';
 import AdminStatCard from "@/components/Admin/AdminStatCard.tsx";
+import AdminChartCard from "@/components/Admin/AdminChartCard.tsx";
 
 // Simule un store Zustand pour l'authentification
 /*interface AuthStore {
@@ -98,7 +99,7 @@ const AdminStatsDashboard: React.FC = () => {
                         descriptionClassName={"text-xs text-slate-600 mt-1"}
                         description={"76 ce mois-ci  "}></AdminStatCard>
 
-                     <Card>
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Utilisateurs totaux</CardTitle>
                             <Users className="h-4 w-4 text-blue-600" />
@@ -153,24 +154,52 @@ const AdminStatsDashboard: React.FC = () => {
 
                     <TabsContent value="users" className="space-y-4">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <AdminChartCard
+                                title={"Croissance des utilisateurs"}
+                                description={"Evolution du nombre d'utilisateurs sur 6 mois"}>
+                                <ResponsiveContainer width="100%" height={300}>
+                                    <LineChart data={mockUserGrowthData}>
+                                        <CartesianGrid strokeDasharray="3 3" />
+                                        <XAxis dataKey="mois" />
+                                        <YAxis />
+                                        <Tooltip />
+                                        <Legend />
+                                        <Line type="monotone" dataKey="utilisateurs" stroke="#3b82f6" strokeWidth={2} />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </AdminChartCard>
+
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Croissance des utilisateurs</CardTitle>
                                     <CardDescription>Évolution du nombre d'utilisateurs sur 6 mois</CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <ResponsiveContainer width="100%" height={300}>
-                                        <LineChart data={mockUserGrowthData}>
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis dataKey="mois" />
-                                            <YAxis />
-                                            <Tooltip />
-                                            <Legend />
-                                            <Line type="monotone" dataKey="utilisateurs" stroke="#3b82f6" strokeWidth={2} />
-                                        </LineChart>
-                                    </ResponsiveContainer>
                                 </CardContent>
                             </Card>
+
+                            <AdminChartCard title={"Répartition des utilisateurs"}
+                                            description={"Par niveau d'activité"}>
+                                <ResponsiveContainer width="100%" height={300}>
+                                    <PieChart>
+                                        <Pie
+                                            data={mockUserCategoryData}
+                                            cx="50%"
+                                            cy="50%"
+                                            labelLine={false}
+                                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                            outerRadius={80}
+                                            fill="#8884d8"
+                                            dataKey="value"
+                                        >
+                                            {mockUserCategoryData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </AdminChartCard>
 
                             <Card>
                                 <CardHeader>
@@ -178,25 +207,7 @@ const AdminStatsDashboard: React.FC = () => {
                                     <CardDescription>Par niveau d'activité</CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <ResponsiveContainer width="100%" height={300}>
-                                        <PieChart>
-                                            <Pie
-                                                data={mockUserCategoryData}
-                                                cx="50%"
-                                                cy="50%"
-                                                labelLine={false}
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                                outerRadius={80}
-                                                fill="#8884d8"
-                                                dataKey="value"
-                                            >
-                                                {mockUserCategoryData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={entry.color} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                        </PieChart>
-                                    </ResponsiveContainer>
+
                                 </CardContent>
                             </Card>
                         </div>
