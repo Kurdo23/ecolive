@@ -8,6 +8,7 @@ import SignUpPage from "@/pages/SignUpPage.tsx";
 import QuestionaryIntroPage from "@/pages/QuestionaryIntroPage.tsx";
 import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
 
+import ProfilPage from "@/pages/ProfilPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -18,11 +19,13 @@ export const router = createBrowserRouter([
         path: "/",
         element: <AppShell />,
         children: [
+            //todo version simple { index: true, element: <HomePage /> },
             { index: true, element: <HomePageParallax /> },
             { path: "dashboard", element: <DashboardPage /> },
             { path: "ranking", element: <RankingPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
+            { path : "profil", element: <ProfilPage />}
             { path: "questionnaire-intro", element: <QuestionaryIntroPage /> },
             { path: "questionnaire", element: <QuestionaryPage /> },
         ],
