@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { CarbonService } from "@/domain/CarbonService";
-import type { CategoryData } from "@/domain/CategoryData";
+import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
 
 interface CarbonStore {
     categories: CategoryData[];

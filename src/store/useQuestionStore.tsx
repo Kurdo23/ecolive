@@ -1,10 +1,18 @@
 import { create } from "zustand";
-import { QuestionService } from "@/domain/QuestionService";
+import { QuestionService } from "@/domain/QuestionService.tsx";
 
+type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
+type Dependency = {
+    idparentquestion: number;
+    freetextcondition?: { expectedValue: number }[];
+    multiplechoicecondition?: { expectedchoice: number }[];
+};
 type Question = {
     idQuestion: number;
     description: string;
-    TypeQuestion?: { name: string };
+    TypeQuestion?: { name: string }; // ✅ objet, pas tableau
+    MultipleChoicesAnswer?: Choice[];
+    questiondependency?: Dependency[];
 };
 
 interface QuestionStore {
@@ -25,10 +33,15 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
     fetchQuestions: async () => {
         set({ loading: true, error: null });
         try {
-            const data = await QuestionService.getAllQuestions();
+            const data = await QuestionService.getAllQuestionsWithDependencies();
+
+            // ✅ Extraction robuste des catégories
             const uniqueCategories = Array.from(
-                new Set(data.map((q) => q.TypeQuestion?.name || "Autres"))
+                new Set(
+                    data.map((q) => q.TypeQuestion?.name ?? "Autres")
+                )
             );
+
             set({
                 questions: data,
                 categories: uniqueCategories,

@@ -1,11 +1,11 @@
 import { supabase } from "@/api/supabaseClient";
-import type { UserRank } from "@/domain/UserRank";
-import type { Choice } from "@/domain/Choice";
-import type { MultipleChoiceAnswer } from "@/domain/MultipleChoiceAnswer";
-import type { Question } from "@/domain/Question";
-import type { TypeQuestion } from "@/domain/TypeQuestion";
-import type { EncodedAnswer } from "@/domain/EncodedAnswer";
-import type { Coeficient } from "@/domain/Coeficient";
+import type { UserRank } from "@/domain/Interfaces/UserRank.ts";
+import type { Choice } from "@/domain/Interfaces/Choice.ts";
+import type { MultipleChoiceAnswer } from "@/domain/Interfaces/MultipleChoiceAnswer.ts";
+import type { Question } from "@/domain/Interfaces/Question.ts";
+import type { TypeQuestion } from "@/domain/Interfaces/TypeQuestion.ts";
+import type { EncodedAnswer } from "@/domain/Interfaces/EncodedAnswer.ts";
+import type { Coeficient } from "@/domain/Interfaces/Coeficient.ts";
 //TODO: prendre le questionnaire du mois précédent pour le calcul de l'effort
 
 export class RankingService {

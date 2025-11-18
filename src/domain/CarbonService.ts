@@ -1,13 +1,13 @@
 // typescript
 import { supabase } from "@/api/supabaseClient";
-import type { CategoryData } from "@/domain/CategoryData";
-import type { Choice } from "@/domain/Choice";
-import type { MultipleChoiceAnswer } from "@/domain/MultipleChoiceAnswer";
-import type { Question } from "@/domain/Question";
-import type { Questionary } from "@/domain/Questionary";
-import type { TypeQuestion } from "@/domain/TypeQuestion";
-import type { EncodedAnswer } from "@/domain/EncodedAnswer";
-import type { Coeficient } from "@/domain/Coeficient";
+import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
+import type { Choice } from "@/domain/Interfaces/Choice.ts";
+import type { MultipleChoiceAnswer } from "@/domain/Interfaces/MultipleChoiceAnswer.ts";
+import type { Question } from "@/domain/Interfaces/Question.ts";
+import type { Questionary } from "@/domain/Interfaces/Questionary.ts";
+import type { TypeQuestion } from "@/domain/Interfaces/TypeQuestion.ts";
+import type { EncodedAnswer } from "@/domain/Interfaces/EncodedAnswer.ts";
+import type { Coeficient } from "@/domain/Interfaces/Coeficient.ts";
 
 export class CarbonService {
     /**

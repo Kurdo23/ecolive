@@ -1,5 +1,5 @@
 import { supabase } from "@/api/supabaseClient";
-import type { CompanyRank } from "@/domain/CompanyRank";
+import type { CompanyRank } from "@/domain/Interfaces/CompanyRank.ts";
 
 export class CompanyRankingService {
     /**

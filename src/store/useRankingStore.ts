@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { RankingService } from "@/domain/RankingService";
-import type { UserRank } from "@/domain/UserRank";
+import type { UserRank } from "@/domain/Interfaces/UserRank.ts";
 
 interface RankingState {
     users: UserRank[];

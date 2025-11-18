@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { QuestionService } from "@/domain/QuestionService";
+import { QuestionService } from "@/domain/QuestionService.tsx";
 
 type Question = {
     idQuestion: number;

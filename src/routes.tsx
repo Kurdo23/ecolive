@@ -25,7 +25,7 @@ export const router = createBrowserRouter([
             { path: "ranking", element: <RankingPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
-            { path : "profil", element: <ProfilPage />}
+            { path : "profil", element: <ProfilPage />},
             { path: "questionnaire-intro", element: <QuestionaryIntroPage /> },
             { path: "questionnaire", element: <QuestionaryPage /> },
         ],

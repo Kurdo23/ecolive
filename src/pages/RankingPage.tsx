@@ -6,7 +6,7 @@ import RankingTable from "../components/Ranking/RankingTable";
 import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
 import { RankingService } from "@/domain/RankingService";
-import type { UserRank } from "@/domain/UserRank";
+import type { UserRank } from "@/domain/Interfaces/UserRank.ts";
 import { useCompanyRankingStore } from "@/store/useCompanyRankingStore";
 
 //TODO: afficher que les 10 premiers users puis les utilisateurs au dessus et en dessous du user courant

@@ -1,5 +1,5 @@
 "use client";
-import type { UserRank } from "@/domain/UserRank";
+import type { UserRank } from "@/domain/Interfaces/UserRank.ts";
 function getXpBadge(xp: number): string {
     if (xp < 50) return "🌱";
     if (xp < 150) return "🌿";

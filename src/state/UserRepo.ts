@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/api/supabaseClient";
-import type { UserProfil } from "@/domain/UserProfil";
+import type { UserProfil } from "@/domain/Interfaces/UserProfil.ts";
 
 interface UserState {
     fetchUser: (uid: string) => Promise<UserProfil | null>;
