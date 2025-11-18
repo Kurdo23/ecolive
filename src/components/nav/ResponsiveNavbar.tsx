@@ -16,8 +16,6 @@ export default function ResponsiveNavbar() {
     const session = useAuthStore((state) => state.session);
     const logOut = useAuthStore((state) => state.logOut);
 
-    console.log(session)
-
     useEffect(() => {
         const onScroll = () => {
             const st = window.pageYOffset;
