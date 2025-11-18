@@ -1,66 +1,56 @@
-import { Link } from "react-router-dom";
-import type { UserRank } from "./types";
-
-const fmt = (n?: number | null) => (typeof n === "number" ? n.toFixed(0) : "—");
+"use client";
+import type { UserRank } from "@/domain/UserRank";
+function getXpBadge(xp: number): string {
+    if (xp < 50) return "🌱";
+    if (xp < 150) return "🌿";
+    if (xp < 300) return "🌳";
+    return "🌲";
+}
 
 export default function RankingTable({
                                          rows,
-                                         offset = 0,
+                                         offset,
                                          currentUserId,
                                      }: {
     rows: UserRank[];
-    offset?: number;
+    offset: number;
     currentUserId: string | null;
 }) {
+    if (!rows || rows.length === 0) return <div>Aucun utilisateur à afficher.</div>;
+
     return (
-        <table className="min-w-full divide-y">
-            <thead>
-            <tr className="bg-white">
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-12">#</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500">Nom de l'utilisateur</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-56">Empreinte carbone mensuelle</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-32">Effort</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-56">Badge</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-28"></th>
-            </tr>
-            </thead>
-            <tbody className="bg-white divide-y">
-            {rows.map((r, idx) => {
-                const rank = offset + idx + 1;
-                const isCurrent = r.id === currentUserId;
-                const badge = (() => {
-                    if ((r.monthly_avg ?? Infinity) < 260) return "🌳 Arbre";
-                    if ((r.monthly_avg ?? Infinity) < 350) return "🌿 Plante";
-                    return "🪴 Terreau";
-                })();
-
-                // Calcul de l'effort : réduction de CO2
-                const effort = r.previous_month_avg && r.monthly_avg
-                    ? r.previous_month_avg - r.monthly_avg
-                    : null;
-
-                return (
-                    <tr key={r.id} className={`${isCurrent ? "bg-green-50 font-medium" : "hover:bg-gray-50"}`}>
-                        <td className="px-6 py-4">{rank}</td>
-                        <td className="px-6 py-4">
-                            <Link to={`/profile/${r.id}`} className="text-sm text-gray-800 hover:text-green-600">
-                                {r.name ?? r.email ?? "(Utilisateur)"}
-                            </Link>
+        <div className="overflow-x-auto">
+            <table className="min-w-full border border-gray-300 text-left">
+                <thead className="bg-gray-100">
+                <tr>
+                    <th className="px-4 py-2 border">#</th>
+                    <th className="px-4 py-2 border">Username</th>
+                    <th className="px-4 py-2 border">Badge</th>
+                    <th className="px-4 py-2 border">Empreinte carbone</th>
+                    <th className="px-4 py-2 border">Effort</th>
+                </tr>
+                </thead>
+                <tbody>
+                {rows.map((user, idx) => (
+                    <tr
+                        key={user.id}
+                        className={`hover:bg-gray-50 ${
+                            user.id === currentUserId ? "bg-green-100 font-bold" : ""
+                        }`}
+                    >
+                        <td className="px-4 py-2 border">{offset + idx + 1}</td>
+                        <td className="px-4 py-2 border">{user.username ?? "(Sans username)"}</td>
+                        <td className="px-4 py-2 border">{getXpBadge(user.xp ?? 0)}</td>
+                        <td className="px-4 py-2 border">
+                            {user.monthly_avg !== null ? user.monthly_avg.toFixed(2) : "-"}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-600">{fmt(r.monthly_avg)}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600">{fmt(effort)}</td>
-                        <td className="px-6 py-4 text-sm">{badge}</td>
-                        <td className="px-6 py-4">
-                            <Link to={`/profile/${r.id}`}>
-                                <button className="px-3 py-1 rounded-md bg-green-500 text-white text-sm hover:bg-green-600 transition">
-                                    Détails
-                                </button>
-                            </Link>
+                        <td className="px-4 py-2 border">
+                            {user.effort !== null ? user.effort.toFixed(2) : "-"}
                         </td>
                     </tr>
-                );
-            })}
-            </tbody>
-        </table>
+                ))}
+                </tbody>
+            </table>
+        </div>
     );
 }

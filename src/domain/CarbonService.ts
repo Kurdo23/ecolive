@@ -16,11 +16,11 @@ export class CarbonService {
      * Les réponses libres sont ajoutées au total de la catégorie
      * correspondant à la question (value * coeficient).
      */
-    static async getCarbonSummary(userId: number): Promise<CategoryData[]> {
+    static async getCarbonSummary(userId: string): Promise<CategoryData[]> {
         const { data: questionary, error: qError } = await supabase
             .from("Questionary")
             .select("idQuestionary, dateSended")
-            .eq("idUser", userId)
+            .eq("idUser", userId) // UUID est maintenant une string
             .order("dateSended", { ascending: false })
             .limit(1)
             .maybeSingle<Questionary>();
@@ -28,7 +28,6 @@ export class CarbonService {
         if (qError) throw qError;
         if (!questionary) throw new Error(`Aucun questionnaire trouvé pour l'utilisateur ${userId}.`);
 
-        // choix (peut être vide si seules des questions libres existent)
         const { data: choices, error: cError } = await supabase
             .from("Choice")
             .select("idChoice, idMultipleChoicesAnswer, idQuestionary")
@@ -44,8 +43,8 @@ export class CarbonService {
 
         if (mError) throw mError;
 
-        const mcMap = new Map<number, MultipleChoiceAnswer>();
-        mcAnswersRaw.forEach((mc) => mcMap.set(Number(mc.idMultipleChoicesAnswer), mc));
+        const mcMap = new Map<string, MultipleChoiceAnswer>();
+        mcAnswersRaw.forEach((mc) => mcMap.set(String(mc.idMultipleChoicesAnswer), mc));
 
         const { data: questions, error: q2Error } = await supabase
             .from("Question")
@@ -61,15 +60,13 @@ export class CarbonService {
 
         if (tError) throw tError;
 
-        // mapping question -> type
         const questionToType = new Map<number, number>();
         questions.forEach((q) => questionToType.set(q.idQuestion, q.idTypeQuestion));
 
-        // totals par type (initialisé avec 0 si aucune valeur)
         const totalsByTypeId = new Map<number, number>();
 
         (choices ?? []).forEach((c) => {
-            const mc = mcMap.get(c.idMultipleChoicesAnswer);
+            const mc = mcMap.get(String(c.idMultipleChoicesAnswer));
             if (!mc) return;
             const typeId = questionToType.get(mc.idQuestion);
             if (!typeId) return;
@@ -77,7 +74,6 @@ export class CarbonService {
             totalsByTypeId.set(typeId, (totalsByTypeId.get(typeId) ?? 0) + value);
         });
 
-        // réponses libres pour ce questionnaire
         const { data: encodedAnswers, error: eaError } = await supabase
             .from("EncodedAnswer")
             .select("idEncodedAnswer, idQuestion, idQuestionary, value")
@@ -86,7 +82,6 @@ export class CarbonService {
 
         if (eaError) throw eaError;
 
-        // coeficients
         const { data: coeficients, error: coefError } = await supabase
             .from("Coeficient")
             .select("id, idQuestion, value")
@@ -97,7 +92,6 @@ export class CarbonService {
         const coefByQuestion = new Map<number, number>();
         coeficients?.forEach((c) => coefByQuestion.set(c.idQuestion, Number(c.value ?? 0)));
 
-        // ajouter les contributions des réponses libres aux totals par type
         (encodedAnswers ?? []).forEach((ea) => {
             const coef = coefByQuestion.get(ea.idQuestion) ?? 0;
             const contrib = Number(ea.value ?? 0) * coef;
@@ -107,7 +101,6 @@ export class CarbonService {
             }
         });
 
-        // construire le résultat final (une entrée par type)
         const result: CategoryData[] = types.map((t) => ({
             name: t.name,
             value: totalsByTypeId.get(t.idTypeQuestion) ?? 0,

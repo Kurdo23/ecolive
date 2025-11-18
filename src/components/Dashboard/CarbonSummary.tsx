@@ -1,38 +1,28 @@
 "use client";
-import { useEffect, useState } from "react";
-import { CarbonService } from "@/domain/CarbonService";
-import type {CategoryData} from "@/domain/CategoryData";
+import { useEffect } from "react";
+import { useCarbonStore } from "@/store/useCarbonStore";
 
-export default function CarbonSummary() {
-    const [categories, setCategories] = useState<CategoryData[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+interface CarbonSummaryProps {
+    userId: string; // UUID de l'utilisateur
+}
+
+export default function CarbonSummary({ userId }: CarbonSummaryProps) {
+    const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const results = await CarbonService.getCarbonSummary(1);
-                setCategories(results);
-            } catch (err: any) {
-                setErrorMsg(err.message ?? JSON.stringify(err));
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, []);
+        fetchCarbonSummary(userId); // ✅ on passe maintenant l'UUID
+    }, [fetchCarbonSummary, userId]);
 
-    if (loading) return <div>Chargement...</div>;
-    if (errorMsg) return <div className="text-red-500">Erreur : {errorMsg}</div>;
-    if (categories.length === 0) return <div>Aucune donnée disponible.</div>;
+    if (loading) return <div className="text-center">Chargement...</div>;
+    if (error) return <div className="text-red-500 text-center">Erreur : {error}</div>;
+    if (categories.length === 0) return <div className="text-center">Aucune donnée disponible.</div>;
 
     const total = categories.reduce((sum, c) => sum + c.value, 0);
 
     return (
-        <div>
-            <div className="text-3xl font-bold text-green-700">{total.toFixed(2)} tCO₂/an</div>
-            <ul>
+        <div className="flex flex-col items-center justify-center space-y-4">
+            <div className="text-3xl font-bold text-green-700 text-center">{total.toFixed(2)} tCO₂/mois</div>
+            <ul className="list-disc list-inside text-center">
                 {categories.map((c) => (
                     <li key={c.name}>
                         {c.name}: {c.value.toFixed(2)} tCO₂

@@ -1,5 +1,10 @@
-// src/components/Ranking/CompanyRankingTable.tsx
-import type { CompanyRank } from "./types";
+"use client";
+
+type CompanyRank = {
+    id: number;
+    name: string;
+    totalCarbon?: number | null;
+};
 
 const fmt = (n?: number | null) => (typeof n === "number" ? n.toFixed(0) : "—");
 
@@ -10,24 +15,28 @@ export default function CompanyRankingTable({
     rows: CompanyRank[];
     offset?: number;
 }) {
+    if (!rows || rows.length === 0) return <div>Aucune entreprise certifiée à afficher.</div>;
+
     return (
-        <table className="min-w-full divide-y">
-            <thead>
-            <tr className="bg-white">
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-12">#</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500">Entreprise</th>
-                <th className="px-6 py-4 text-left text-sm text-gray-500 w-56">Empreinte carbone totale</th>
-            </tr>
-            </thead>
-            <tbody className="bg-white divide-y">
-            {rows.map((r, idx) => (
-                <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">{offset + idx + 1}</td>
-                    <td className="px-6 py-4 text-sm text-gray-800">{r.name}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{fmt(r.totalCarbon)}</td>
+        <div className="overflow-x-auto">
+            <table className="min-w-full border border-gray-300 text-left">
+                <thead className="bg-gray-100">
+                <tr>
+                    <th className="px-4 py-2 border">#</th>
+                    <th className="px-4 py-2 border">Entreprise</th>
+                    <th className="px-4 py-2 border">Empreinte carbone totale</th>
                 </tr>
-            ))}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                {rows.map((company, idx) => (
+                    <tr key={company.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-2 border">{offset + idx + 1}</td>
+                        <td className="px-4 py-2 border">{company.name}</td>
+                        <td className="px-4 py-2 border">{fmt(company.totalCarbon)}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
