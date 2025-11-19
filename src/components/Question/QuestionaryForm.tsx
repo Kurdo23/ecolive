@@ -44,16 +44,25 @@ export default function QuestionaryForm() {
 
     const isQuestionVisible = (q: Question): boolean => {
         if (!q.questiondependency || q.questiondependency.length === 0) return true;
-        return q.questiondependency.every((dep) => {
+        const visible = q.questiondependency.every((dep) => {
             const parentAnswer = answers[dep.idparentquestion];
+            let conditionMet = false;
             if (dep.freetextcondition && dep.freetextcondition.length > 0) {
-                return parentAnswer === dep.freetextcondition[0].expectedValue;
+                conditionMet = String(parentAnswer) === String(dep.freetextcondition[0].expectedValue);
             }
             if (dep.multiplechoicecondition && dep.multiplechoicecondition.length > 0) {
-                return parentAnswer === dep.multiplechoicecondition[0].expectedchoice;
+                conditionMet = Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
             }
-            return false;
+            console.log(`Dépendance vérifiée pour question ${q.idQuestion}`, {
+                parentQuestion: dep.idparentquestion,
+                parentAnswer,
+                conditionMet,
+                dep
+            });
+            return conditionMet;
         });
+        console.log(`Question ${q.idQuestion} visible ?`, visible);
+        return visible;
     };
 
     const filteredQuestions = questions.filter((q) => {
