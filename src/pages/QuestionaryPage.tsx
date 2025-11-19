@@ -1,9 +1,17 @@
 import QuestionaryForm from "@/components/Question/QuestionaryForm";
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default function QuestionaryPage() {
     return (
-        <div className="p-6">
-            <h1 className="text-3xl font-bold mb-6">Questionnaire</h1>
+        <div className="max-w-4xl mx-auto p-6 space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-3xl font-bold">Questionnaire</CardTitle>
+                    <CardDescription>
+                        Répondez aux questions pour calculer votre impact environnemental.
+                    </CardDescription>
+                </CardHeader>
+            </Card>
             <QuestionaryForm />
         </div>
     );

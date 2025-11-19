@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuestionStore } from "@/store/useQuestionStore.tsx";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Alert } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
 type Dependency = {
@@ -57,78 +64,70 @@ export default function QuestionaryForm() {
     };
 
     const renderQuestion = (q: Question) => (
-        <div key={q.idQuestion} className="border p-4 rounded bg-white mt-2">
-            <p className="font-semibold mb-2">{q.description}</p>
-            {q.MultipleChoicesAnswer && q.MultipleChoicesAnswer.length > 0 ? (
-                <div className="space-y-2">
-                    {q.MultipleChoicesAnswer.map((choice) => (
-                        <label key={choice.idMultipleChoicesAnswer} className="block">
-                            <input
-                                type="radio"
-                                name={`question-${q.idQuestion}`}
-                                value={choice.idMultipleChoicesAnswer}
-                                checked={answers[q.idQuestion] === choice.idMultipleChoicesAnswer}
-                                onChange={() => handleAnswerChange(q.idQuestion, choice.idMultipleChoicesAnswer)}
-                            />
-                            <span className="ml-2">{choice.name}</span>
-                        </label>
-                    ))}
-                </div>
-            ) : (
-                <input
-                    type="text"
-                    className="border rounded px-2 py-1 w-full"
-                    placeholder="Votre réponse"
-                    value={answers[q.idQuestion] ?? ""}
-                    onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value)}
-                />
-            )}
-        </div>
+        <Card key={q.idQuestion} className="p-4 space-y-4">
+            <CardHeader>
+                <CardTitle>{q.description}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {q.MultipleChoicesAnswer && q.MultipleChoicesAnswer.length > 0 ? (
+                    <RadioGroup
+                        onValueChange={(val) => handleAnswerChange(q.idQuestion, Number(val))}
+                        value={String(answers[q.idQuestion] ?? "")}
+                    >
+                        {q.MultipleChoicesAnswer.map((choice) => (
+                            <div key={choice.idMultipleChoicesAnswer} className="flex items-center space-x-2">
+                                <RadioGroupItem value={String(choice.idMultipleChoicesAnswer)} />
+                                <label>{choice.name}</label>
+                            </div>
+                        ))}
+                    </RadioGroup>
+                ) : (
+                    <Input
+                        placeholder="Votre réponse"
+                        value={answers[q.idQuestion] ?? ""}
+                        onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value)}
+                    />
+                )}
+            </CardContent>
+        </Card>
     );
 
-    // Filtrer les questions de la catégorie active
-    const filteredQuestions = questions.filter(
-        (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
-    );
+    const filteredQuestions = questions.filter((q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory);
 
-    if (loading) return <p className="text-center text-gray-500">Chargement des questions...</p>;
-    if (error) return <p className="text-center text-red-500">Erreur : {error}</p>;
+    if (loading) return <Skeleton className="h-10 w-full" />;
+    if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
 
     return (
-        <div>
-            <div className="flex space-x-4 mb-6 border-b pb-2">
-                {categories.map((cat) => (
-                    <button
-                        key={cat}
-                        onClick={() => setActiveCategory(cat)}
-                        className={`px-4 py-2 rounded ${activeCategory === cat ? "bg-green-600 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
-                    >
-                        {cat}
-                    </button>
-                ))}
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-                {filteredQuestions
-                    .filter((q) => !q.questiondependency || q.questiondependency.length === 0) // Afficher uniquement les mères ici
-                    .map((parent) => (
-                        <div key={parent.idQuestion}>
-                            {renderQuestion(parent)}
-                            {/* Afficher les enfants dépendants uniquement si visibles */}
-                            {questions
-                                .filter((child) =>
-                                    child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion)
-                                )
-                                .filter(isQuestionVisible)
-                                .map((child) => (
-                                    <div className="ml-6">{renderQuestion(child)}</div>
-                                ))}
-                        </div>
+        <div className="space-y-8">
+            <Tabs
+                defaultValue={categories.length > 0 ? categories[0] : "Autres"}
+                onValueChange={setActiveCategory}
+            >
+                <TabsList className="flex flex-wrap gap-2">
+                    {categories.map((cat) => (
+                        <TabsTrigger key={cat} value={cat}>{cat}</TabsTrigger>
                     ))}
-                <button type="submit" className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
-                    Envoyer
-                </button>
-            </form>
+                </TabsList>
+
+                <TabsContent value={activeCategory}>
+                    <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+                        {filteredQuestions
+                            .filter((q) => !q.questiondependency || q.questiondependency.length === 0)
+                            .map((parent) => (
+                                <div key={parent.idQuestion} className="space-y-4">
+                                    {renderQuestion(parent)}
+                                    {questions
+                                        .filter((child) => child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion))
+                                        .filter(isQuestionVisible)
+                                        .map((child) => (
+                                            <div className="ml-6">{renderQuestion(child)}</div>
+                                        ))}
+                                </div>
+                            ))}
+                        <Button type="submit" className="w-full">Envoyer</Button>
+                    </form>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
