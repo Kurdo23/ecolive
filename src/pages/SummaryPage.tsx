@@ -4,10 +4,11 @@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
+import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
+import QuestionarySummary from "@/components/Question/QuestionarySummary";
 import { useComparisonStore } from "@/store/useComparisonStore";
 import { useEffect } from "react";
-import EvolutionChart from "@/components/Dashboard/EvolutionChart.tsx";
 
 interface SummaryPageProps {
     userId: string;
@@ -29,14 +30,20 @@ export default function SummaryPage({ userId }: SummaryPageProps) {
                 Voici un récapitulatif de votre questionnaire et son évolution.
             </p>
 
-            <Tabs defaultValue={hasComparison ? "overview" : "categories"} className="space-y-6">
+            <Tabs defaultValue="summary" className="space-y-6">
                 <TabsList>
-                    {/* Masquer Vue d'ensemble si pas de comparatif */}
+                    {/* Onglet Résumé toujours visible */}
+                    <TabsTrigger value="summary">Résumé</TabsTrigger>
+                    {/* Vue d'ensemble et Évolution visibles seulement si comparatif disponible */}
                     {hasComparison && <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>}
                     <TabsTrigger value="categories">Par catégorie</TabsTrigger>
-                    {/* Masquer Évolution si pas de comparatif */}
                     {hasComparison && <TabsTrigger value="evolution">Évolution</TabsTrigger>}
                 </TabsList>
+
+                {/* Résumé des réponses */}
+                <TabsContent value="summary">
+                    <QuestionarySummary userId={userId} />
+                </TabsContent>
 
                 {/* Vue d'ensemble */}
                 {hasComparison && (
@@ -60,7 +67,6 @@ export default function SummaryPage({ userId }: SummaryPageProps) {
                 </TabsContent>
 
                 {/* Évolution */}
-
                 {hasComparison && (
                     <TabsContent value="evolution">
                         <Card>
@@ -75,7 +81,6 @@ export default function SummaryPage({ userId }: SummaryPageProps) {
                         </Card>
                     </TabsContent>
                 )}
-
             </Tabs>
         </div>
     );
