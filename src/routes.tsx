@@ -7,6 +7,7 @@ import SignInPage from "@/pages/SignInPage.tsx";
 import SignUpPage from "@/pages/SignUpPage.tsx";
 import QuestionaryIntroPage from "@/pages/QuestionaryIntroPage.tsx";
 import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
+import SummaryPage from "@/pages/SummaryPage.tsx";
 
 import ProfilPage from "@/pages/ProfilPage.tsx";
 
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
             { path : "profil", element: <ProfilPage />},
             { path: "questionnaire-intro", element: <QuestionaryIntroPage /> },
             { path: "questionnaire", element: <QuestionaryPage /> },
+            { path: "summary", element: <SummaryPage userId={"78273e1f-25d9-4d5f-b9a6-48a577c1bc19"} currentQuestionaryId={1} /> },
         ],
     },
 ]);

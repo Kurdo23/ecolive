@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCategoryStore } from "@/store/useCategoryStore";
+import { useCategoryStore } from "@/store/useCategoryStore.tsx";
 import {
     PieChart,
     Pie,

@@ -1,6 +1,7 @@
 import QuestionaryForm from "@/components/Question/QuestionaryForm";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
+//TODO : système de cache
 export default function QuestionaryPage() {
     return (
         <div className="max-w-4xl mx-auto p-6 space-y-6">

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CategoryService } from "@/domain/CategoryService";
+import { CategoryService } from "@/domain/CategoryService.tsx";
 import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
 
 interface CategoryState {

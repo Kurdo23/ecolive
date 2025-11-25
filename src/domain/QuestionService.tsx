@@ -2,6 +2,8 @@
 
 import { supabase } from "@/api/supabaseClient.ts";
 
+//TODO : corriger les données de la db : questions problématiques indentifiées (non exaustif) : Je travaille dans un secteur qui contribue à, Je suis, J’achète de l’électroménager, J’utilise des outils électriques X heures par mois, Je télécharge de gros fichiers X fois par semaine, Je garde mes appareils électroniques en moyenne
+
 export const QuestionService = {
     async getAllQuestionsWithDependencies() {
         const { data, error } = await supabase
