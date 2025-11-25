@@ -1,5 +1,6 @@
+
 import { create } from "zustand";
-import { QuestionService } from "@/domain/QuestionService.tsx";
+import { supabase } from "@/api/supabaseClient";
 
 type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
 type Dependency = {
@@ -10,7 +11,7 @@ type Dependency = {
 type Question = {
     idQuestion: number;
     description: string;
-    TypeQuestion?: { name: string }; // ✅ objet, pas tableau
+    TypeQuestion?: { name: string };
     MultipleChoicesAnswer?: Choice[];
     questiondependency?: Dependency[];
 };
@@ -33,13 +34,26 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
     fetchQuestions: async () => {
         set({ loading: true, error: null });
         try {
-            const data = await QuestionService.getAllQuestionsWithDependencies();
+            // ✅ Logique déplacée depuis QuestionService
+            const { data, error } = await supabase
+                .from("Question")
+                .select(`
+          idQuestion,
+          description,
+          TypeQuestion!inner(name),
+          MultipleChoicesAnswer(idMultipleChoicesAnswer, name, value),
+          questiondependency:questiondependency!questiondependency_question_fkey(
+            idparentquestion,
+            freetextcondition(expectedValue),
+            multiplechoicecondition(expectedchoice)
+          )
+        `);
 
-            // ✅ Extraction robuste des catégories
+            if (error) throw error;
+
+            // ✅ Extraction des catégories
             const uniqueCategories = Array.from(
-                new Set(
-                    data.map((q) => q.TypeQuestion?.name ?? "Autres")
-                )
+                new Set(data.map((q: any) => q.TypeQuestion?.name ?? "Autres"))
             );
 
             set({
@@ -47,9 +61,9 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
                 categories: uniqueCategories,
                 loading: false,
             });
-        } catch (err) {
+        } catch (err: any) {
             set({
-                error: err instanceof Error ? err.message : JSON.stringify(err),
+                error: err.message ?? "Erreur inconnue",
                 loading: false,
             });
         }
