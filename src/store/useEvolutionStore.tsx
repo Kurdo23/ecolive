@@ -1,5 +1,10 @@
+
 import { create } from "zustand";
-import { EvolutionService, type EvolutionPoint } from "@/domain/EvolutionService.tsx";
+
+interface EvolutionPoint {
+    date: string;
+    empreinte: number;
+}
 
 interface EvolutionState {
     data: EvolutionPoint[];
@@ -15,13 +20,28 @@ export const useEvolutionStore = create<EvolutionState>((set, get) => ({
     error: null,
     hasFetched: false,
 
-    fetchEvolutionData: async (userId: number) => {
-        // ✅ Empêche de recharger plusieurs fois inutilement
-        if (get().hasFetched) return;
-
+    fetchEvolutionData: async (userId: string) => {
+        if (get().hasFetched) return; // ✅ Empêche les appels multiples
         set({ loading: true, error: null });
+
         try {
-            const results = await EvolutionService.getEvolutionData(userId);
+            const response = await fetch(
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getEvolution`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                    },
+                    body: JSON.stringify({ userId }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP ${response.status}`);
+            }
+
+            const results: EvolutionPoint[] = await response.json();
             set({ data: results, hasFetched: true });
         } catch (err: unknown) {
             const message =
