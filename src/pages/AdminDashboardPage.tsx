@@ -52,6 +52,10 @@ const mockUserCategoryData = [
 
 
 const AdminStatsDashboard: React.FC = () => {
+
+
+
+
     // Simulation d'un utilisateur admin pour la démo
     const [userRole] = useState<'admin' | 'user' | null>('admin');
 
@@ -79,7 +83,7 @@ const AdminStatsDashboard: React.FC = () => {
 
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6">
+        <div className="min-h-screen bg-background p-6">
             <div className="max-w-7xl mx-auto space-y-6">
                 {/* En-tête */}
                 <div className="space-y-2">

@@ -1,12 +1,16 @@
 import './App.css'
+import {AuthProvider} from '@/state/AuthProvider';
 import {RouterProvider} from "react-router-dom";
 import {router} from "@/routes.tsx";
-import {AuthProvider} from '@/state/AuthProvider';
+import AdminDashboardPage from "@/pages/AdminDashboardPage.tsx";
+import AdminUserManagementPage from "@/pages/AdminUserManagementPage.tsx";
 
+
+/*<RouterProvider router={router}/>*/
 export default function App() {
     return (
         <AuthProvider>
-            <RouterProvider router={router}/>
+        <AdminUserManagementPage/>
         </AuthProvider>
     )
 }
