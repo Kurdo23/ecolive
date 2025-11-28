@@ -1,6 +1,11 @@
 
 import { create } from "zustand";
-import { ComparisonService, type ComparisonData } from "@/domain/ComparisonService";
+
+interface ComparisonData {
+    name: string;
+    actuel: number;
+    precedent: number;
+}
 
 interface ComparisonState {
     data: ComparisonData[];
@@ -17,15 +22,31 @@ export const useComparisonStore = create<ComparisonState>((set) => ({
 
     fetchComparisonData: async (userId: string) => {
         set({ loading: true, error: null });
+
         try {
-            const results = await ComparisonService.getComparisonData(userId);
+            const response = await fetch(
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getComparison`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                    },
+                    body: JSON.stringify({ userId }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP ${response.status}`);
+            }
+
+            const results: ComparisonData[] = await response.json();
             set({ data: results, loading: false });
-        } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des comparaisons :", err);
-            set({
-                error: err?.message ?? "Erreur inconnue",
-                loading: false,
-            });
+        } catch (err: unknown) {
+            const message =
+                err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);
+            console.error("❌ Erreur lors du chargement des comparaisons :", message);
+            set({ error: message, loading: false });
         }
     },
 
