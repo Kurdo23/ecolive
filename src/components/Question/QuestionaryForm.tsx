@@ -1,5 +1,8 @@
+
 import { useEffect, useState } from "react";
-import { useQuestionStore } from "@/store/useQuestionStore.tsx";
+import { useQuestionStore } from "@/store/useQuestionStore";
+import { useQuestionaryStore } from "@/store/useQuestionaryStore";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -24,8 +27,11 @@ type Question = {
 
 export default function QuestionaryForm() {
     const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
+    const { submitQuestionary, loading: sending, error: sendError, success } = useQuestionaryStore();
     const [activeCategory, setActiveCategory] = useState<string>("");
-    const [answers, setAnswers] = useState<Record<number, string | number>>({});
+    const [answers, setAnswers] = useState<
+        Record<number, { value: string | number; isMultipleChoice: boolean }>
+    >({});
 
     useEffect(() => {
         fetchQuestions();
@@ -39,20 +45,28 @@ export default function QuestionaryForm() {
         }
     }, [categories]);
 
-    const handleAnswerChange = (idQuestion: number, value: string | number) => {
-        setAnswers((prev) => ({ ...prev, [idQuestion]: value }));
+    const handleAnswerChange = (
+        idQuestion: number,
+        value: string | number,
+        isMultipleChoice: boolean
+    ) => {
+        setAnswers((prev) => ({ ...prev, [idQuestion]: { value, isMultipleChoice } }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log("Réponses :", answers);
-        // TODO: envoyer dans EncodedAnswer via Supabase
+        const userId = useAuthStore.getState().session?.user?.id;
+        if (!userId) {
+            alert("Utilisateur non connecté.");
+            return;
+        }
+        await submitQuestionary(userId, answers, false);
     };
 
     const isQuestionVisible = (q: Question): boolean => {
         if (!q.questiondependency || q.questiondependency.length === 0) return true;
         return q.questiondependency.every((dep) => {
-            const parentAnswer = answers[dep.idparentquestion];
+            const parentAnswer = answers[dep.idparentquestion]?.value;
             if (dep.freetextcondition && dep.freetextcondition.length > 0) {
                 return String(parentAnswer) === String(dep.freetextcondition[0].expectedValue);
             }
@@ -71,8 +85,8 @@ export default function QuestionaryForm() {
             <CardContent>
                 {q.MultipleChoicesAnswer && q.MultipleChoicesAnswer.length > 0 ? (
                     <RadioGroup
-                        onValueChange={(val) => handleAnswerChange(q.idQuestion, Number(val))}
-                        value={String(answers[q.idQuestion] ?? "")}
+                        onValueChange={(val) => handleAnswerChange(q.idQuestion, Number(val), true)}
+                        value={String(answers[q.idQuestion]?.value ?? "")}
                     >
                         {q.MultipleChoicesAnswer.map((choice) => (
                             <div key={choice.idMultipleChoicesAnswer} className="flex items-center space-x-2">
@@ -84,15 +98,17 @@ export default function QuestionaryForm() {
                 ) : (
                     <Input
                         placeholder="Votre réponse"
-                        value={answers[q.idQuestion] ?? ""}
-                        onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value)}
+                        value={answers[q.idQuestion]?.value ?? ""}
+                        onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value, false)}
                     />
                 )}
             </CardContent>
         </Card>
     );
 
-    const filteredQuestions = questions.filter((q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory);
+    const filteredQuestions = questions.filter(
+        (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
+    );
 
     if (loading) return <Skeleton className="h-10 w-full" />;
     if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
@@ -105,10 +121,11 @@ export default function QuestionaryForm() {
             >
                 <TabsList className="flex flex-wrap gap-2">
                     {categories.map((cat) => (
-                        <TabsTrigger key={cat} value={cat}>{cat}</TabsTrigger>
+                        <TabsTrigger key={cat} value={cat}>
+                            {cat}
+                        </TabsTrigger>
                     ))}
                 </TabsList>
-
                 <TabsContent value={activeCategory}>
                     <form onSubmit={handleSubmit} className="space-y-6 mt-6">
                         {filteredQuestions
@@ -117,15 +134,35 @@ export default function QuestionaryForm() {
                                 <div key={parent.idQuestion} className="space-y-4">
                                     {renderQuestion(parent)}
                                     {questions
-                                        .filter((child) => child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion))
+                                        .filter((child) =>
+                                            child.questiondependency?.some(
+                                                (dep) => dep.idparentquestion === parent.idQuestion
+                                            )
+                                        )
                                         .filter(isQuestionVisible)
                                         .map((child) => (
-                                            <div className="ml-6">{renderQuestion(child)}</div>
+                                            <div className="ml-6" key={child.idQuestion}>
+                                                {renderQuestion(child)}
+                                            </div>
                                         ))}
                                 </div>
                             ))}
-                        <Button type="submit" className="w-full">Envoyer</Button>
+                        <Button type="submit" className="w-full" disabled={sending}>
+                            {sending ? "Envoi en cours..." : "Envoyer"}
+                        </Button>
                     </form>
+
+                    {/* Feedback utilisateur */}
+                    {sendError && (
+                        <Alert variant="destructive" className="mt-4">
+                            ❌ Erreur : {sendError}
+                        </Alert>
+                    )}
+                    {success && (
+                        <Alert variant="default" className="mt-4">
+                            ✅ Questionnaire envoyé avec succès !
+                        </Alert>
+                    )}
                 </TabsContent>
             </Tabs>
         </div>
