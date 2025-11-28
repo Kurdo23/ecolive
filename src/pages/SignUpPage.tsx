@@ -4,7 +4,7 @@ import { LogIn } from "lucide-react";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
-import { useUserRepo } from "@/store/useUserRepoStore.ts";
+import { useUserStore } from "@/store/useUserRepoStore.ts";
 import type {UserProfil} from "@/domain/UserProfil.ts";
 
 function SignUpPage() {
@@ -16,7 +16,7 @@ function SignUpPage() {
     const [mdpConf, setMdpConf] = useState("");
 
     const signUp = useAuthStore((state) => state.signUp);
-    const signUpUserData = useUserRepo((state) => state.addUser);
+    const signUpUserData = useUserStore((state) => state.addUser);
     const navigate = useNavigate();
 
     /**
@@ -36,7 +36,7 @@ function SignUpPage() {
         const uid = await signUp(email, mdp);
 
         const userProfil: UserProfil = {
-            id: uid!,
+            idUser: uid!,
             name: nom,
             lastname: prenom,
             email: email,
@@ -44,7 +44,10 @@ function SignUpPage() {
             isadmin: false,
             dateinscription: new Date(),
             lastmodified: new Date(),
-            xp: 0
+            last_sign_in_at: new Date(),
+            isSoftDelete: false,
+            xp: 0,
+            avatar: ""
         };
 
         // Permet l'ajout en BD dans NOTRE table User (Stockage des données personnel) dans notre BD Supabase
