@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { useEvolutionStore } from "@/store/useEvolutionStore";
+import { useEvolutionStore } from "@/store/useEvolutionStore.tsx";
 
 interface EvolutionChartProps {
     userId: string; // UUID de l'utilisateur

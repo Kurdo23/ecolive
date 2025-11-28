@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { EvolutionService, type EvolutionPoint } from "@/domain/EvolutionService";
+import { EvolutionService, type EvolutionPoint } from "@/domain/EvolutionService.tsx";
 
 interface EvolutionState {
     data: EvolutionPoint[];

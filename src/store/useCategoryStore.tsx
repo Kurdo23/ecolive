@@ -1,5 +1,5 @@
+
 import { create } from "zustand";
-import { CategoryService } from "@/domain/CategoryService.tsx";
 import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
 
 interface CategoryState {
@@ -14,11 +14,26 @@ export const useCategoryStore = create<CategoryState>((set) => ({
     data: [],
     loading: false,
     error: null,
-
-    fetchCategoryData: async (userId: number) => {
+    fetchCategoryData: async (userId: string) => {
         set({ loading: true, error: null });
         try {
-            const results = await CategoryService.getCategoryData(userId);
+            const response = await fetch(
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getSummary`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                    },
+                    body: JSON.stringify({ userId }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP ${response.status}`);
+            }
+
+            const results: CategoryData[] = await response.json();
             set({ data: results, loading: false });
         } catch (err: any) {
             console.error("❌ Erreur lors du chargement des catégories :", err);
@@ -28,6 +43,5 @@ export const useCategoryStore = create<CategoryState>((set) => ({
             });
         }
     },
-
     reset: () => set({ data: [], loading: false, error: null }),
 }));

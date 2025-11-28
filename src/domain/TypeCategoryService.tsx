@@ -1,4 +1,4 @@
-// src/domain/CategoryService.ts
+// src/domain/TypeCategoryService.ts
 import { supabase } from "@/api/supabaseClient";
 import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
 import type { Choice } from "@/domain/Interfaces/Choice.ts";
@@ -9,28 +9,26 @@ import type { TypeQuestion } from "@/domain/Interfaces/TypeQuestion.ts";
 import type { EncodedAnswer } from "@/domain/Interfaces/EncodedAnswer.ts";
 import type { Coeficient } from "@/domain/Interfaces/Coeficient.ts";
 
-export class CategoryService {
-    /**
-     * Récupère la répartition par catégorie
-     * pour le questionnaire le plus récent d’un utilisateur donné.
-     * Les réponses libres sont ajoutées à la catégorie correspondante
-     * en utilisant la table `Coeficient` (value * coefficient).
-     */
-    static async getCategoryData(userId: string): Promise<CategoryData[]> {
-        // 1️⃣ Récupérer le questionnaire le plus récent selon `dateSended`
+/**
+ * Service générique pour récupérer la répartition par catégorie (type de question)
+ * pour le questionnaire le plus récent d'un utilisateur.
+ * Combine la logique de CarbonService et CategoryService.
+ */
+export class TypeCategoryService {
+    static async getSummary(userId: string): Promise<CategoryData[]> {
+        // 1️⃣ Récupérer le questionnaire le plus récent
         const { data: questionary, error: qError } = await supabase
             .from("Questionary")
             .select("idQuestionary, dateSended")
-            .eq("idUser", userId) // UUID maintenant
-            .order("dateSended", { ascending: false }) // le plus récent
+            .eq("idUser", userId)
+            .order("dateSended", { ascending: false })
             .limit(1)
             .maybeSingle<Questionary>();
 
         if (qError) throw qError;
-        if (!questionary)
-            throw new Error(`Aucun questionnaire trouvé pour l'utilisateur ${userId}.`);
+        if (!questionary) throw new Error(`Aucun questionnaire trouvé pour l'utilisateur ${userId}.`);
 
-        // 2️⃣ Récupérer les choix associés à ce questionnaire (peut être vide)
+        // 2️⃣ Récupérer les choix liés à ce questionnaire
         const { data: choices, error: cError } = await supabase
             .from("Choice")
             .select("idChoice, idMultipleChoicesAnswer, idQuestionary")
@@ -47,13 +45,8 @@ export class CategoryService {
 
         if (mError) throw mError;
 
-        const mcMap = new Map<string, { idQuestion: number; value: number }>();
-        mcAnswersRaw.forEach((mc) => {
-            mcMap.set(String(mc.idMultipleChoicesAnswer), {
-                idQuestion: Number(mc.idQuestion),
-                value: Number(mc.value) || 0,
-            });
-        });
+        const mcMap = new Map<string, MultipleChoiceAnswer>();
+        mcAnswersRaw.forEach((mc) => mcMap.set(String(mc.idMultipleChoicesAnswer), mc));
 
         // 4️⃣ Récupérer les questions et les types
         const { data: questions, error: q2Error } = await supabase
@@ -70,27 +63,25 @@ export class CategoryService {
 
         if (tError) throw tError;
 
-        if (!questions?.length || !types?.length)
-            throw new Error("Questions ou types manquants.");
+        if (!questions?.length || !types?.length) throw new Error("Questions ou types manquants.");
 
-        // 5️⃣ Construire la correspondance question → catégorie
+        // 5️⃣ Construire la correspondance question → type
         const questionToType = new Map<number, number>();
         questions.forEach((q) => questionToType.set(q.idQuestion, q.idTypeQuestion));
 
-        // 6️⃣ Calculer le total par catégorie (initialisé à 0)
+        // 6️⃣ Calculer le total par type
         const totalsByTypeId = new Map<number, number>();
 
         (choices ?? []).forEach((choice) => {
             const mc = mcMap.get(String(choice.idMultipleChoicesAnswer));
             if (!mc) return;
-
             const typeId = questionToType.get(mc.idQuestion);
             if (!typeId) return;
-
-            totalsByTypeId.set(typeId, (totalsByTypeId.get(typeId) ?? 0) + mc.value);
+            const value = Number(mc.value ?? 0);
+            totalsByTypeId.set(typeId, (totalsByTypeId.get(typeId) ?? 0) + value);
         });
 
-        // 7️⃣ Récupérer les réponses libres pour ce questionnaire
+        // 7️⃣ Récupérer les réponses libres
         const { data: encodedAnswers, error: eaError } = await supabase
             .from("EncodedAnswer")
             .select("idEncodedAnswer, idQuestion, idQuestionary, value")
@@ -108,11 +99,9 @@ export class CategoryService {
         if (coefError) throw coefError;
 
         const coefByQuestion = new Map<number, number>();
-        coeficients?.forEach((c) => {
-            coefByQuestion.set(c.idQuestion, Number(c.value ?? 0));
-        });
+        coeficients?.forEach((c) => coefByQuestion.set(c.idQuestion, Number(c.value ?? 0)));
 
-        // 9️⃣ Ajouter les contributions des réponses libres aux totaux par type
+        // 9️⃣ Ajouter les contributions des réponses libres
         (encodedAnswers ?? []).forEach((ea) => {
             const coef = coefByQuestion.get(ea.idQuestion) ?? 0;
             const contrib = Number(ea.value ?? 0) * coef;
@@ -122,7 +111,7 @@ export class CategoryService {
             }
         });
 
-        // 10️⃣ Retourner les données formatées par type
+        // 🔟 Retourner les données formatées
         return types.map((t) => ({
             name: t.name,
             value: totalsByTypeId.get(t.idTypeQuestion) ?? 0,

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { useCarbonStore } from "@/store/useCarbonStore";
+import { useCarbonStore } from "@/store/useCarbonStore.tsx";
 
 interface CarbonSummaryProps {
     userId: string; // UUID de l'utilisateur
