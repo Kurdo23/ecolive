@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuestionStore } from "@/store/useQuestionStore";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
@@ -27,11 +28,12 @@ type Question = {
 
 export default function QuestionaryForm() {
     const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
-    const { submitQuestionary, loading: sending, error: sendError, success } = useQuestionaryStore();
+    const { submitQuestionary, loading: sending, error: sendError } = useQuestionaryStore();
     const [activeCategory, setActiveCategory] = useState<string>("");
     const [answers, setAnswers] = useState<
         Record<number, { value: string | number; isMultipleChoice: boolean }>
     >({});
+    const navigate = useNavigate();
 
     useEffect(() => {
         fetchQuestions();
@@ -60,7 +62,8 @@ export default function QuestionaryForm() {
             alert("Utilisateur non connecté.");
             return;
         }
-        await submitQuestionary(userId, answers, false);
+        await submitQuestionary(userId, answers);
+        navigate("/summary"); // ✅ Redirection après envoi
     };
 
     const isQuestionVisible = (q: Question): boolean => {
@@ -152,15 +155,9 @@ export default function QuestionaryForm() {
                         </Button>
                     </form>
 
-                    {/* Feedback utilisateur */}
                     {sendError && (
                         <Alert variant="destructive" className="mt-4">
                             ❌ Erreur : {sendError}
-                        </Alert>
-                    )}
-                    {success && (
-                        <Alert variant="default" className="mt-4">
-                            ✅ Questionnaire envoyé avec succès !
                         </Alert>
                     )}
                 </TabsContent>

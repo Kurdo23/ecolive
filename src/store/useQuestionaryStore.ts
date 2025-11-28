@@ -8,8 +8,7 @@ interface QuestionaryState {
     success: boolean;
     submitQuestionary: (
         userId: string,
-        answers: Record<number, string | number>,
-        isSimulation?: boolean
+        answers: Record<number, string | number>
     ) => Promise<void>;
     reset: () => void;
 }
@@ -22,10 +21,11 @@ export const useQuestionaryStore = create<QuestionaryState>((set) => ({
     /**
      * Envoie le questionnaire et met à jour l'état global
      */
-    submitQuestionary: async (userId, answers, isSimulation = false) => {
+    submitQuestionary: async (userId, answers) => {
         set({ loading: true, error: null, success: false });
         try {
-            await QuestionaryService.submitQuestionary(userId, answers, isSimulation);
+            // ✅ Ne passe plus isSimulation, le service le met par défaut à TRUE
+            await QuestionaryService.submitQuestionary(userId, answers);
             set({ loading: false, success: true });
         } catch (err: any) {
             console.error("❌ Erreur lors de l'envoi du questionnaire :", err);
