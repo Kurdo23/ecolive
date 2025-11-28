@@ -1,65 +1,40 @@
 import { create } from "zustand";
-import { supabase } from "@/api/supabaseClient.ts";
-import type { UserProfil } from "@/domain/UserProfil.ts";
+import type { UserProfil } from "@/domain/UserProfil";
+import { userService } from "@/domain/UserService";
 
 interface UserState {
+    users: UserProfil[] | null;
+    currentUser: UserProfil | null;
+    error: string | null;
+
     fetchUser: (id: string) => Promise<UserProfil | null>;
     fetchUsers: () => Promise<UserProfil[] | null>;
-    addUser: (userProfil: UserProfil) => void;
+    addUser: (userProfil: UserProfil) => Promise<boolean>;
 }
 
-export const useUserRepo = create<UserState>(() => ({
-    /**
-     * Récupère un utilisateur spécifique sur base de son UID
-     *
-     * @param id le UID de l'utilisateur (récupéré dans la session)
-     */
-    fetchUser: async (id: string) => {
-        const { data, error } = await supabase
-            .from("User")
-            .select()
-            .eq("idUser", id)
-            .single();
+export const useUserStore = create<UserState>((set) => ({
+    users: null,
+    currentUser: null,
+    error: null,
 
-        if (error) {
-            console.error("Erreur lors de la requête :", error.message);
-            return null;
-        }
-
-        return data as UserProfil;
+    fetchUser: async (id) => {
+        const user = await userService.fetchUser(id);
+        if (!user) set({ error: "Impossible de récupérer l'utilisateur" });
+        else set({ currentUser: user, error: null });
+        return user;
     },
 
-    /**
-     * Récupère tous les utilisateurs et les return dans un tableau de type UserProfil
-     *
-     */
     fetchUsers: async () => {
-        const { data, error } = await supabase
-            .from("User")
-            .select();
-
-        if (error) {
-            console.error("Erreur lors de la requête:", error.message);
-            return null;
-        }
-
-        return data as UserProfil[];
+        const allUsers = await userService.fetchUsers();
+        if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
+        else set({ users: allUsers, error: null });
+        return allUsers;
     },
 
-    /**
-     * Permet d'ajouter un utilisateur dans la base de donnée
-     *
-     * @param userProfil "l'objet" qui représente les données de l'utilisateur lors de osn ajout
-     */
     addUser: async (userProfil) => {
-        const { error } = await supabase
-            .from('User')
-            .insert({idUser: userProfil.id, name: userProfil.name, lastname: userProfil.lastname,
-                email: userProfil.email, username: userProfil.username, isadmin: userProfil.isadmin,
-                dateinscription: userProfil.dateinscription, lastmodified: userProfil.lastmodified, xp: userProfil.xp})
-
-        if(error){
-            console.error("Erreur lors de la requête: ", error.message)
-        }
+        const success = await userService.addUser(userProfil);
+        if (!success) set({ error: "Impossible d'ajouter l'utilisateur" });
+        else set({ error: null });
+        return success;
     }
 }));
