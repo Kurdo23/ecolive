@@ -11,28 +11,27 @@ export default function ComparisonChart({ userId }: { userId: string }) {
         fetchComparisonData(userId);
     }, [userId, fetchComparisonData]);
 
-    if (loading) return null; // On masque pendant le chargement
-    if (error) return null;   // On masque en cas d'erreur
-    if (data.length === 0) return null; // On masque si pas de comparatif
-
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Comparatif avec le précédent questionnaire</CardTitle>
             </CardHeader>
-            <CardContent>
-                <div className="h-80">
-                    <ResponsiveContainer width="100%" height="100%">
+            <CardContent style={{ width: "100%", height: 400 }}>
+                {loading && <p>Chargement des données...</p>}
+                {error && <p className="text-red-500">Erreur : {error}</p>}
+                {!loading && data.length === 0 && <p>Données indisponibles</p>}
+                {!loading && data.length > 0 && (
+                    <ResponsiveContainer>
                         <BarChart data={data}>
                             <XAxis dataKey="name" />
                             <YAxis />
                             <Tooltip />
                             <Legend />
-                            <Bar dataKey="actuel" fill="#4CAF50" name="Actuel" />
-                            <Bar dataKey="precedent" fill="#82E0AA" name="Précédent" />
+                            <Bar dataKey="actuel" fill="#8884d8" name="Actuel" />
+                            <Bar dataKey="precedent" fill="#82ca9d" name="Précédent" />
                         </BarChart>
                     </ResponsiveContainer>
-                </div>
+                )}
             </CardContent>
         </Card>
     );

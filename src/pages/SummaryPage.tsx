@@ -1,14 +1,15 @@
 
 "use client";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useComparisonStore } from "@/store/useComparisonStore";
+import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
 import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
-import { useComparisonStore } from "@/store/useComparisonStore";
-import { useEffect, useState } from "react";
-import { supabase } from "@/api/supabaseClient";
-import { useNavigate } from "react-router-dom";
 
 interface SummaryPageProps {
     userId: string;
@@ -16,102 +17,114 @@ interface SummaryPageProps {
 
 export default function SummaryPage({ userId }: SummaryPageProps) {
     const { data, fetchComparisonData } = useComparisonStore();
-    const [validating, setValidating] = useState(false);
-    const [questionaryId, setQuestionaryId] = useState<number | null>(null);
+    const { validating, error: validateError, success, validateQuestionary } =
+        useValidateQuestionaryStore();
+    const [questionaryId, setQuestionaryId] = useState<string | null>(null);
     const navigate = useNavigate();
 
     useEffect(() => {
-        fetchComparisonData(userId);
-
-        // ✅ Récupérer l'ID du dernier questionnaire pour la validation
+        if (userId) {
+            fetchComparisonData(userId);
+        }
         const fetchQuestionaryId = async () => {
-            const { data: questionary, error } = await supabase
-                .from("Questionary")
-                .select("idQuestionary")
-                .eq("idUser", userId)
-                .order("dateSended", { ascending: false })
-                .limit(1)
-                .maybeSingle();
-
-            if (!error && questionary) {
-                setQuestionaryId(questionary.idQuestionary);
+            const response = await fetch(
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                    },
+                    body: JSON.stringify({ userId }),
+                }
+            );
+            if (response.ok) {
+                const result = await response.json();
+                setQuestionaryId(result.idQuestionary);
             }
         };
-
         fetchQuestionaryId();
     }, [userId, fetchComparisonData]);
+
+    useEffect(() => {
+        if (success) {
+            navigate("/dashboard");
+        }
+    }, [success, navigate]);
 
     const hasComparison = data.length > 0;
 
     const handleValidate = async () => {
         if (!questionaryId) return;
-        setValidating(true);
-        try {
-            const { error } = await supabase
-                .from("Questionary")
-                .update({ isSimulation: false })
-                .eq("idQuestionary", questionaryId);
-
-            if (error) throw error;
-
-            // ✅ Redirection vers le dashboard
-            navigate("/dashboard");
-        } catch (err) {
-            console.error("❌ Erreur lors de la validation :", err);
-        } finally {
-            setValidating(false);
-        }
+        await validateQuestionary(questionaryId);
     };
 
     return (
-        <div className="p-6">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold">Votre empreinte carbone</h1>
-                {/* ✅ Bouton Valider */}
-                <button
-                    onClick={handleValidate}
-                    disabled={validating}
-                    className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
-                >
-                    {validating ? "Validation en cours..." : "Valider le questionnaire"}
-                </button>
-            </div>
+        <div className="space-y-6">
+            <Tabs defaultValue="summary" className="w-full">
+                {/* ✅ Barre supérieure : onglets à gauche, bouton à droite */}
+                <div className="flex justify-between items-center mb-4">
+                    <TabsList className="grid grid-cols-4 gap-2">
+                        <TabsTrigger value="summary">Résumé</TabsTrigger>
+                        <TabsTrigger value="overview" disabled={!hasComparison}>
+                            Vue d'ensemble
+                        </TabsTrigger>
+                        <TabsTrigger value="category">Par catégorie</TabsTrigger>
+                        <TabsTrigger value="evolution" disabled={!hasComparison}>
+                            Évolution
+                        </TabsTrigger>
+                    </TabsList>
 
-            <p className="mb-4 text-gray-600">
-                Voici un récapitulatif de votre questionnaire et son évolution.
-            </p>
+                    <button
+                        onClick={handleValidate}
+                        className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                        disabled={validating}
+                    >
+                        {validating ? "Validation en cours..." : "Valider le questionnaire"}
+                    </button>
+                </div>
 
-            <Tabs defaultValue="resume" className="space-y-4">
-                <TabsList>
-                    <TabsTrigger value="resume">Résumé</TabsTrigger>
-                    {hasComparison && <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>}
-                    <TabsTrigger value="category">Par catégorie</TabsTrigger>
-                    {hasComparison && <TabsTrigger value="evolution">Évolution</TabsTrigger>}
-                </TabsList>
-
-                {/* ✅ Onglet Résumé */}
-                <TabsContent value="resume">
-                    <QuestionarySummary userId={userId} />
+                {/* ✅ Contenus des onglets */}
+                <TabsContent value="summary">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Résumé du questionnaire</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <QuestionarySummary userId={userId} />
+                        </CardContent>
+                    </Card>
                 </TabsContent>
 
-                {/* ✅ Vue d'ensemble */}
-                {hasComparison && (
-                    <TabsContent value="overview">
-                        <ComparisonChart data={data} />
-                    </TabsContent>
-                )}
+                <TabsContent value="overview">
+                    <ComparisonChart userId={userId} />
+                </TabsContent>
 
-                {/* ✅ Répartition par catégorie */}
                 <TabsContent value="category">
-                    <CategoryChart userId={userId} />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Répartition par catégorie</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <CategoryChart userId={userId} />
+                        </CardContent>
+                    </Card>
                 </TabsContent>
 
-                {/* ✅ Évolution */}
-                {hasComparison && (
-                    <TabsContent value="evolution">
-                        <EvolutionChart userId={userId} />
-                    </TabsContent>
-                )}
+                <TabsContent value="evolution">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Évolution</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {hasComparison ? (
+                                <EvolutionChart userId={userId} />
+                            ) : (
+                                <p>Données indisponibles</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
             </Tabs>
         </div>
     );
