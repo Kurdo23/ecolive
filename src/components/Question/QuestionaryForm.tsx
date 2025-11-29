@@ -57,11 +57,19 @@ export default function QuestionaryForm() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        // ✅ Récupération du userId depuis la session
         const userId = useAuthStore.getState().session?.user?.id;
+        console.log("✅ userId avant envoi:", userId);
+
         if (!userId) {
-            alert("Utilisateur non connecté.");
+            alert("Utilisateur non connecté. Veuillez vous reconnecter.");
             return;
         }
+
+        // ✅ Log du payload avant envoi
+        console.log("📤 Payload envoyé:", { userId, answers });
+
         await submitQuestionary(userId, answers);
         navigate("/summary"); // ✅ Redirection après envoi
     };
@@ -118,10 +126,7 @@ export default function QuestionaryForm() {
 
     return (
         <div className="space-y-8">
-            <Tabs
-                defaultValue={categories.length > 0 ? categories[0] : "Autres"}
-                onValueChange={setActiveCategory}
-            >
+            <Tabs defaultValue={categories.length > 0 ? categories[0] : "Autres"} onValueChange={setActiveCategory}>
                 <TabsList className="flex flex-wrap gap-2">
                     {categories.map((cat) => (
                         <TabsTrigger key={cat} value={cat}>
@@ -138,9 +143,7 @@ export default function QuestionaryForm() {
                                     {renderQuestion(parent)}
                                     {questions
                                         .filter((child) =>
-                                            child.questiondependency?.some(
-                                                (dep) => dep.idparentquestion === parent.idQuestion
-                                            )
+                                            child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion)
                                         )
                                         .filter(isQuestionVisible)
                                         .map((child) => (
@@ -154,7 +157,6 @@ export default function QuestionaryForm() {
                             {sending ? "Envoi en cours..." : "Envoyer"}
                         </Button>
                     </form>
-
                     {sendError && (
                         <Alert variant="destructive" className="mt-4">
                             ❌ Erreur : {sendError}

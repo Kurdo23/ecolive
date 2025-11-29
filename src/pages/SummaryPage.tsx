@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useComparisonStore } from "@/store/useComparisonStore";
 import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
+import { useAuthStore } from "@/store/useAuthContextStore.ts"; // ✅ Import ajouté
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
@@ -11,21 +12,23 @@ import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
-interface SummaryPageProps {
-    userId: string;
-}
-
-export default function SummaryPage({ userId }: SummaryPageProps) {
+export default function SummaryPage() {
     const { data, fetchComparisonData } = useComparisonStore();
     const { validating, error: validateError, success, validateQuestionary } =
         useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<string | null>(null);
     const navigate = useNavigate();
 
+    // ✅ Récupération du userId depuis la session
+    const userId = useAuthStore.getState().session?.user?.id;
+
     useEffect(() => {
-        if (userId) {
-            fetchComparisonData(userId);
+        if (!userId) {
+            console.error("Utilisateur non connecté.");
+            return;
         }
+        fetchComparisonData(userId);
+
         const fetchQuestionaryId = async () => {
             const response = await fetch(
                 `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
@@ -59,10 +62,13 @@ export default function SummaryPage({ userId }: SummaryPageProps) {
         await validateQuestionary(questionaryId);
     };
 
+    if (!userId) {
+        return <p className="text-red-500">Utilisateur non connecté.</p>;
+    }
+
     return (
         <div className="space-y-6">
             <Tabs defaultValue="summary" className="w-full">
-                {/* ✅ Barre supérieure : onglets à gauche, bouton à droite */}
                 <div className="flex justify-between items-center mb-4">
                     <TabsList className="grid grid-cols-4 gap-2">
                         <TabsTrigger value="summary">Résumé</TabsTrigger>
