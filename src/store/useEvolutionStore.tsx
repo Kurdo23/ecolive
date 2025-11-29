@@ -10,23 +10,33 @@ interface EvolutionState {
     data: EvolutionPoint[];
     loading: boolean;
     error: string | null;
-    hasFetched: boolean;
-    fetchEvolutionData: (userId: string) => Promise<void>;
+    lastParams: { userId: string; includeSimulation: boolean } | null;
+    fetchEvolutionData: (userId: string, includeSimulation?: boolean) => Promise<void>;
 }
 
 export const useEvolutionStore = create<EvolutionState>((set, get) => ({
     data: [],
     loading: false,
     error: null,
-    hasFetched: false,
+    lastParams: null,
 
-    fetchEvolutionData: async (userId: string) => {
-        if (get().hasFetched) return; // ✅ Empêche les appels multiples
+    fetchEvolutionData: async (userId: string, includeSimulation: boolean = false) => {
+        const currentParams = { userId, includeSimulation };
+        const lastParams = get().lastParams;
+
+        // ✅ Si les paramètres n'ont pas changé, on ne refait pas la requête
+        if (lastParams && lastParams.userId === userId && lastParams.includeSimulation === includeSimulation) {
+            return;
+        }
+
         set({ loading: true, error: null });
 
         try {
+            // ✅ Choisir la bonne Edge Function
+            const endpoint = includeSimulation ? "getEvolutionWithSimulation" : "getEvolution";
+
             const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getEvolution`,
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/${endpoint}`,
                 {
                     method: "POST",
                     headers: {
@@ -42,7 +52,7 @@ export const useEvolutionStore = create<EvolutionState>((set, get) => ({
             }
 
             const results: EvolutionPoint[] = await response.json();
-            set({ data: results, hasFetched: true });
+            set({ data: results, lastParams: currentParams });
         } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);

@@ -56,7 +56,7 @@ export default function DashboardPage() {
                     <CardTitle>Évolution de mon empreinte</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <EvolutionChart userId={userId} />
+                    <EvolutionChart userId={userId} includeSimulation={false}/>
                 </CardContent>
             </Card>
 

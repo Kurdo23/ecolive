@@ -124,7 +124,7 @@ export default function SummaryPage() {
                         </CardHeader>
                         <CardContent>
                             {hasComparison ? (
-                                <EvolutionChart userId={userId} />
+                                <EvolutionChart userId={userId} includeSimulation={true}/>
                             ) : (
                                 <p>Données indisponibles</p>
                             )}
