@@ -4,13 +4,22 @@ import CategoryChart from "../components/Dashboard/CategoryChart.tsx";
 import EvolutionChart from "../components/Dashboard/EvolutionChart.tsx";
 import ReductionTips from "../components/Dashboard/ReductionTips.tsx";
 import { motion } from "framer-motion";
+import {useAuthStore} from "@/store/useAuthContextStore.ts";
 
 export default function DashboardPage() {
-    // UUID de l'utilisateur par défaut
-    const userId = "78273e1f-25d9-4d5f-b9a6-48a577c1bc19";
+    const session = useAuthStore((state) => state.session);
+
+    // Si pas de session => pas d'utilisateur
+    const userId = session?.user?.id;
+
+    // Tu peux gérer le cas où l’utilisateur n’est pas encore chargé
+    if (!userId) {
+        return <p className="text-center p-10">Chargement de votre session...</p>;
+    }
 
     return (
         <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+
             <Card className="col-span-1 lg:col-span-2 shadow-md rounded-2xl">
                 <CardHeader>
                     <CardTitle className="text-xl font-semibold flex items-center gap-3 justify-center text-center">
@@ -56,9 +65,10 @@ export default function DashboardPage() {
                     <CardTitle>💡 Conseils personnalisés</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <ReductionTips/>
+                    <ReductionTips />
                 </CardContent>
             </Card>
+
         </div>
     );
 }
