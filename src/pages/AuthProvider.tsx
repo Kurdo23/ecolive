@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
         /**
          * Si une promesse de désabonnement est arrivé à cause d'un reload (F5), ou autre. On récupère la méthode de
-         * désabonnement (cleanup) et on l'appelle enseuite
+         * désabonnement (cleanup) et on l'appelle en suite
          */
         return () => {
             cleanupPromise.then((cleanup) => cleanup && cleanup());

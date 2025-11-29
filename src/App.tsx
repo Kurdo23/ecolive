@@ -1,7 +1,7 @@
 import './App.css'
 import {RouterProvider} from "react-router-dom";
 import {router} from "@/routes.tsx";
-import {AuthProvider} from '@/state/AuthProvider';
+import {AuthProvider} from '@/pages/AuthProvider.tsx';
 
 export default function App() {
     return (
