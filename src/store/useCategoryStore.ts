@@ -1,4 +1,3 @@
-// src/state/useCategoryStore.ts
 import { create } from "zustand";
 import { CategoryService } from "@/domain/CategoryService";
 import type { CategoryData } from "@/domain/CategoryData";
@@ -29,7 +28,7 @@ export const useCategoryStore = create<CategoryState>((set) => ({
                 initialized: true,
             });
         } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des catégories :", err);
+            console.error("Erreur lors du chargement des catégories :", err);
             set({
                 error: err?.message ?? "Erreur inconnue",
                 loading: false,

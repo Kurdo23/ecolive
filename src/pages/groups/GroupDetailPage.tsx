@@ -7,8 +7,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Users, Globe2, Lock, ShieldCheck, Trophy } from "lucide-react";
-// à adapter à votre vrai store utilisateur
-// import { useAuthStore } from "@/state/useAuthStore";
 
 export default function GroupDetailPage() {
     const { id } = useParams();
@@ -25,8 +23,6 @@ export default function GroupDetailPage() {
         }
 
         const isMember = group.members.some((m) => m.idUser === currentUserId);
-
-        // plus tard : si tu rajoutes GroupJoinRequest dans les relations de fetchGroupById
         const hasPendingRequest = false;
 
         if (isMember) return { status: "member" as const };
@@ -133,9 +129,18 @@ export default function GroupDetailPage() {
                             {group.members.map((m) => (
                                 <div
                                     key={m.idUser}
-                                    className="flex items-center justify-between p-2 rounded-md border border-border"
+                                    className="
+                                    flex items-center justify-between p-3
+                                    rounded-lg
+                                    border border-[#b8e6c2]
+                                    hover:bg-white/30
+                                    shadow-sm
+                                    bg-white/80
+                                    transition-all
+                                  "
                                 >
-                                    <div className="flex items-center gap-3">
+
+                                <div className="flex items-center gap-3">
                                         <Avatar className="h-8 w-8">
                                             <AvatarFallback>
                                                 {(m.name?.[0] ?? m.username?.[0] ?? "?").toUpperCase()}
@@ -175,7 +180,7 @@ export default function GroupDetailPage() {
                                 >
                                     <div className="flex items-center justify-between">
                                         <p className="text-sm font-medium">{c.name}</p>
-                                        {/* plus tard : badge "en cours / terminé" */}
+                                        {/* TODO plus tard : badge "en cours / terminé" */}
                                     </div>
                                     {c.description && (
                                         <p className="text-xs text-muted-foreground line-clamp-2">

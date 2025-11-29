@@ -3,7 +3,7 @@ import { useGroupsList } from "@/hooks/useGroups.ts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button.tsx";
-import { Building2, Globe2, Lock, Sparkles } from "lucide-react";
+import { Building2, Globe2, Lock, Users } from "lucide-react";
 
 export default function GroupsListPage() {
     const { groups, loading, error } = useGroupsList();
@@ -40,19 +40,20 @@ export default function GroupsListPage() {
             <div className="flex items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold">Communautés</h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-black text-muted-foreground">
                         Rejoignez une communauté ou créez la vôtre pour avancer ensemble sur votre empreinte carbone.
                     </p>
                 </div>
                 <Button
                     asChild
-                    className="bg-[#77DD77] text-black hover:text-[#112A46] hover:brightness-105"
+                    className="flex items-center gap-2 hover:bg-[#4CCB6E] hover:text-white bg-white text-purple-400 shadow-md"
                 >
                     <Link to="/groups/create">
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        Créer une communauté
+                        <Users className="w-4 h-4" />
+                        <span>Créer une communauté</span>
                     </Link>
                 </Button>
+
             </div>
 
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">

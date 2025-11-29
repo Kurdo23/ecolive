@@ -9,7 +9,7 @@ import {
     CardFooter,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 
 export default function CreateGroupPage() {
     const navigate = useNavigate();
@@ -53,7 +53,7 @@ export default function CreateGroupPage() {
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-[#77DD77]" />
+                        <Users className="w-5 h-5 text-[#77DD77]" />
                         <CardTitle>Créer une communauté</CardTitle>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">
@@ -181,7 +181,7 @@ export default function CreateGroupPage() {
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="bg-[#77DD77] text-black hover:text-[#112A46] hover:brightness-105"
+                            className="bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105"
                         >
                             {loading && (
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

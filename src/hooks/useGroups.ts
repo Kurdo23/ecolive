@@ -1,16 +1,9 @@
 // src/hooks/useGroups.ts
-import { useEffect, useState, useCallback } from "react";
-import {
-    fetchGroups,
-    fetchGroupById,
-    createGroup,
-    joinOpenGroup,
-    requestJoinGroup,
-    respondToJoinRequest,
-    type Group,
-    type GroupWithRelations,
-    type CreateGroupPayload,
-} from "@/api/groups";
+import {useCallback, useEffect, useState} from "react";
+import {createGroup, fetchGroupById, fetchGroups, joinOpenGroup, requestJoinGroup,} from "@/api/groups";
+import {type Group} from "@/domain/groups/Group";
+import {type GroupWithRelations} from "@/domain/groups/GroupWithRelations";
+import {type CreateGroupPayload} from "@/domain/groups/CreateGroupPayload";
 
 export function useGroupsList() {
     const [groups, setGroups] = useState<Group[]>([]);
@@ -90,8 +83,7 @@ export function useCreateGroup() {
             setLoading(true);
             setError(null);
             try {
-                const group = await createGroup(payload);
-                return group;
+                return await createGroup(payload);
             } catch (err: any) {
                 setError(err);
                 throw err;
@@ -135,21 +127,5 @@ export function useJoinGroupActions() {
         }
     }, []);
 
-    const respond = useCallback(
-        async (idGroup: number, idUser: string, decision: "accepted" | "rejected") => {
-            setLoading(true);
-            setError(null);
-            try {
-                await respondToJoinRequest(idGroup, idUser, decision);
-            } catch (err: any) {
-                setError(err);
-                throw err;
-            } finally {
-                setLoading(false);
-            }
-        },
-        []
-    );
-
-    return { joinOpen, requestJoin, respond, loading, error };
+    return { joinOpen, requestJoin, loading, error };
 }

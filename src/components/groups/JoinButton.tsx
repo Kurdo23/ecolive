@@ -60,7 +60,7 @@ export function JoinButton({ group, status, onAfterAction }: JoinButtonProps) {
             type="button"
             onClick={handleClick}
             disabled={disabled}
-            className="inline-flex items-center gap-2 bg-[#77DD77] text-black hover:text-[#112A46] hover:brightness-105 disabled:opacity-70"
+            className="inline-flex items-center gap-2 bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105 disabled:opacity-70"
         >
             {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
