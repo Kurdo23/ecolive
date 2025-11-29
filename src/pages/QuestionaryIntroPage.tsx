@@ -1,32 +1,43 @@
-"use client";
 
+"use client";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function QuestionaryIntroPage() {
-    return (
-        <div className="relative min-h-[calc(100vh-64px)] flex items-center justify-center overflow-hidden">
-            {/* Fond dégradé */}
-            <div className="fixed inset-0 z-0 bg-gradient-to-b from-pink-400 via-purple-400 to-green-400"></div>
+    useEffect(() => {
+        // Bloque le scroll uniquement sur cette page
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = "auto";
+        };
+    }, []);
 
-            {/* Contenu principal */}
-            <Card className="relative z-10 max-w-xl w-full text-center bg-white/80 backdrop-blur-md rounded-xl shadow-lg p-6">
+    return (
+        <div
+            className="flex justify-center items-center overflow-hidden"
+            style={{
+                minHeight: "calc(100vh - 64px)", // Ajuste pour la navbar
+                width: "100%"
+            }}
+        >
+            <Card className="max-w-md w-full text-center shadow-lg p-6">
                 <CardHeader>
-                    <CardTitle className="text-3xl font-bold mb-4 text-gray-800">
+                    <CardTitle className="text-xl font-bold">
                         Bienvenue dans votre questionnaire
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-lg text-gray-700 mb-8">
+                    <p className="mb-4 text-gray-700 text-sm">
                         Ce questionnaire nous permettra de mieux comprendre vos habitudes et
-                        de vous proposer des recommandations personnalisées pour réduire
-                        votre empreinte carbone.
+                        de vous proposer des recommandations personnalisées pour réduire votre
+                        empreinte carbone.
                     </p>
                     <Link
-                        to="/questionnaire"
-                        className="bg-green-600 hover:bg-green-700 text-white font-semibold py-4 px-8 rounded-lg text-xl transition-all inline-block"
+                        to="/questionary"
+                        className="inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
                     >
-                        Commencer le questionnaire
+                        Commencer
                     </Link>
                 </CardContent>
             </Card>
