@@ -2,9 +2,9 @@
 "use client";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { useComparisonStore } from "@/store/useComparisonStore";
+import { useComparisonStore } from "@/store/useComparisonStore.ts";
 import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
-import { useAuthStore } from "@/store/useAuthContextStore.ts"; // ✅ Import ajouté
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
@@ -14,12 +14,11 @@ import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
 export default function SummaryPage() {
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, error: validateError, success, validateQuestionary } =
+    const { validating, success, validateQuestionary } =
         useValidateQuestionaryStore();
-    const [questionaryId, setQuestionaryId] = useState<string | null>(null);
+    const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
 
-    // ✅ Récupération du userId depuis la session
     const userId = useAuthStore.getState().session?.user?.id;
 
     useEffect(() => {

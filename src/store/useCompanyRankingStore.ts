@@ -1,38 +1,22 @@
-
 import { create } from "zustand";
+import type {CompanyRank} from "@/domain/interfaces/CompanyRank.ts";
+import type {CompanyRankingState} from "@/domain/interfaces/CompanyRankingState.ts";
 
-interface UserRank {
-    id: string;
-    username: string;
-    xp: number;
-    monthly_avg: number | null;
-    previous_month_avg: number | null;
-    effort: number | null;
-}
-
-interface RankingState {
-    users: UserRank[];
-    loading: boolean;
-    error: string | null;
-    hasFetched: boolean;
-    fetchUserRanks: () => Promise<void>;
-}
-
-export const useRankingStore = create<RankingState>((set, get) => ({
-    users: [],
+export const useCompanyRankingStore = create<CompanyRankingState>((set, get) => ({
+    companies: [],
     loading: false,
     error: null,
     hasFetched: false,
 
-    fetchUserRanks: async () => {
-        if (get().hasFetched) return; // ✅ Empêche les appels multiples
+    fetchCompanies: async () => {
+        if (get().hasFetched) return;
         set({ loading: true, error: null });
 
         try {
             const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getRanking`,
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getCompanyRanking`,
                 {
-                    method: "POST", // Même si pas de body, POST est recommandé pour Edge Functions
+                    method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
@@ -44,8 +28,8 @@ export const useRankingStore = create<RankingState>((set, get) => ({
                 throw new Error(`Erreur HTTP ${response.status}`);
             }
 
-            const data: UserRank[] = await response.json();
-            set({ users: data, hasFetched: true });
+            const data: CompanyRank[] = await response.json();
+            set({ companies: data, hasFetched: true });
         } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);

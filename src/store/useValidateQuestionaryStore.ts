@@ -1,13 +1,5 @@
-
 import { create } from "zustand";
-
-interface ValidateQuestionaryState {
-    validating: boolean;
-    error: string | null;
-    success: boolean;
-    validateQuestionary: (questionaryId: number) => Promise<void>;
-    reset: () => void;
-}
+import type {ValidateQuestionaryState} from "@/domain/interfaces/ValidateQuestionaryState.ts";
 
 export const useValidateQuestionaryStore = create<ValidateQuestionaryState>((set) => ({
     validating: false,

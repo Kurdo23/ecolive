@@ -2,19 +2,15 @@
 "use client";
 import { useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { useEvolutionStore } from "@/store/useEvolutionStore.tsx";
-
-interface EvolutionChartProps {
-    userId: string;
-    includeSimulation?: boolean; // ✅ Prop ajoutée
-}
+import { useEvolutionStore } from "@/store/useEvolutionStore.ts";
+import type {EvolutionChartProps} from "@/domain/interfaces/EvolutionChartProps.ts";
 
 export default function EvolutionChart({ userId, includeSimulation = false }: EvolutionChartProps) {
     const { data, loading, error, fetchEvolutionData } = useEvolutionStore();
 
     useEffect(() => {
-        fetchEvolutionData(userId, includeSimulation); // ✅ On passe le paramètre
-    }, [fetchEvolutionData, userId, includeSimulation]); // ✅ Ajout dans les dépendances
+        fetchEvolutionData(userId, includeSimulation);
+    }, [fetchEvolutionData, userId, includeSimulation]);
 
     if (loading) return <p>Chargement du graphique...</p>;
     if (error) return <p>Erreur : {error}</p>;

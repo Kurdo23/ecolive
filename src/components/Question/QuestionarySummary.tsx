@@ -2,7 +2,7 @@
 "use client";
 import { useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { useQuestionarySummaryStore } from "@/store/useQuestionarySummaryStore.tsx";
+import { useQuestionarySummaryStore } from "@/store/useQuestionarySummaryStore.ts";
 
 export default function QuestionarySummary({ userId }: { userId: string }) {
     const { answers, loading, error, fetchSummary } = useQuestionarySummaryStore();

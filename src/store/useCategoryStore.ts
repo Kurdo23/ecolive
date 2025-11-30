@@ -1,15 +1,6 @@
-
 import { create } from "zustand";
-import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
-
-interface CategoryState {
-    data: CategoryData[];
-    loading: boolean;
-    error: string | null;
-    lastParams: { userId: string; includeSimulation: boolean } | null;
-    fetchCategoryData: (userId: string, includeSimulation?: boolean) => Promise<void>;
-    reset: () => void;
-}
+import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
+import type { CategoryState } from "@/domain/interfaces/CategoryState.ts";
 
 export const useCategoryStore = create<CategoryState>((set, get) => ({
     data: [],
@@ -22,7 +13,7 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
         const lastParams = get().lastParams;
 
         if (lastParams && lastParams.userId === userId && lastParams.includeSimulation === includeSimulation) {
-            return; // ✅ Évite les appels inutiles
+            return;
         }
 
         set({ loading: true, error: null });
@@ -34,17 +25,22 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
                 },
-                body: JSON.stringify({ userId, includeSimulation }), // ✅ Ajout du booléen
+                body: JSON.stringify({ userId, includeSimulation }),
             });
 
             if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
 
             const results: CategoryData[] = await response.json();
             set({ data: results, loading: false, lastParams: currentParams });
-        } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des catégories :", err);
+        } catch (err) {
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : typeof err === "string"
+                        ? err
+                        : "Erreur inconnue";
             set({
-                error: err?.message ?? "Erreur inconnue",
+                error: errorMessage,
                 loading: false,
             });
         }

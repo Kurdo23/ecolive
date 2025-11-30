@@ -5,8 +5,8 @@ import TypeToggle from "../components/Ranking/TypeToggle";
 import RankingTable from "../components/Ranking/RankingTable";
 import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
-import { useRankingStore } from "@/store/useRankingStore";
-import { useCompanyRankingStore } from "@/store/useCompanyRankingStore.tsx";
+import { useRankingStore } from "@/store/useRankingStore.ts";
+import { useCompanyRankingStore } from "@/store/useCompanyRankingStore.ts";
 import {useAuthStore} from "@/store/useAuthContextStore.ts";
 
 const PAGE_SIZE = 8;
@@ -17,11 +17,9 @@ export default function RankingPage() {
     const [type, setType] = useState<"co2" | "effort">("co2");
     const [page, setPage] = useState(1);
 
-    // ✅ Récupération session Supabase
     const session = useAuthStore((state) => state.session);
     const currentUserId = session?.user?.id ?? null;
 
-    // Stores pour les rankings
     const { users, loading, error, fetchUserRanks } = useRankingStore();
     const {
         companies,
@@ -30,13 +28,10 @@ export default function RankingPage() {
         fetchCompanies,
     } = useCompanyRankingStore();
 
-    // Fetch on mount
     useEffect(() => {
         fetchUserRanks();
         fetchCompanies();
     }, [fetchUserRanks, fetchCompanies]);
-
-    // ——————— UTILISATEURS ———————
 
     const filteredUsers = useMemo(() => {
         return users.filter((u) =>
@@ -55,8 +50,6 @@ export default function RankingPage() {
     }, [filteredUsers, type]);
 
     const paginatedUsers = sortedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-    // ——————— ENTREPRISES ———————
 
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) =>
@@ -78,7 +71,6 @@ export default function RankingPage() {
     const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-    // Loaders
     if (loading || companyLoading) return <div>Chargement...</div>;
     if (error || companyError) return <div className="text-red-500">{error ?? companyError}</div>;
 
@@ -158,7 +150,7 @@ export default function RankingPage() {
                     <RankingTable
                         rows={paginatedUsers}
                         offset={(page - 1) * PAGE_SIZE}
-                        currentUserId={currentUserId} // ⬅️ session Supabase
+                        currentUserId={currentUserId}
                     />
                 ) : (
                     <CompanyRankingTable

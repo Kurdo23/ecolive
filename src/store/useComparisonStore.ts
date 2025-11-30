@@ -1,19 +1,6 @@
-
 import { create } from "zustand";
-
-interface ComparisonData {
-    name: string;
-    actuel: number;
-    precedent: number;
-}
-
-interface ComparisonState {
-    data: ComparisonData[];
-    loading: boolean;
-    error: string | null;
-    fetchComparisonData: (userId: string) => Promise<void>;
-    reset: () => void;
-}
+import type {ComparisonData} from "@/domain/interfaces/ComparisonData.ts";
+import type {ComparisonState} from "@/domain/interfaces/ComparisonState.ts";
 
 export const useComparisonStore = create<ComparisonState>((set) => ({
     data: [],
@@ -21,7 +8,7 @@ export const useComparisonStore = create<ComparisonState>((set) => ({
     error: null,
 
     fetchComparisonData: async (userId: string) => {
-        set({ loading: true, error: null, data: [] }); // ✅ Reset avant fetch
+        set({ loading: true, error: null, data: [] });
         try {
             const response = await fetch(
                 `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getComparison`,
@@ -41,7 +28,6 @@ export const useComparisonStore = create<ComparisonState>((set) => ({
 
             const results: ComparisonData[] = await response.json();
 
-            // ✅ Si l'API renvoie [], injecter des catégories par défaut
             if (!results || results.length === 0) {
                 const defaultCategories = [
                     { name: "Transport", actuel: 0, precedent: 0 },

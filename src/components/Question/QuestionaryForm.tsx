@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuestionStore } from "@/store/useQuestionStore";
+import { useQuestionStore } from "@/store/useQuestionStore.ts";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { Button } from "@/components/ui/button";
@@ -11,20 +11,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-
-type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
-type Dependency = {
-    idparentquestion: number;
-    freetextcondition?: { expectedValue: number }[];
-    multiplechoicecondition?: { expectedchoice: number }[];
-};
-type Question = {
-    idQuestion: number;
-    description: string;
-    TypeQuestion?: { name: string };
-    MultipleChoicesAnswer?: Choice[];
-    questiondependency?: Dependency[];
-};
+import type {Question} from "@/domain/types/Question.ts";
 
 export default function QuestionaryForm() {
     const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
@@ -58,20 +45,16 @@ export default function QuestionaryForm() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // ✅ Récupération du userId depuis la session
         const userId = useAuthStore.getState().session?.user?.id;
-        console.log("✅ userId avant envoi:", userId);
 
         if (!userId) {
             alert("Utilisateur non connecté. Veuillez vous reconnecter.");
             return;
         }
 
-        // ✅ Log du payload avant envoi
-        console.log("📤 Payload envoyé:", { userId, answers });
 
         await submitQuestionary(userId, answers);
-        navigate("/summary"); // ✅ Redirection après envoi
+        navigate("/summary");
     };
 
     const isQuestionVisible = (q: Question): boolean => {

@@ -1,28 +1,5 @@
-
 import { create } from "zustand";
-
-type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
-type Dependency = {
-    idparentquestion: number;
-    freetextcondition?: { expectedValue: number }[];
-    multiplechoicecondition?: { expectedchoice: number }[];
-};
-type Question = {
-    idQuestion: number;
-    description: string;
-    TypeQuestion?: { name: string };
-    MultipleChoicesAnswer?: Choice[];
-    questiondependency?: Dependency[];
-};
-
-interface QuestionStore {
-    questions: Question[];
-    categories: string[];
-    loading: boolean;
-    error: string | null;
-    fetchQuestions: () => Promise<void>;
-    reset: () => void;
-}
+import type { QuestionStore } from "@/domain/interfaces/QuestionStore.ts";
 
 export const useQuestionStore = create<QuestionStore>((set) => ({
     questions: [],
@@ -49,9 +26,15 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
                 categories: result.categories,
                 loading: false,
             });
-        } catch (err: any) {
+        } catch (err: unknown) {
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : typeof err === "string"
+                        ? err
+                        : "Erreur inconnue";
             set({
-                error: err.message ?? "Erreur inconnue",
+                error: errorMessage,
                 loading: false,
             });
         }

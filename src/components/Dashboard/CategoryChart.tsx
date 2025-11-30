@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCategoryStore } from "@/store/useCategoryStore.tsx";
+import { useCategoryStore } from "@/store/useCategoryStore.ts";
 import {
     PieChart,
     Pie,
@@ -11,25 +11,19 @@ import {
     ResponsiveContainer,
     type PieLabelRenderProps,
 } from "recharts";
+import type {CategoryChartProps} from "@/domain/interfaces/CategoryChartProps.ts";
 
 const COLORS = ["#2E8B57", "#3CB371", "#66CDAA", "#8FBC8F", "#A9DFBF", "#82E0AA"];
-
-interface CategoryChartProps {
-    userId: string;
-    includeSimulation?: boolean; // ⬅️ nouveau boolean
-}
 
 export default function CategoryChart({ userId, includeSimulation = false }: CategoryChartProps) {
     const { data, loading, error, fetchCategoryData } = useCategoryStore();
     const [isSmallScreen, setIsSmallScreen] = useState(false);
 
-    // Charger les données avec includeSimulation
     useEffect(() => {
         if (!userId) return;
         fetchCategoryData(userId, includeSimulation);
     }, [userId, includeSimulation, fetchCategoryData]);
 
-    // Détection petit écran
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 640px)");
         const handler = () => setIsSmallScreen(mq.matches);

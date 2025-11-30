@@ -1,35 +1,22 @@
-
 import { create } from "zustand";
+import type {UserRank} from "@/domain/interfaces/UserRank.ts";
+import type {RankingState} from "@/domain/interfaces/RankingState.ts";
 
-interface CompanyRank {
-    id: string;
-    name: string;
-    totalCarbon: number;
-}
-
-interface CompanyRankingState {
-    companies: CompanyRank[];
-    loading: boolean;
-    error: string | null;
-    hasFetched: boolean;
-    fetchCompanies: () => Promise<void>;
-}
-
-export const useCompanyRankingStore = create<CompanyRankingState>((set, get) => ({
-    companies: [],
+export const useRankingStore = create<RankingState>((set, get) => ({
+    users: [],
     loading: false,
     error: null,
     hasFetched: false,
 
-    fetchCompanies: async () => {
-        if (get().hasFetched) return; // ✅ Évite les appels multiples
+    fetchUserRanks: async () => {
+        if (get().hasFetched) return;
         set({ loading: true, error: null });
 
         try {
             const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getCompanyRanking`,
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getRanking`,
                 {
-                    method: "POST", // Même si pas de body, POST est recommandé pour Edge Functions
+                    method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
@@ -41,8 +28,8 @@ export const useCompanyRankingStore = create<CompanyRankingState>((set, get) => 
                 throw new Error(`Erreur HTTP ${response.status}`);
             }
 
-            const data: CompanyRank[] = await response.json();
-            set({ companies: data, hasFetched: true });
+            const data: UserRank[] = await response.json();
+            set({ users: data, hasFetched: true });
         } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);

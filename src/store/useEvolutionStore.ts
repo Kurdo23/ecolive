@@ -1,18 +1,6 @@
-
 import { create } from "zustand";
-
-interface EvolutionPoint {
-    date: string;
-    empreinte: number;
-}
-
-interface EvolutionState {
-    data: EvolutionPoint[];
-    loading: boolean;
-    error: string | null;
-    lastParams: { userId: string; includeSimulation: boolean } | null;
-    fetchEvolutionData: (userId: string, includeSimulation?: boolean) => Promise<void>;
-}
+import type {EvolutionPoint} from "@/domain/interfaces/EvolutionPoint.ts";
+import type {EvolutionState} from "@/domain/interfaces/EvolutionState.ts";
 
 export const useEvolutionStore = create<EvolutionState>((set, get) => ({
     data: [],

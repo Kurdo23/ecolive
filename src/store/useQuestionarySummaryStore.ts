@@ -1,18 +1,6 @@
-
 import { create } from "zustand";
-
-interface AnswerSummary {
-    question: string;
-    answer: string;
-}
-
-interface QuestionarySummaryState {
-    answers: AnswerSummary[];
-    loading: boolean;
-    error: string | null;
-    fetchSummary: (userId: string) => Promise<void>;
-    reset: () => void;
-}
+import type {AnswerSummary} from "@/domain/interfaces/AnswerSummary.ts";
+import type {QuestionarySummaryState} from "@/domain/interfaces/QuestionarySummaryState.ts";
 
 export const useQuestionarySummaryStore = create<QuestionarySummaryState>((set) => ({
     answers: [],
@@ -20,7 +8,7 @@ export const useQuestionarySummaryStore = create<QuestionarySummaryState>((set) 
     error: null,
 
     fetchSummary: async (userId: string) => {
-        set({ loading: true, error: null, answers: [] }); // ✅ Reset avant fetch
+        set({ loading: true, error: null, answers: [] });
         try {
             const response = await fetch(
                 `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getQuestionarySummary`,

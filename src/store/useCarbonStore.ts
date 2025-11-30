@@ -1,15 +1,6 @@
-
 import { create } from "zustand";
-import type { CategoryData } from "@/domain/Interfaces/CategoryData.ts";
-
-interface CarbonStore {
-    categories: CategoryData[];
-    loading: boolean;
-    error: string | null;
-    lastParams: { userId: string; includeSimulation: boolean } | null;
-    fetchCarbonSummary: (userId: string, includeSimulation?: boolean) => Promise<void>;
-    reset: () => void;
-}
+import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
+import type {CarbonStore} from "@/domain/interfaces/CarbonStore.ts";
 
 export const useCarbonStore = create<CarbonStore>((set, get) => ({
     categories: [],
@@ -22,7 +13,7 @@ export const useCarbonStore = create<CarbonStore>((set, get) => ({
         const lastParams = get().lastParams;
 
         if (lastParams && lastParams.userId === userId && lastParams.includeSimulation === includeSimulation) {
-            return; // ✅ Évite les appels inutiles
+            return;
         }
 
         set({ loading: true, error: null });
@@ -34,7 +25,7 @@ export const useCarbonStore = create<CarbonStore>((set, get) => ({
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
                 },
-                body: JSON.stringify({ userId, includeSimulation }), // ✅ Ajout du booléen
+                body: JSON.stringify({ userId, includeSimulation }),
             });
 
             if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);

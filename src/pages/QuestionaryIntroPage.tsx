@@ -6,7 +6,6 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function QuestionaryIntroPage() {
     useEffect(() => {
-        // Bloque le scroll uniquement sur cette page
         document.body.style.overflow = "hidden";
         return () => {
             document.body.style.overflow = "auto";
@@ -17,7 +16,7 @@ export default function QuestionaryIntroPage() {
         <div
             className="flex justify-center items-center overflow-hidden"
             style={{
-                minHeight: "calc(100vh - 64px)", // Ajuste pour la navbar
+                minHeight: "calc(100vh - 64px)",
                 width: "100%"
             }}
         >

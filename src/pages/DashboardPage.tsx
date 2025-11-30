@@ -16,26 +16,22 @@ export default function DashboardPage() {
     const { hasQuestionary, loading, checkQuestionary, success } = useQuestionaryStore();
     const navigate = useNavigate();
 
-    // Vérifie si l'utilisateur a déjà un questionnaire
     useEffect(() => {
         if (userId) {
             checkQuestionary(userId);
         }
     }, [userId, checkQuestionary]);
 
-    // Ré-évaluer automatiquement après succès de submitQuestionary
     useEffect(() => {
         if (success && userId) {
             checkQuestionary(userId);
         }
     }, [success, userId, checkQuestionary]);
 
-    // 1️⃣ Session non chargée
     if (!userId) {
         return <p className="text-center p-10">Chargement de votre session...</p>;
     }
 
-    // 2️⃣ En attente de la réponse du store
     if (loading || hasQuestionary === null) {
         return (
             <div className="flex flex-col items-center justify-center h-64">
@@ -44,7 +40,6 @@ export default function DashboardPage() {
         );
     }
 
-    // 3️⃣ Aucun questionnaire trouvé → message et bouton
     if (hasQuestionary === false) {
         return (
             <div className="flex flex-col items-center justify-center text-center p-10 space-y-4">
@@ -63,7 +58,6 @@ export default function DashboardPage() {
         );
     }
 
-    // 4️⃣ Questionnaire existant → Dashboard normal
     return (
         <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="col-span-1 lg:col-span-2 shadow-md rounded-2xl">

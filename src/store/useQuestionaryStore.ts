@@ -1,22 +1,5 @@
 import { create } from "zustand";
-
-interface QuestionaryState {
-    loading: boolean;
-    error: string | null;
-    success: boolean;
-    hasQuestionary: boolean | null;
-
-    // Vérifie si l’utilisateur a déjà rempli un questionnaire
-    checkQuestionary: (userId: string) => Promise<void>;
-
-    // Envoi du questionnaire
-    submitQuestionary: (
-        userId: string,
-        answers: Record<number, { value: string | number; isMultipleChoice: boolean }>
-    ) => Promise<void>;
-
-    reset: () => void;
-}
+import type {QuestionaryState} from "@/domain/interfaces/QuestionaryState.ts";
 
 export const useQuestionaryStore = create<QuestionaryState>((set) => ({
     loading: false,
@@ -44,7 +27,6 @@ export const useQuestionaryStore = create<QuestionaryState>((set) => ({
 
             const result = await response.json();
 
-            // Si idQuestionary est null => aucun questionnaire
             set({
                 hasQuestionary: result.idQuestionary !== null,
                 loading: false,

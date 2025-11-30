@@ -1,17 +1,12 @@
 "use client";
 import { useEffect } from "react";
-import { useCarbonStore } from "@/store/useCarbonStore.tsx";
-
-interface CarbonSummaryProps {
-    userId: string;
-    includeSimulation?: boolean; // ⬅️ Nouveau boolean
-}
+import { useCarbonStore } from "@/store/useCarbonStore.ts";
+import type {CarbonSummaryProps} from "@/domain/interfaces/CarbonSummaryProps.ts";
 
 export default function CarbonSummary({ userId, includeSimulation = false }: CarbonSummaryProps) {
     const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 
     useEffect(() => {
-        // ⬅️ On passe le booléen au store
         fetchCarbonSummary(userId, includeSimulation);
     }, [fetchCarbonSummary, userId, includeSimulation]);
 

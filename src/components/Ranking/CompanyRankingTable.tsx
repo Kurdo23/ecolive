@@ -1,10 +1,6 @@
 "use client";
 
-type CompanyRank = {
-    id: number;
-    name: string;
-    totalCarbon?: number | null;
-};
+import type {CompanyRank} from "@/domain/types/CompanyRank.ts";
 
 const fmt = (n?: number | null) => (typeof n === "number" ? n.toFixed(0) : "—");
 
