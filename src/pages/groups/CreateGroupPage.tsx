@@ -18,7 +18,7 @@ export default function CreateGroupPage() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [logo, setLogo] = useState("");
-    const [isOpen, setIsOpen] = useState(true); // true = public, false = privé
+    const [isPublic, setIsPublic] = useState(true); // true = public, false = privé
     const [isCertified, setIsCertified] = useState(false); // entreprise certifiée ?
     const [formError, setFormError] = useState<string | null>(null);
 
@@ -36,8 +36,10 @@ export default function CreateGroupPage() {
                 name: name.trim(),
                 description: description.trim() || undefined,
                 logo: logo.trim() || undefined,
-                isOpen,
-                isCertified,
+                isPublic: isPublic,
+                isCertified: isCertified,
+                isSoftDelete: false,
+                timestamp:new Date().toISOString()
             });
 
             // Redirection vers la page de la nouvelle communauté
@@ -111,8 +113,8 @@ export default function CreateGroupPage() {
                                     <input
                                         type="radio"
                                         name="visibility"
-                                        checked={isOpen}
-                                        onChange={() => setIsOpen(true)}
+                                        checked={isPublic}
+                                        onChange={() => setIsPublic(true)}
                                     />
                                     <span>
                     <span className="font-medium">Publique</span>{" "}
@@ -126,8 +128,8 @@ export default function CreateGroupPage() {
                                     <input
                                         type="radio"
                                         name="visibility"
-                                        checked={!isOpen}
-                                        onChange={() => setIsOpen(false)}
+                                        checked={!isPublic}
+                                        onChange={() => setIsPublic(false)}
                                     />
                                     <span>
                     <span className="font-medium">Privée</span>{" "}

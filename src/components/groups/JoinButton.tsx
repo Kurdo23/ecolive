@@ -1,61 +1,52 @@
-// src/components/groups/JoinButton.tsx
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, Users } from "lucide-react";
 import { useJoinGroupActions } from "@/hooks/useGroups";
-
-type MembershipStatus = "none" | "member" | "pending";
+import type { MembershipStatus } from "@/domain/groups/MembershipStatus";
 
 type JoinButtonProps = {
     group: {
         idGroup: number;
-        isOpen: boolean;
+        isPublic: boolean;
     };
-    status: MembershipStatus; // calculé par la page (en fonction de GroupMember / GroupJoinRequest)
-    onAfterAction?: () => void; // pour refetch ou afficher un toast
+    status: MembershipStatus;
+    onStatusChange?: (status: MembershipStatus) => void;
 };
 
-export function JoinButton({ group, status, onAfterAction }: JoinButtonProps) {
-    const { joinOpen, requestJoin } = useJoinGroupActions();
-    const [loading, setLoading] = useState(false);
+export function JoinButton({ group, status, onStatusChange }: JoinButtonProps) {
+    const { join, loading } = useJoinGroupActions();
+    const [localStatus, setLocalStatus] = useState<MembershipStatus>(status);
+
+    const effectiveStatus = localStatus;
 
     const handleClick = async () => {
-        if (status === "member" || status === "pending") return;
+        if (effectiveStatus === "member" || effectiveStatus === "pending") return;
 
-        setLoading(true);
         try {
-            if (group.isOpen) {
-                await joinOpen(group.idGroup);
-                // toast success "Vous avez rejoint la communauté"
-            } else {
-                await requestJoin(group.idGroup);
-                // toast success "Demande d'adhésion envoyée"
-            }
-
-            onAfterAction?.();
-        } catch (e) {
-            // TODO: brancher un toast d'erreur global
-            console.error(e);
-        } finally {
-            setLoading(false);
+            const newStatus = await join(group.idGroup); // "member" | "pending"
+            // Même union que MembershipStatus, donc cast direct
+            const mappedStatus: MembershipStatus = newStatus;
+            setLocalStatus(mappedStatus);
+            onStatusChange?.(mappedStatus);
+        } catch {
+            // erreur déjà logged dans le hook, tu pourras plus tard mettre un toast
         }
     };
 
-    // Label + état en fonction du statut
-    let label = "";
+    let label: string;
     let disabled = loading;
 
-    if (status === "member") {
+    if (effectiveStatus === "member") {
         label = "Vous êtes membre";
         disabled = true;
-    } else if (status === "pending") {
+    } else if (effectiveStatus === "pending") {
         label = "Demande en attente";
         disabled = true;
     } else {
-        label = group.isOpen ? "Rejoindre la communauté" : "Demander à rejoindre";
+        label = group.isPublic ? "Rejoindre la communauté" : "Demander à rejoindre";
     }
 
-    return (
+return (
         <Button
             type="button"
             onClick={handleClick}

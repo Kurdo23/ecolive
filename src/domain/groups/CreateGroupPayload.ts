@@ -2,6 +2,8 @@ export type CreateGroupPayload = {
     name: string;
     description?: string;
     logo?: string;
-    isOpen: boolean;
+    isPublic: boolean;
     isCertified: boolean;
+    isSoftDelete:boolean;
+    timestamp:string;
 };

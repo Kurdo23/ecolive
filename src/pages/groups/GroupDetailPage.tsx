@@ -65,7 +65,7 @@ export default function GroupDetailPage() {
                             <CardTitle className="text-xl">{group.name}</CardTitle>
                             <div className="flex flex-wrap gap-2 mt-1">
                                 <Badge variant="outline" className="flex items-center gap-1">
-                                    {group.isOpen ? (
+                                    {group.isPublic ? (
                                         <>
                                             <Globe2 className="w-3 h-3" />
                                             Public
@@ -89,12 +89,8 @@ export default function GroupDetailPage() {
 
                     <div>
                         <JoinButton
-                            group={{ idGroup: group.idGroup, isOpen: group.isOpen }}
+                            group={{ idGroup: group.idGroup, isPublic: group.isPublic }}
                             status={status}
-                            onAfterAction={() => {
-                                // TODO: plus tard tu pourras rajouter un refetch si nécessaire
-                                // par ex: refetchGroup();
-                            }}
                         />
                     </div>
                 </CardHeader>

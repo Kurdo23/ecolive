@@ -3,6 +3,8 @@ export interface Group {
     name: string;
     description: string | null;
     logo: string | null;
-    isOpen: boolean;
+    isPublic: boolean;
     isCertified: boolean;
+    isSoftDelete:boolean;
+    timestamp:string;
 }

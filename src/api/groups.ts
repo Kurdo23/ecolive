@@ -1,7 +1,11 @@
-import { supabase } from "@/api/supabaseClient";
 import type{ Group } from "@/domain/groups/Group";
 import type{ GroupWithRelations } from "@/domain/groups/GroupWithRelations";
 import type{ CreateGroupPayload } from "@/domain/groups/CreateGroupPayload";
+import type{ JoinStatus } from "@/domain/groups/JoinStatus";
+import {supabase} from "@/api/supabaseClient.ts";
+
+const API_BASE_URL = import.meta.env.VITE_BACKEND_URL ?? "";
+const API_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
 
 async function getCurrentUserId(): Promise<string> {
     const { data, error } = await supabase.auth.getUser();
@@ -11,177 +15,86 @@ async function getCurrentUserId(): Promise<string> {
     return data.user.id;
 }
 
-/**
- * Liste des groupes.
- */
-export async function fetchGroups(): Promise<Group[]> {
-    const { data, error } = await supabase
-        .from("Group")
-        .select("idGroup, name, description, logo, isOpen, isCertified")
-        .order("name", { ascending: true });
+async function apiFetch<T>(
+    path: string,
+    options: RequestInit = {}
+): Promise<T> {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+        method : "GET",
+        headers: {
+            Authorization: `Bearer ${API_ANON_KEY}`,
+            "Content-Type": "application/json",
+        },
+        ...options,
+    });
 
-    if (error) {
-        console.error("fetchGroups error:", error);
-        throw error;
+    let body: unknown = null;
+    try {
+        body = await res.json();
+    } catch {
+        // pas de body JSON (204 etc.), on laisse body = null
     }
 
-    return data as Group[];
+    if (!res.ok) {
+        const message =
+            body && typeof body === "object" && "error" in body
+                ? (body as any).error
+                : `Erreur API ${res.status}`;
+        throw new Error(message);
+    }
+
+    return body as T;
 }
 
 /**
- * Détails d’un groupe + membres + défis.
+ * GET /groups
+ */
+export async function fetchGroups(): Promise<Group[]> {
+    return apiFetch<Group[]>("/groups");
+}
+
+/**
+ * GET /groups/:id
  */
 export async function fetchGroupById(
     idGroup: number
-): Promise<GroupWithRelations | null> {
-    const { data, error } = await supabase
-        .from("Group")
-        .select(
-            `
-      idGroup,
-      name,
-      description,
-      logo,
-      isOpen,
-      isCertified,
-      GroupMember (
-        idUser,
-        isModerator,
-        User:User (
-          name,
-          lastname,
-          username
-        )
-      ),
-      GroupChallenge (
-        Challenge (
-          idChallenge,
-          name,
-          description,
-          startDateTime,
-          endDateTime,
-          objective
-        )
-      )
-    `
-        )
-        .eq("idGroup", idGroup)
-        .single();
-
-    if (error) {
-        console.error("fetchGroupById error:", error);
-        throw error;
-    }
-
-    if (!data) return null;
-
-    const members =
-        data.GroupMember?.map((gm: any) => ({
-            idGroup: data.idGroup,
-            idUser: gm.idUser,
-            isModerator: gm.isModerator,
-            name: gm.User?.name ?? null,
-            lastname: gm.User?.lastname ?? null,
-            username: gm.User?.username ?? null,
-        })) ?? [];
-
-    const challenges =
-        data.GroupChallenge?.map((gc: any) => ({
-            idChallenge: gc.Challenge.idChallenge,
-            name: gc.Challenge.name,
-            description: gc.Challenge.description,
-            startDateTime: gc.Challenge.startDateTime,
-            endDateTime: gc.Challenge.endDateTime,
-            objective: gc.Challenge.objective,
-        })) ?? [];
-
-    const group: GroupWithRelations = {
-        idGroup: data.idGroup,
-        name: data.name,
-        description: data.description,
-        logo: data.logo,
-        isOpen: data.isOpen,
-        isCertified: data.isCertified,
-        members,
-        challenges,
-    };
-
-    return group;
+): Promise<GroupWithRelations> {
+    return apiFetch<GroupWithRelations>(`/groups/${idGroup}`);
 }
 
 /**
- * Création d’un groupe + ajout du créateur comme modérateur.
+ * POST /groups
+ * + userId dans le body (utilisateur créateur)
  */
 export async function createGroup(
     payload: CreateGroupPayload
 ): Promise<Group> {
     const userId = await getCurrentUserId();
 
-    const { data, error } = await supabase
-        .from("Group")
-        .insert({
-            name: payload.name,
-            description: payload.description ?? null,
-            logo: payload.logo ?? null,
-            isOpen: payload.isOpen,
-            isCertified: payload.isCertified,
-        })
-        .select("*")
-        .single();
-
-    if (error) {
-        console.error("createGroup error:", error);
-        throw error;
-    }
-
-    const group = data as Group;
-
-    const { error: gmError } = await supabase.from("GroupMember").insert({
-        idGroup: group.idGroup,
-        idUser: userId,
-        isModerator: true,
+    return apiFetch<Group>("/groups", {
+        method: "POST",
+        body: JSON.stringify({
+            ...payload,
+            userId,
+        }),
     });
-
-    if (gmError) {
-        console.error("createGroup - add moderator error:", gmError);
-        throw gmError;
-    }
-
-    return group;
 }
 
 /**
- * Rejoindre un groupe ouvert (insert direct dans GroupMember).
+ * POST /groups/:id/join
+ * + userId dans le body
+ * La fonction edge renvoie { status: "member" | "pending" }
  */
-export async function joinOpenGroup(idGroup: number): Promise<void> {
+export async function joinGroup(idGroup: number): Promise<JoinStatus> {
     const userId = await getCurrentUserId();
 
-    const { error } = await supabase.from("GroupMember").insert({
-        idGroup,
-        idUser: userId,
-        isModerator: false,
-    });
+    const result = await apiFetch<{ status: JoinStatus }>(
+        `/groups/${idGroup}/join`,
+        {
+            method: "POST",
+            body: JSON.stringify({ userId }),
+        }
+    );
 
-    if (error) {
-        console.error("joinOpenGroup error:", error);
-        throw error;
-    }
-}
-
-/**
- * Demander à rejoindre un groupe privé (insert dans GroupJoinRequest).
- */
-export async function requestJoinGroup(idGroup: number): Promise<void> {
-    const userId = await getCurrentUserId();
-
-    const { error } = await supabase.from("GroupJoinRequest").insert({
-        idGroup,
-        idUser: userId,
-        status: "pending",
-    });
-
-    if (error) {
-        console.error("requestJoinGroup error:", error);
-        throw error;
-    }
+    return result.status;
 }

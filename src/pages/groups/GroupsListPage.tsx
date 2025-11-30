@@ -66,7 +66,7 @@ export default function GroupsListPage() {
                             </div>
                             <div className="flex flex-wrap gap-2 justify-end">
                                 <Badge variant="outline" className="flex items-center gap-1">
-                                    {group.isOpen ? (
+                                    {group.isPublic ? (
                                         <>
                                             <Globe2 className="w-3 h-3" />
                                             Public
