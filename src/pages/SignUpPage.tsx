@@ -18,6 +18,7 @@ function SignUpPage() {
     const signUp = useAuthStore((state) => state.signUp);
     const signUpUserData = useUserStore((state) => state.addUser);
     const navigate = useNavigate();
+    const session = useAuthStore((state) => state.session);
 
     /**
      * Permet de gérer l'inscription d'un utilisateur en base de donnée
@@ -51,7 +52,11 @@ function SignUpPage() {
         };
 
         // Permet l'ajout en BD dans NOTRE table User (Stockage des données personnel) dans notre BD Supabase
-        await signUpUserData(userProfil);
+        if (!session?.access_token) {
+            alert("Impossible de récupérer la session. Veuillez vous reconnecter.");
+            return;
+        }
+        await signUpUserData(userProfil, session.access_token);
 
         const storeError = useAuthStore.getState().error;
 

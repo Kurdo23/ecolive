@@ -1,15 +1,15 @@
 import { create } from "zustand";
 import type { UserProfil } from "@/domain/UserProfil";
-import {UserApi} from "@/api/userEdge";
+import {UserApi} from "@/api/userService.ts";
 
 interface UserState {
     currentUser: UserProfil | null;
     users: UserProfil[] | null;
     error: string | null;
 
-    fetchUser: (id: string) => Promise<UserProfil | null>;
-    fetchAll: () => Promise<UserProfil[] | null>;
-    addUser: (user: UserProfil) => Promise<boolean>;
+    fetchUser: (id: string, token: string) => void;
+    fetchAll: (token: string) => void;
+    addUser: (user: UserProfil, token: string) => Promise<boolean>;
 }
 
 export const useUserStore = create<UserState>((set) => ({
@@ -17,22 +17,20 @@ export const useUserStore = create<UserState>((set) => ({
     users: null,
     error: null,
 
-    fetchUser: async (id) => {
-        const user = await UserApi.fetchUser(id);
+    fetchUser: async (id, token) => {
+        const user = await UserApi.fetchUser(id, token);
         if (!user) set({ error: "Impossible de récupérer l'utilisateur" });
         else set({ currentUser: user, error: null });
-        return user;
     },
 
-    fetchAll: async () => {
-        const allUsers = await UserApi.fetchAll();
+    fetchAll: async (token: string) => {
+        const allUsers = await UserApi.fetchAll(token);
         if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
         else set({ users: allUsers, error: null });
-        return allUsers;
     },
 
-    addUser: async (user) => {
-        const success = await UserApi.addUser(user);
+    addUser: async (user, token) => {
+        const success = await UserApi.addUser(user, token);
         if (!success) set({ error: "Impossible d'ajouter l'utilisateur" });
         else set({ error: null });
         return success;
