@@ -112,7 +112,7 @@ export default function SummaryPage() {
                             <CardTitle>Répartition par catégorie</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <CategoryChart userId={userId} />
+                            <CategoryChart userId={userId} includeSimulation={true}/>
                         </CardContent>
                     </Card>
                 </TabsContent>

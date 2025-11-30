@@ -1,6 +1,5 @@
 
 import { create } from "zustand";
-import { supabase } from "@/api/supabaseClient";
 
 type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
 type Dependency = {
@@ -34,31 +33,20 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
     fetchQuestions: async () => {
         set({ loading: true, error: null });
         try {
-            // ✅ Logique déplacée depuis QuestionService
-            const { data, error } = await supabase
-                .from("Question")
-                .select(`
-          idQuestion,
-          description,
-          TypeQuestion!inner(name),
-          MultipleChoicesAnswer(idMultipleChoicesAnswer, name, value),
-          questiondependency:questiondependency!questiondependency_question_fkey(
-            idparentquestion,
-            freetextcondition(expectedValue),
-            multiplechoicecondition(expectedchoice)
-          )
-        `);
+            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getQuestions`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                },
+            });
 
-            if (error) throw error;
+            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
 
-            // ✅ Extraction des catégories
-            const uniqueCategories = Array.from(
-                new Set(data.map((q: any) => q.TypeQuestion?.name ?? "Autres"))
-            );
-
+            const result = await response.json();
             set({
-                questions: data,
-                categories: uniqueCategories,
+                questions: result.questions,
+                categories: result.categories,
                 loading: false,
             });
         } catch (err: any) {

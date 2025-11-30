@@ -3,15 +3,17 @@ import { useEffect } from "react";
 import { useCarbonStore } from "@/store/useCarbonStore.tsx";
 
 interface CarbonSummaryProps {
-    userId: string; // UUID de l'utilisateur
+    userId: string;
+    includeSimulation?: boolean; // ⬅️ Nouveau boolean
 }
 
-export default function CarbonSummary({ userId }: CarbonSummaryProps) {
+export default function CarbonSummary({ userId, includeSimulation = false }: CarbonSummaryProps) {
     const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 
     useEffect(() => {
-        fetchCarbonSummary(userId); // ✅ on passe maintenant l'UUID
-    }, [fetchCarbonSummary, userId]);
+        // ⬅️ On passe le booléen au store
+        fetchCarbonSummary(userId, includeSimulation);
+    }, [fetchCarbonSummary, userId, includeSimulation]);
 
     if (loading) return <div className="text-center">Chargement...</div>;
     if (error) return <div className="text-red-500 text-center">Erreur : {error}</div>;
@@ -21,7 +23,9 @@ export default function CarbonSummary({ userId }: CarbonSummaryProps) {
 
     return (
         <div className="flex flex-col items-center justify-center space-y-4">
-            <div className="text-3xl font-bold text-green-700 text-center">{total.toFixed(2)} tCO₂/mois</div>
+            <div className="text-3xl font-bold text-green-700 text-center">
+                {total.toFixed(2)} tCO₂/mois
+            </div>
             <ul className="list-disc list-inside text-center">
                 {categories.map((c) => (
                     <li key={c.name}>

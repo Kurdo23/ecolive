@@ -38,7 +38,7 @@ export default function DashboardPage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <CarbonSummary userId={userId} />
+                    <CarbonSummary userId={userId} includeSimulation={false} />
                 </CardContent>
             </Card>
 
@@ -47,7 +47,7 @@ export default function DashboardPage() {
                     <CardTitle>Répartition par catégorie</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <CategoryChart userId={userId} />
+                    <CategoryChart userId={userId} includeSimulation={false}/>
                 </CardContent>
             </Card>
 

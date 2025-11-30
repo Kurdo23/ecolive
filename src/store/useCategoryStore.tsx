@@ -6,35 +6,41 @@ interface CategoryState {
     data: CategoryData[];
     loading: boolean;
     error: string | null;
-    fetchCategoryData: (userId: string) => Promise<void>;
+    lastParams: { userId: string; includeSimulation: boolean } | null;
+    fetchCategoryData: (userId: string, includeSimulation?: boolean) => Promise<void>;
     reset: () => void;
 }
 
-export const useCategoryStore = create<CategoryState>((set) => ({
+export const useCategoryStore = create<CategoryState>((set, get) => ({
     data: [],
     loading: false,
     error: null,
-    fetchCategoryData: async (userId: string) => {
-        set({ loading: true, error: null });
-        try {
-            const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getSummary`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                    },
-                    body: JSON.stringify({ userId }),
-                }
-            );
+    lastParams: null,
 
-            if (!response.ok) {
-                throw new Error(`Erreur HTTP ${response.status}`);
-            }
+    fetchCategoryData: async (userId: string, includeSimulation: boolean = false) => {
+        const currentParams = { userId, includeSimulation };
+        const lastParams = get().lastParams;
+
+        if (lastParams && lastParams.userId === userId && lastParams.includeSimulation === includeSimulation) {
+            return; // ✅ Évite les appels inutiles
+        }
+
+        set({ loading: true, error: null });
+
+        try {
+            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getSummary`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ userId, includeSimulation }), // ✅ Ajout du booléen
+            });
+
+            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
 
             const results: CategoryData[] = await response.json();
-            set({ data: results, loading: false });
+            set({ data: results, loading: false, lastParams: currentParams });
         } catch (err: any) {
             console.error("❌ Erreur lors du chargement des catégories :", err);
             set({
@@ -43,5 +49,6 @@ export const useCategoryStore = create<CategoryState>((set) => ({
             });
         }
     },
+
     reset: () => set({ data: [], loading: false, error: null }),
 }));
