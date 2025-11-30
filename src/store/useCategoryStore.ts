@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
 import type { CategoryState } from "@/domain/interfaces/CategoryState.ts";
+import { getCategoryData } from "@/api/categoryService.ts";
 
 export const useCategoryStore = create<CategoryState>((set, get) => ({
     data: [],
@@ -19,30 +19,17 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
         set({ loading: true, error: null });
 
         try {
-            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getSummary`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ userId, includeSimulation }),
-            });
-
-            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-
-            const results: CategoryData[] = await response.json();
+            const results = await getCategoryData(userId, includeSimulation);
             set({ data: results, loading: false, lastParams: currentParams });
-        } catch (err) {
+        } catch (err: unknown) {
             const errorMessage =
                 err instanceof Error
                     ? err.message
                     : typeof err === "string"
                         ? err
                         : "Erreur inconnue";
-            set({
-                error: errorMessage,
-                loading: false,
-            });
+
+            set({ error: errorMessage, loading: false });
         }
     },
 

@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import type {EvolutionPoint} from "@/domain/interfaces/EvolutionPoint.ts";
-import type {EvolutionState} from "@/domain/interfaces/EvolutionState.ts";
+import type { EvolutionPoint } from "@/domain/interfaces/EvolutionPoint.ts";
+import type { EvolutionState } from "@/domain/interfaces/EvolutionState.ts";
+import { getEvolutionData } from "@/api/evolutionService.ts";
 
 export const useEvolutionStore = create<EvolutionState>((set, get) => ({
     data: [],
@@ -19,18 +20,7 @@ export const useEvolutionStore = create<EvolutionState>((set, get) => ({
         set({ loading: true, error: null });
 
         try {
-            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getEvolution`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ userId, includeSimulation }),
-            });
-
-            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-
-            const results: EvolutionPoint[] = await response.json();
+            const results: EvolutionPoint[] = await getEvolutionData(userId, includeSimulation);
             set({ data: results, lastParams: currentParams });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);
@@ -39,4 +29,6 @@ export const useEvolutionStore = create<EvolutionState>((set, get) => ({
             set({ loading: false });
         }
     },
+
+    reset: () => set({ data: [], loading: false, error: null, lastParams: null }),
 }));

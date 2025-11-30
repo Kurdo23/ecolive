@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type {UserRank} from "@/domain/interfaces/UserRank.ts";
-import type {RankingState} from "@/domain/interfaces/RankingState.ts";
+import type { RankingState } from "@/domain/interfaces/RankingState.ts";
+import { fetchUserRanksFromSupabase } from "@/api/rankingService.ts";
 
 export const useRankingStore = create<RankingState>((set, get) => ({
     users: [],
@@ -10,25 +10,11 @@ export const useRankingStore = create<RankingState>((set, get) => ({
 
     fetchUserRanks: async () => {
         if (get().hasFetched) return;
+
         set({ loading: true, error: null });
 
         try {
-            const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getRanking`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Erreur HTTP ${response.status}`);
-            }
-
-            const data: UserRank[] = await response.json();
+            const data = await fetchUserRanksFromSupabase();
             set({ users: data, hasFetched: true });
         } catch (err: unknown) {
             const message =

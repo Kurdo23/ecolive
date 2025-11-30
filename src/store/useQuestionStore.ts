@@ -1,26 +1,20 @@
 import { create } from "zustand";
 import type { QuestionStore } from "@/domain/interfaces/QuestionStore.ts";
+import { fetchQuestionsFromSupabase } from "@/api/questionService.ts";
+import type {Question} from "@/domain/types/Question.ts";
+import type {Category} from "@/domain/interfaces/Category.ts";
 
 export const useQuestionStore = create<QuestionStore>((set) => ({
-    questions: [],
-    categories: [],
+    questions: [] as Question[],
+    categories: [] as Category[],
     loading: false,
     error: null,
 
     fetchQuestions: async () => {
         set({ loading: true, error: null });
+
         try {
-            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getQuestions`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                },
-            });
-
-            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-
-            const result = await response.json();
+            const result = await fetchQuestionsFromSupabase();
             set({
                 questions: result.questions,
                 categories: result.categories,

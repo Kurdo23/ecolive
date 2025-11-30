@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type {ValidateQuestionaryState} from "@/domain/interfaces/ValidateQuestionaryState.ts";
+import type { ValidateQuestionaryState } from "@/domain/interfaces/ValidateQuestionaryState.ts";
+import { validateQuestionaryOnSupabase } from "@/api/validateQuestionaryService.ts";
 
 export const useValidateQuestionaryStore = create<ValidateQuestionaryState>((set) => ({
     validating: false,
@@ -8,28 +9,9 @@ export const useValidateQuestionaryStore = create<ValidateQuestionaryState>((set
 
     validateQuestionary: async (questionaryId: number) => {
         set({ validating: true, error: null, success: false });
+
         try {
-            const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/validateQuestionary`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                    },
-                    body: JSON.stringify({ questionaryId }),
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Erreur HTTP ${response.status}`);
-            }
-
-            const result = await response.json();
-            if (result.error) {
-                throw new Error(result.error);
-            }
-
+            await validateQuestionaryOnSupabase(questionaryId);
             set({ validating: false, success: true });
         } catch (err: unknown) {
             const message =

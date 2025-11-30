@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
-import type {CarbonStore} from "@/domain/interfaces/CarbonStore.ts";
+import type { CarbonStore } from "@/domain/interfaces/CarbonStore.ts";
+import { getCarbonSummary } from "@/api/carbonService.ts";
 
 export const useCarbonStore = create<CarbonStore>((set, get) => ({
     categories: [],
@@ -19,20 +20,9 @@ export const useCarbonStore = create<CarbonStore>((set, get) => ({
         set({ loading: true, error: null });
 
         try {
-            const response = await fetch(`${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getSummary`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ userId, includeSimulation }),
-            });
-
-            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-
-            const data: CategoryData[] = await response.json();
+            const data: CategoryData[] = await getCarbonSummary(userId, includeSimulation);
             set({ categories: data, loading: false, lastParams: currentParams });
-        } catch (err) {
+        } catch (err: unknown) {
             set({
                 error: err instanceof Error ? err.message : JSON.stringify(err),
                 loading: false,
