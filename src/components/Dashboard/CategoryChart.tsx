@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCategoryStore } from "@/store/useCategoryStore";
+import { useCategoryStore } from "@/store/useCategoryStore.ts";
 import {
     PieChart,
     Pie,
@@ -11,23 +11,36 @@ import {
     ResponsiveContainer,
     type PieLabelRenderProps,
 } from "recharts";
+import type { CategoryChartProps } from "@/domain/interfaces/CategoryChartProps.ts";
 
 const COLORS = ["#2E8B57", "#3CB371", "#66CDAA", "#8FBC8F", "#A9DFBF", "#82E0AA"];
 
-interface CategoryChartProps {
-    userId: string; // UUID de l'utilisateur
-}
-
-export default function CategoryChart({ userId }: CategoryChartProps) {
+/**
+ * Composant React affichant un graphique circulaire des données par catégorie.
+ *
+ * Utilise le store `useCategoryStore` pour récupérer les données des catégories
+ * d'un utilisateur et les afficher dans un graphique interactif avec Recharts.
+ *
+ * Le composant adapte les labels selon la taille de l'écran et gère les états
+ * de chargement, d'erreur, d'utilisateur invalide et de données manquantes.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur pour lequel afficher le graphique
+ * @param includeSimulation - Si `true`, inclut les données issues des simulations (par défaut `false`)
+ *
+ * @example
+ * ```tsx
+ * <CategoryChart userId="user_123" includeSimulation={true} />
+ * ```
+ */
+export default function CategoryChart({ userId, includeSimulation = false }: CategoryChartProps) {
     const { data, loading, error, fetchCategoryData } = useCategoryStore();
     const [isSmallScreen, setIsSmallScreen] = useState(false);
 
-    // Charger les données pour l'utilisateur passé en prop
     useEffect(() => {
-        if (data.length === 0) fetchCategoryData(userId);
-    }, [fetchCategoryData, data.length, userId]);
+        if (!userId) return;
+        fetchCategoryData(userId, includeSimulation);
+    }, [userId, includeSimulation, fetchCategoryData]);
 
-    // détecter petit écran pour ajuster l'affichage
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 640px)");
         const handler = () => setIsSmallScreen(mq.matches);
@@ -36,6 +49,7 @@ export default function CategoryChart({ userId }: CategoryChartProps) {
         return () => mq.removeEventListener("change", handler);
     }, []);
 
+    if (!userId) return <div className="text-red-500">Utilisateur invalide.</div>;
     if (loading) return <div>Chargement du graphique...</div>;
     if (error) return <div className="text-red-500">Erreur : {error}</div>;
     if (data.length === 0) return <div>Aucune donnée à afficher.</div>;
@@ -43,15 +57,13 @@ export default function CategoryChart({ userId }: CategoryChartProps) {
     const chartData = data.map((d) => ({ name: d.name, value: d.value }));
     const outerRadius = isSmallScreen ? 48 : 70;
 
-    const renderLabelFull = (props: PieLabelRenderProps) => {
-        const { name, percent } = props as unknown as { name?: string; percent?: number };
-        const pct = typeof percent === "number" ? Math.round(percent * 100) : 0;
-        return `${name ?? ""} ${pct}%`;
+    const renderFullLabel = ({ name, percent }: PieLabelRenderProps) => {
+        const pct = percent ? Math.round(percent * 100) : 0;
+        return `${name} ${pct}%`;
     };
 
-    const renderLabelSmall = (props: PieLabelRenderProps) => {
-        const { percent } = props as unknown as { percent?: number };
-        const pct = typeof percent === "number" ? Math.round(percent * 100) : 0;
+    const renderSmallLabel = ({ percent }: PieLabelRenderProps) => {
+        const pct = percent ? Math.round(percent * 100) : 0;
         return `${pct}%`;
     };
 
@@ -65,9 +77,8 @@ export default function CategoryChart({ userId }: CategoryChartProps) {
                         cy="50%"
                         labelLine={false}
                         outerRadius={outerRadius}
-                        fill="#8884d8"
                         dataKey="value"
-                        label={isSmallScreen ? renderLabelSmall : renderLabelFull}
+                        label={isSmallScreen ? renderSmallLabel : renderFullLabel}
                     >
                         {chartData.map((_, index) => (
                             <Cell key={index} fill={COLORS[index % COLORS.length]} />

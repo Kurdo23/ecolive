@@ -1,17 +1,30 @@
 "use client";
+
 import { useEffect } from "react";
-import { useCarbonStore } from "@/store/useCarbonStore";
+import { useCarbonStore } from "@/store/useCarbonStore.ts";
+import type { CarbonSummaryProps } from "@/domain/interfaces/CarbonSummaryProps.ts";
 
-interface CarbonSummaryProps {
-    userId: string; // UUID de l'utilisateur
-}
-
-export default function CarbonSummary({ userId }: CarbonSummaryProps) {
+/**
+ * Composant React affichant le résumé carbone d'un utilisateur.
+ *
+ * Ce composant utilise le store `useCarbonStore` pour récupérer et afficher
+ * les émissions carbone par catégorie. Il gère également l'état de chargement
+ * et les erreurs.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur pour lequel afficher le résumé carbone
+ * @param includeSimulation - Si `true`, inclut les données issues des simulations dans le résumé (par défaut `false`)
+ *
+ * @example
+ * ```tsx
+ * <CarbonSummary userId="user_123" includeSimulation={true} />
+ * ```
+ */
+export default function CarbonSummary({ userId, includeSimulation = false }: CarbonSummaryProps) {
     const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 
     useEffect(() => {
-        fetchCarbonSummary(userId); // ✅ on passe maintenant l'UUID
-    }, [fetchCarbonSummary, userId]);
+        fetchCarbonSummary(userId, includeSimulation);
+    }, [fetchCarbonSummary, userId, includeSimulation]);
 
     if (loading) return <div className="text-center">Chargement...</div>;
     if (error) return <div className="text-red-500 text-center">Erreur : {error}</div>;
@@ -21,7 +34,9 @@ export default function CarbonSummary({ userId }: CarbonSummaryProps) {
 
     return (
         <div className="flex flex-col items-center justify-center space-y-4">
-            <div className="text-3xl font-bold text-green-700 text-center">{total.toFixed(2)} tCO₂/mois</div>
+            <div className="text-3xl font-bold text-green-700 text-center">
+                {total.toFixed(2)} tCO₂/mois
+            </div>
             <ul className="list-disc list-inside text-center">
                 {categories.map((c) => (
                     <li key={c.name}>

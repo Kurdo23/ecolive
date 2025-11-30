@@ -1,5 +1,20 @@
 "use client";
-import type { UserRank } from "@/domain/UserRank";
+
+import type { UserRank } from "@/domain/interfaces/UserRank.ts";
+
+//TODO : mettre les vraies valeurs d'XP pour les badges
+
+/**
+ * Retourne un badge emoji correspondant au niveau d'expérience (XP) d'un utilisateur.
+ *
+ * 🌱 : XP < 50
+ * 🌿 : 50 ≤ XP < 150
+ * 🌳 : 150 ≤ XP < 300
+ * 🌲 : XP ≥ 300
+ *
+ * @param xp - Le nombre de points d'expérience de l'utilisateur
+ * @returns Un emoji représentant le badge
+ */
 function getXpBadge(xp: number): string {
     if (xp < 50) return "🌱";
     if (xp < 150) return "🌿";
@@ -7,6 +22,25 @@ function getXpBadge(xp: number): string {
     return "🌲";
 }
 
+/**
+ * Tableau de classement des utilisateurs.
+ *
+ * Affiche le rang, le nom d'utilisateur, le badge XP, l'empreinte carbone moyenne mensuelle
+ * et l'effort de chaque utilisateur. La ligne de l'utilisateur courant est mise en évidence.
+ *
+ * @param rows - Liste des utilisateurs à afficher, de type `UserRank[]`
+ * @param offset - Décalage pour le numéro de rang (utile pour la pagination)
+ * @param currentUserId - L'ID de l'utilisateur courant pour le mettre en surbrillance
+ *
+ * @example
+ * ```tsx
+ * <RankingTable
+ *    rows={users}
+ *    offset={0}
+ *    currentUserId={sessionUserId}
+ * />
+ * ```
+ */
 export default function RankingTable({
                                          rows,
                                          offset,
