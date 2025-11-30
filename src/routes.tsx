@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
             { path : "profil", element: <ProfilPage />},
             { path: "questionary-intro", element: <QuestionaryIntroPage /> },
             { path: "questionary", element: <QuestionaryPage /> },
-            { path: "summary", element: <SummaryPage userId={"78273e1f-25d9-4d5f-b9a6-48a577c1bc19"}/> },
+            { path: "summary", element: <SummaryPage/> },
         ],
     },
 ]);

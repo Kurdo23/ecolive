@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuestionStore } from "@/store/useQuestionStore";
-import { useQuestionaryStore } from "@/store/useQuestionaryStore.tsx";
+import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
