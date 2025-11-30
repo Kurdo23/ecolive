@@ -1,9 +1,28 @@
 "use client";
 
-import type {CompanyRank} from "@/domain/types/CompanyRank.ts";
+import type { CompanyRank } from "@/domain/types/CompanyRank.ts";
 
+/**
+ * Formate un nombre pour l'affichage, ou affiche "—" si la valeur est absente.
+ * @param n - Nombre à formater
+ * @returns La valeur arrondie en chaîne ou "—" si null/undefined
+ */
 const fmt = (n?: number | null) => (typeof n === "number" ? n.toFixed(0) : "—");
 
+/**
+ * Composant React pour afficher un tableau de classement des entreprises.
+ *
+ * Affiche la position, le nom de l'entreprise et son empreinte carbone totale.
+ * Peut gérer un décalage `offset` pour ajuster la numérotation (utile pour la pagination).
+ *
+ * @param rows - Tableau des entreprises à afficher, de type `CompanyRank`.
+ * @param offset - Décalage pour le numéro de rang (par défaut 0).
+ *
+ * @example
+ * ```tsx
+ * <CompanyRankingTable rows={companyData} offset={10} />
+ * ```
+ */
 export default function CompanyRankingTable({
                                                 rows,
                                                 offset = 0,

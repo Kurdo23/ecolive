@@ -1,4 +1,40 @@
+/**
+ * Page de classement pour les utilisateurs et les entreprises.
+ *
+ * Cette page permet :
+ * - De basculer entre le classement des utilisateurs et des entreprises.
+ * - De rechercher des utilisateurs ou entreprises via la barre de recherche.
+ * - De filtrer les utilisateurs par type : "CO₂" ou "Effort".
+ * - D'afficher les données sous forme de tableau avec pagination.
+ *
+ * Fonctionnalités principales :
+ * - Pagination avec nombre de lignes fixe (`PAGE_SIZE = 8`).
+ * - Tri des utilisateurs selon le type sélectionné.
+ * - Tri des entreprises par empreinte carbone totale.
+ * - Mise en surbrillance de l'utilisateur connecté dans le classement.
+ *
+ * Composants utilisés :
+ * - `SearchBar` pour filtrer les résultats.
+ * - `TypeToggle` pour basculer entre CO₂ et Effort.
+ * - `RankingTable` pour afficher les utilisateurs.
+ * - `CompanyRankingTable` pour afficher les entreprises.
+ * - `Pagination` pour naviguer entre les pages.
+ *
+ * Hooks utilisés :
+ * - `useRankingStore` pour récupérer les utilisateurs classés.
+ * - `useCompanyRankingStore` pour récupérer les entreprises classées.
+ * - `useAuthStore` pour récupérer l'utilisateur connecté.
+ *
+ * @returns JSX de la page de classement.
+ *
+ * @example
+ * ```tsx
+ * <RankingPage />
+ * ```
+ */
+
 "use client";
+
 import { useState, useMemo, useEffect } from "react";
 import SearchBar from "../components/Ranking/SearchBar";
 import TypeToggle from "../components/Ranking/TypeToggle";
@@ -7,7 +43,7 @@ import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import Pagination from "../components/Ranking/Pagination";
 import { useRankingStore } from "@/store/useRankingStore.ts";
 import { useCompanyRankingStore } from "@/store/useCompanyRankingStore.ts";
-import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
 
 const PAGE_SIZE = 8;
 
@@ -21,12 +57,7 @@ export default function RankingPage() {
     const currentUserId = session?.user?.id ?? null;
 
     const { users, loading, error, fetchUserRanks } = useRankingStore();
-    const {
-        companies,
-        loading: companyLoading,
-        error: companyError,
-        fetchCompanies,
-    } = useCompanyRankingStore();
+    const { companies, loading: companyLoading, error: companyError, fetchCompanies } = useCompanyRankingStore();
 
     useEffect(() => {
         fetchUserRanks();
@@ -63,10 +94,7 @@ export default function RankingPage() {
         );
     }, [filteredCompanies]);
 
-    const paginatedCompanies = sortedCompanies.slice(
-        (page - 1) * PAGE_SIZE,
-        page * PAGE_SIZE
-    );
+    const paginatedCompanies = sortedCompanies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

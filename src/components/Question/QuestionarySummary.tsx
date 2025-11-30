@@ -1,9 +1,23 @@
-
 "use client";
+
 import { useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useQuestionarySummaryStore } from "@/store/useQuestionarySummaryStore.ts";
 
+/**
+ * Composant React pour afficher le résumé des réponses d'un utilisateur aux questionnaires.
+ *
+ * - Récupère les réponses via `useQuestionarySummaryStore`.
+ * - Affiche les réponses sous forme de liste, avec la question et la réponse associée.
+ * - Gère les états de chargement et d'erreur.
+ *
+ * @param userId - L'identifiant de l'utilisateur dont on souhaite afficher le résumé des réponses.
+ *
+ * @example
+ * ```tsx
+ * <QuestionarySummary userId="user_123" />
+ * ```
+ */
 export default function QuestionarySummary({ userId }: { userId: string }) {
     const { answers, loading, error, fetchSummary } = useQuestionarySummaryStore();
 

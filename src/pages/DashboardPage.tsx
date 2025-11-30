@@ -1,3 +1,34 @@
+/**
+ * Page principale du tableau de bord de l'utilisateur.
+ *
+ * Cette page affiche un aperçu complet de l'empreinte carbone de l'utilisateur connecté,
+ * en incluant :
+ * - Le résumé global de l'empreinte carbone via le composant `CarbonSummary`.
+ * - La répartition par catégorie via `CategoryChart`.
+ * - L'évolution dans le temps via `EvolutionChart`.
+ * - Des conseils personnalisés pour réduire son empreinte via `ReductionTips`.
+ *
+ * Avant d'afficher ces informations, la page vérifie si l'utilisateur a rempli son questionnaire
+ * d'empreinte carbone. Si ce n'est pas le cas, elle propose un bouton pour démarrer le questionnaire
+ * ou, si l'utilisateur a déjà rempli un questionnaire, un bouton pour en commencer un nouveau.
+ *
+ * Elle utilise :
+ * - `useAuthStore` pour récupérer la session et l'ID utilisateur.
+ * - `useQuestionaryStore` pour vérifier l'existence et l'état du questionnaire.
+ * - `useNavigate` de `react-router-dom` pour rediriger vers le questionnaire si nécessaire.
+ *
+ * La page gère également les états de chargement et d'absence de données.
+ *
+ * @returns Le JSX représentant le tableau de bord ou l'invite à remplir le questionnaire.
+ *
+ * @example
+ * ```tsx
+ * <DashboardPage />
+ * ```
+ */
+
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import CarbonSummary from "../components/Dashboard/CarbonSummary.tsx";
 import CategoryChart from "../components/Dashboard/CategoryChart.tsx";
@@ -61,7 +92,7 @@ export default function DashboardPage() {
     return (
         <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="col-span-1 lg:col-span-2 shadow-md rounded-2xl">
-                <CardHeader>
+                <CardHeader className="flex flex-col items-center gap-3">
                     <CardTitle className="text-xl font-semibold flex items-center gap-3 justify-center text-center">
                         <motion.div
                             className="w-8 h-8"
@@ -76,6 +107,13 @@ export default function DashboardPage() {
                         </motion.div>
                         Mon empreinte carbone
                     </CardTitle>
+                    {/* Nouveau bouton pour démarrer un nouveau questionnaire */}
+                    <button
+                        onClick={() => navigate("/questionary")}
+                        className="px-4 py-2 bg-green-500 text-white rounded-md shadow hover:bg-green-600 transition"
+                    >
+                        Commencer un nouveau questionnaire
+                    </button>
                 </CardHeader>
                 <CardContent>
                     <CarbonSummary userId={userId} includeSimulation={false} />

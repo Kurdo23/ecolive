@@ -1,3 +1,23 @@
+/**
+ * Page principale du questionnaire d'empreinte carbone.
+ *
+ * Cette page contient :
+ * - Un en-tête avec le titre et la description du questionnaire.
+ * - Le composant `QuestionaryForm` qui gère l'affichage des questions et la soumission des réponses.
+ *
+ * Composants utilisés :
+ * - `Card`, `CardHeader`, `CardTitle`, `CardDescription` pour structurer l'affichage.
+ * - `QuestionaryForm` pour afficher et gérer le formulaire du questionnaire.
+ *
+ * @returns Le JSX de la page de questionnaire.
+ *
+ * @example
+ * ```tsx
+ * // Affichage de la page de questionnaire
+ * <QuestionaryPage />
+ * ```
+ */
+
 import QuestionaryForm from "@/components/Question/QuestionaryForm";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 

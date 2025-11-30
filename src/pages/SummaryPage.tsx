@@ -1,11 +1,48 @@
+/**
+ * Page de résumé et validation du questionnaire utilisateur.
+ *
+ * Fonctionnalités principales :
+ * - Affichage des onglets pour :
+ *   - Résumé des réponses (`Résumé`)
+ *   - Comparatif avec le précédent questionnaire (`Vue d'ensemble`)
+ *   - Répartition des émissions par catégorie (`Par catégorie`)
+ *   - Évolution de l'empreinte carbone (`Évolution`)
+ * - Validation du questionnaire via un bouton dédié.
+ * - Affichage conditionnel des onglets en fonction de la disponibilité des données comparatives.
+ *
+ * Hooks utilisés :
+ * - `useComparisonStore` : récupère les données de comparaison entre questionnaires.
+ * - `useValidateQuestionaryStore` : gère la validation du questionnaire.
+ * - `useAuthStore` : récupère l'utilisateur connecté.
+ *
+ * Composants utilisés :
+ * - `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` pour la navigation par onglets.
+ * - `Card`, `CardHeader`, `CardTitle`, `CardContent` pour la mise en page.
+ * - `QuestionarySummary` pour afficher le résumé des réponses.
+ * - `ComparisonChart` pour visualiser les comparatifs avec l'ancien questionnaire.
+ * - `CategoryChart` pour visualiser la répartition par catégorie.
+ * - `EvolutionChart` pour visualiser l'évolution de l'empreinte carbone.
+ *
+ * Gestion des effets :
+ * - `useEffect` pour récupérer les données de comparaison et l'ID du dernier questionnaire.
+ * - `useEffect` pour rediriger vers le dashboard après validation réussie.
+ *
+ * @returns JSX de la page de résumé et validation.
+ *
+ * @example
+ * ```tsx
+ * <SummaryPage />
+ * ```
+ */
 
 "use client";
+
+import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useComparisonStore } from "@/store/useComparisonStore.ts";
 import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
 import EvolutionChart from "@/components/Dashboard/EvolutionChart";
@@ -14,11 +51,9 @@ import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
 export default function SummaryPage() {
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, success, validateQuestionary } =
-        useValidateQuestionaryStore();
+    const { validating, success, validateQuestionary } = useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
-
     const userId = useAuthStore.getState().session?.user?.id;
 
     useEffect(() => {
@@ -111,7 +146,7 @@ export default function SummaryPage() {
                             <CardTitle>Répartition par catégorie</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <CategoryChart userId={userId} includeSimulation={true}/>
+                            <CategoryChart userId={userId} includeSimulation={true} />
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -123,7 +158,7 @@ export default function SummaryPage() {
                         </CardHeader>
                         <CardContent>
                             {hasComparison ? (
-                                <EvolutionChart userId={userId} includeSimulation={true}/>
+                                <EvolutionChart userId={userId} includeSimulation={true} />
                             ) : (
                                 <p>Données indisponibles</p>
                             )}

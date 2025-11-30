@@ -1,8 +1,24 @@
 "use client";
+
 import { useEffect } from "react";
 import { useCarbonStore } from "@/store/useCarbonStore.ts";
-import type {CarbonSummaryProps} from "@/domain/interfaces/CarbonSummaryProps.ts";
+import type { CarbonSummaryProps } from "@/domain/interfaces/CarbonSummaryProps.ts";
 
+/**
+ * Composant React affichant le résumé carbone d'un utilisateur.
+ *
+ * Ce composant utilise le store `useCarbonStore` pour récupérer et afficher
+ * les émissions carbone par catégorie. Il gère également l'état de chargement
+ * et les erreurs.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur pour lequel afficher le résumé carbone
+ * @param includeSimulation - Si `true`, inclut les données issues des simulations dans le résumé (par défaut `false`)
+ *
+ * @example
+ * ```tsx
+ * <CarbonSummary userId="user_123" includeSimulation={true} />
+ * ```
+ */
 export default function CarbonSummary({ userId, includeSimulation = false }: CarbonSummaryProps) {
     const { categories, loading, error, fetchCarbonSummary } = useCarbonStore();
 

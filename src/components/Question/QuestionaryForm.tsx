@@ -1,3 +1,4 @@
+"use client";
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -11,8 +12,23 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import type {Question} from "@/domain/types/Question.ts";
+import type { Question } from "@/domain/types/Question.ts";
 
+/**
+ * Composant React pour afficher et gérer un formulaire de questionnaire.
+ *
+ * - Récupère les questions via `useQuestionStore`.
+ * - Permet à l'utilisateur de répondre aux questions (texte libre ou choix multiples).
+ * - Gère les dépendances entre questions (affiche les questions enfants uniquement si les conditions sont remplies).
+ * - Soumet les réponses via `useQuestionaryStore` et redirige vers la page de résumé après envoi.
+ * - Supporte les catégories de questions avec un système d'onglets.
+ * - Gère les états de chargement, erreur et envoi.
+ *
+ * @example
+ * ```tsx
+ * <QuestionaryForm />
+ * ```
+ */
 export default function QuestionaryForm() {
     const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
     const { submitQuestionary, loading: sending, error: sendError } = useQuestionaryStore();
@@ -26,6 +42,7 @@ export default function QuestionaryForm() {
         fetchQuestions();
     }, [fetchQuestions]);
 
+    //TODO : corriger les erreurs dans l'ide
     useEffect(() => {
         if (categories.length > 0) {
             setActiveCategory(categories[0]);
@@ -51,7 +68,6 @@ export default function QuestionaryForm() {
             alert("Utilisateur non connecté. Veuillez vous reconnecter.");
             return;
         }
-
 
         await submitQuestionary(userId, answers);
         navigate("/summary");
