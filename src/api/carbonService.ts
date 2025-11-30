@@ -1,25 +1,39 @@
 import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
-
-const API_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const API_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+import { supabase } from "@/api/supabaseClient.ts";
 
 /**
- * Récupère le résumé carbone pour un utilisateur
+ * Récupère le résumé carbone pour un utilisateur.
+ *
+ * Cette fonction appelle la fonction Supabase `getSummary` via RPC
+ * en lui passant l'identifiant de l'utilisateur et une option pour inclure ou non
+ * la simulation. Elle renvoie un tableau contenant les données par catégorie.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur dont on veut obtenir le résumé carbone.
+ * @param includeSimulation - Si `true`, inclut les données de simulation dans le résumé. Par défaut `false`.
+ * @returns Un tableau d'objets `CategoryData` représentant le résumé carbone par catégorie.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const summary = await getCarbonSummary("user_123");
+ * console.log(summary);
+ *
+ * const summaryWithSim = await getCarbonSummary("user_123", true);
+ * console.log(summaryWithSim);
+ * ```
  */
-export async function getCarbonSummary(userId: string, includeSimulation: boolean = false): Promise<CategoryData[]> {
-    const response = await fetch(`${API_URL}/getSummary`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${API_KEY}`,
-        },
-        body: JSON.stringify({ userId, includeSimulation }),
+export async function getCarbonSummary(
+    userId: string,
+    includeSimulation: boolean = false
+): Promise<CategoryData[]> {
+    const { data, error } = await supabase.functions.invoke<CategoryData[]>("getSummary", {
+        body: { userId, includeSimulation },
     });
 
-    if (!response.ok) {
-        throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
     }
 
-    const data: CategoryData[] = await response.json();
-    return data;
+    return data!;
 }

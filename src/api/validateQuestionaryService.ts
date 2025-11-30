@@ -1,24 +1,33 @@
-import type {ValidateQuestionaryResponse} from "@/domain/interfaces/ValidateQuestionaryResponse.ts";
+import type { ValidateQuestionaryResponse } from "@/domain/interfaces/ValidateQuestionaryResponse.ts";
+import { supabase } from "@/api/supabaseClient.ts";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-export async function validateQuestionaryOnSupabase(questionaryId: number): Promise<void> {
-    const response = await fetch(`${SUPABASE_URL}/validateQuestionary`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-        },
-        body: JSON.stringify({ questionaryId }),
+/**
+ * Valide un questionnaire pour un utilisateur.
+ *
+ * Cette fonction appelle la fonction Supabase `validateQuestionary` via RPC
+ * en fournissant l'identifiant du questionnaire. Elle ne renvoie rien si la validation
+ * est réussie.
+ *
+ * @param questionaryId - L'identifiant du questionnaire à valider.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue ou si le serveur renvoie une erreur dans la réponse.
+ *
+ * @example
+ * ```ts
+ * await validateQuestionary(123);
+ * console.log("Questionnaire validé avec succès");
+ * ```
+ */
+export async function validateQuestionary(questionaryId: number): Promise<void> {
+    const { data, error } = await supabase.functions.invoke<ValidateQuestionaryResponse>("validateQuestionary", {
+        body: { questionaryId },
     });
 
-    if (!response.ok) {
-        throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
     }
 
-    const result: ValidateQuestionaryResponse = await response.json();
-    if (result.error) {
-        throw new Error(result.error);
+    if (data?.error) {
+        throw new Error(data.error);
     }
 }

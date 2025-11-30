@@ -1,20 +1,32 @@
 import type { AnswerSummary } from "@/domain/interfaces/AnswerSummary";
+import { supabase } from "@/api/supabaseClient.ts";
 
-const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`;
-
+/**
+ * Récupère le résumé des réponses d'un utilisateur pour tous les questionnaires.
+ *
+ * Cette fonction appelle la fonction Supabase `getQuestionarySummary` via RPC
+ * en lui passant l'ID de l'utilisateur. Elle renvoie un tableau contenant les résumés
+ * des réponses de l'utilisateur.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur dont on veut obtenir le résumé.
+ * @returns Un tableau d'objets `AnswerSummary` représentant les réponses de l'utilisateur.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const summaries = await getQuestionarySummary("user_123");
+ * console.log(summaries);
+ * ```
+ */
 export async function getQuestionarySummary(userId: string): Promise<AnswerSummary[]> {
-    const response = await fetch(`${BASE_URL}/getQuestionarySummary`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: AUTH_HEADER,
-        },
-        body: JSON.stringify({ userId }),
+    const { data, error } = await supabase.functions.invoke<AnswerSummary[]>("getQuestionarySummary", {
+        body: { userId },
     });
 
-    if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
+    }
 
-    const data: AnswerSummary[] = await response.json();
-    return data;
+    return data!;
 }

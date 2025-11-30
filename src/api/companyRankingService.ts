@@ -1,24 +1,28 @@
 import type { CompanyRank } from "@/domain/interfaces/CompanyRank.ts";
-
-const API_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const API_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+import { supabase } from "@/api/supabaseClient.ts";
 
 /**
- * Récupère le classement des entreprises
+ * Récupère le classement des entreprises.
+ *
+ * Cette fonction appelle la fonction Supabase `getCompanyRanking` via RPC
+ * et renvoie un tableau contenant le classement des entreprises.
+ *
+ * @returns Un tableau d'objets `CompanyRank` représentant les entreprises et leur position dans le classement.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const ranking = await getCompanyRanking();
+ * console.log(ranking);
+ * ```
  */
 export async function getCompanyRanking(): Promise<CompanyRank[]> {
-    const response = await fetch(`${API_URL}/getCompanyRanking`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${API_KEY}`,
-        },
-    });
+    const { data, error } = await supabase.functions.invoke<CompanyRank[]>("getCompanyRanking");
 
-    if (!response.ok) {
-        throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
     }
 
-    const data: CompanyRank[] = await response.json();
-    return data;
+    return data!;
 }

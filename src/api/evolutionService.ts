@@ -1,28 +1,40 @@
 import type { EvolutionPoint } from "@/domain/interfaces/EvolutionPoint.ts";
-
-const API_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const API_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+import { supabase } from "@/api/supabaseClient.ts";
 
 /**
- * Récupère les données d'évolution pour un utilisateur
+ * Récupère les données d'évolution pour un utilisateur.
+ *
+ * Cette fonction appelle la fonction Supabase `getEvolution` via RPC
+ * en fournissant l'identifiant de l'utilisateur et une option pour inclure
+ * ou non les données de simulation. Elle renvoie un tableau de points
+ * d'évolution représentant les changements au fil du temps.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur dont on veut obtenir les données d'évolution.
+ * @param includeSimulation - Si `true`, inclut les données issues de simulations dans le résultat. Par défaut `false`.
+ * @returns Un tableau d'objets `EvolutionPoint` représentant les valeurs d'évolution de l'utilisateur.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const evolution = await getEvolutionData("user_123");
+ * console.log(evolution);
+ *
+ * const evolutionWithSim = await getEvolutionData("user_123", true);
+ * console.log(evolutionWithSim);
+ * ```
  */
 export async function getEvolutionData(
     userId: string,
     includeSimulation: boolean = false
 ): Promise<EvolutionPoint[]> {
-    const response = await fetch(`${API_URL}/getEvolution`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${API_KEY}`,
-        },
-        body: JSON.stringify({ userId, includeSimulation }),
+    const { data, error } = await supabase.functions.invoke<EvolutionPoint[]>("getEvolution", {
+        body: { userId, includeSimulation },
     });
 
-    if (!response.ok) {
-        throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
     }
 
-    const results: EvolutionPoint[] = await response.json();
-    return results;
+    return data!;
 }

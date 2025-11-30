@@ -1,34 +1,64 @@
-import type {QuestionaryAnswers} from "@/domain/interfaces/QuestionaryAnswers.ts";
+import type { QuestionaryAnswers } from "@/domain/interfaces/QuestionaryAnswers.ts";
+import { supabase } from "@/api/supabaseClient.ts";
 
-const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`;
-
+/**
+ * Récupère l'identifiant du dernier questionnaire complété par un utilisateur.
+ *
+ * Cette fonction appelle la fonction Supabase `getLastQuestionaryId` via RPC
+ * en lui passant l'ID de l'utilisateur. Elle renvoie l'identifiant du dernier
+ * questionnaire ou `null` si aucun n'existe.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur.
+ * @returns L'identifiant du dernier questionnaire (`string`) ou `null` si aucun n'existe.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const lastId = await getLastQuestionaryId("user_123");
+ * console.log(lastId); // "questionary_456" ou null
+ * ```
+ */
 export async function getLastQuestionaryId(userId: string): Promise<string | null> {
-    const response = await fetch(`${BASE_URL}/getLastQuestionaryId`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: AUTH_HEADER,
-        },
-        body: JSON.stringify({ userId }),
+    const { data, error } = await supabase.functions.invoke<{ idQuestionary: string | null }>("getLastQuestionaryId", {
+        body: { userId },
     });
 
-    if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-    const result = await response.json();
-    return result.idQuestionary ?? null;
+    if (error) {
+        throw new Error(error.message);
+    }
+
+    return data?.idQuestionary ?? null;
 }
 
+/**
+ * Soumet les réponses d'un utilisateur pour un questionnaire.
+ *
+ * Cette fonction appelle la fonction Supabase `submitQuestionary` via RPC
+ * en fournissant l'ID de l'utilisateur, les réponses et un flag `isSimulation`.
+ * Elle ne renvoie rien si l'envoi est réussi.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur.
+ * @param answers - Les réponses du questionnaire de type `QuestionaryAnswers`.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue ou si la réponse contient une erreur.
+ *
+ * @example
+ * ```ts
+ * await submitQuestionary("user_123", { q1: "Réponse 1", q2: "Réponse 2" });
+ * console.log("Questionnaire soumis avec succès");
+ * ```
+ */
 export async function submitQuestionary(userId: string, answers: QuestionaryAnswers): Promise<void> {
-    const response = await fetch(`${BASE_URL}/submitQuestionary`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: AUTH_HEADER,
-        },
-        body: JSON.stringify({ userId, answers, isSimulation: true }),
+    const { data, error } = await supabase.functions.invoke<{ error?: string }>("submitQuestionary", {
+        body: { userId, answers, isSimulation: true },
     });
 
-    if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
-    const result = await response.json();
-    if (result.error) throw new Error(result.error);
+    if (error) {
+        throw new Error(error.message);
+    }
+
+    if (data?.error) {
+        throw new Error(data.error);
+    }
 }

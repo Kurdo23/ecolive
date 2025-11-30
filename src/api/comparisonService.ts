@@ -1,28 +1,37 @@
 import type { ComparisonData } from "@/domain/interfaces/ComparisonData.ts";
-
-const API_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL;
-const API_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+import { supabase } from "@/api/supabaseClient.ts";
 
 /**
- * Récupère les données de comparaison pour un utilisateur
+ * Récupère les données de comparaison pour un utilisateur.
+ *
+ * Cette fonction appelle la fonction Supabase `getComparison` via RPC
+ * en fournissant l'identifiant de l'utilisateur. Elle renvoie un tableau
+ * contenant les données actuelles et précédentes pour différentes catégories.
+ *
+ * Si le serveur ne renvoie aucun résultat, elle renvoie un tableau par défaut
+ * avec toutes les catégories à zéro.
+ *
+ * @param userId - L'identifiant unique de l'utilisateur dont on veut obtenir les données de comparaison.
+ * @returns Un tableau d'objets `ComparisonData` représentant les valeurs actuelles et précédentes pour chaque catégorie.
+ *
+ * @throws {Error} Si l'appel à Supabase échoue.
+ *
+ * @example
+ * ```ts
+ * const comparison = await getComparisonData("user_123");
+ * console.log(comparison);
+ * ```
  */
 export async function getComparisonData(userId: string): Promise<ComparisonData[]> {
-    const response = await fetch(`${API_URL}/getComparison`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${API_KEY}`,
-        },
-        body: JSON.stringify({ userId }),
+    const { data, error } = await supabase.functions.invoke<ComparisonData[]>("getComparison", {
+        body: { userId },
     });
 
-    if (!response.ok) {
-        throw new Error(`Erreur HTTP ${response.status}`);
+    if (error) {
+        throw new Error(error.message);
     }
 
-    const results: ComparisonData[] = await response.json();
-
-    if (!results || results.length === 0) {
+    if (!data || data.length === 0) {
         return [
             { name: "Déplacement", actuel: 0, precedent: 0 },
             { name: "Alimentation", actuel: 0, precedent: 0 },
@@ -32,5 +41,5 @@ export async function getComparisonData(userId: string): Promise<ComparisonData[
         ];
     }
 
-    return results;
+    return data;
 }

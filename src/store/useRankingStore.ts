@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { RankingState } from "@/domain/interfaces/RankingState.ts";
-import { fetchUserRanksFromSupabase } from "@/api/rankingService.ts";
+import { getUserRanks } from "@/api/rankingService.ts";
 
 export const useRankingStore = create<RankingState>((set, get) => ({
     users: [],
@@ -14,7 +14,7 @@ export const useRankingStore = create<RankingState>((set, get) => ({
         set({ loading: true, error: null });
 
         try {
-            const data = await fetchUserRanksFromSupabase();
+            const data = await getUserRanks();
             set({ users: data, hasFetched: true });
         } catch (err: unknown) {
             const message =

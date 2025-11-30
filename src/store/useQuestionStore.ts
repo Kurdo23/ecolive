@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { QuestionStore } from "@/domain/interfaces/QuestionStore.ts";
-import { fetchQuestionsFromSupabase } from "@/api/questionService.ts";
+import { getQuestions } from "@/api/questionService.ts";
 import type {Question} from "@/domain/types/Question.ts";
 import type {Category} from "@/domain/interfaces/Category.ts";
 
@@ -14,7 +14,7 @@ export const useQuestionStore = create<QuestionStore>((set) => ({
         set({ loading: true, error: null });
 
         try {
-            const result = await fetchQuestionsFromSupabase();
+            const result = await getQuestions();
             set({
                 questions: result.questions,
                 categories: result.categories,

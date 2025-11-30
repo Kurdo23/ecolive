@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ValidateQuestionaryState } from "@/domain/interfaces/ValidateQuestionaryState.ts";
-import { validateQuestionaryOnSupabase } from "@/api/validateQuestionaryService.ts";
+import { validateQuestionary } from "@/api/validateQuestionaryService.ts";
 
 export const useValidateQuestionaryStore = create<ValidateQuestionaryState>((set) => ({
     validating: false,
@@ -11,7 +11,7 @@ export const useValidateQuestionaryStore = create<ValidateQuestionaryState>((set
         set({ validating: true, error: null, success: false });
 
         try {
-            await validateQuestionaryOnSupabase(questionaryId);
+            await validateQuestionary(questionaryId);
             set({ validating: false, success: true });
         } catch (err: unknown) {
             const message =
