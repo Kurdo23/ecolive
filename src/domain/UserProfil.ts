@@ -1,11 +1,14 @@
 export interface UserProfil {
-    id: string;
+    idUser: string;
     name: string;
-    lastname: string;
+    lastname?: string;
     email: string;
-    username: string;
-    isadmin: boolean;
-    dateinscription: Date;
-    lastmodified: Date;
-    xp: number;
+    username?: string;
+    xp?: number;
+    isadmin?: boolean;
+    dateinscription?: Date;
+    lastmodified?: Date;
+    isSoftDelete?: boolean;
+    last_sign_in_at?: Date;
+    avatar?: string;
 }

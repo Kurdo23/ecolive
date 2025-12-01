@@ -1,0 +1,1 @@
+export type Choice = { idMultipleChoicesAnswer: number; name: string; value: number };
