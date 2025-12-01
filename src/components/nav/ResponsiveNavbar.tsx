@@ -1,12 +1,12 @@
-﻿import { useEffect, useState } from "react";
-import { Home, BarChart3, Trophy, LogIn, UserPlus, Menu, X } from "lucide-react";
-import { NavLink, Link } from "react-router-dom";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
+﻿import {useEffect, useState} from "react";
+import {Home, BarChart3, Trophy, LogIn, UserPlus, Menu, X, User2} from "lucide-react";
+import {NavLink, Link} from "react-router-dom";
+import {useAuthStore} from "@/store/useAuthContextStore.ts";
 
 const NAV = [
-    { to: "/", label: "Accueil", icon: Home },
-    { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
-    { to: "/ranking", label: "Classement", icon: Trophy },
+    {to: "/", label: "Accueil", icon: Home},
+    {to: "/dashboard", label: "Dashboard", icon: BarChart3},
+    {to: "/ranking", label: "Classement", icon: Trophy},
 ];
 
 export default function ResponsiveNavbar() {
@@ -22,7 +22,7 @@ export default function ResponsiveNavbar() {
             setIsScrolled(st > 50);
             if (st > 50) setIsExpanded(false);
         };
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", onScroll, {passive: true});
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
 
@@ -43,42 +43,47 @@ export default function ResponsiveNavbar() {
 
                     {/* Desktop nav */}
                     <div className="hidden md:flex items-center gap-6">
-                        {NAV.map(({ to, label, icon: Icon }) => (
+                        {NAV.map(({to, label, icon: Icon}) => (
                             <NavLink
                                 key={to}
                                 to={to}
-                                className={({ isActive }) =>
+                                className={({isActive}) =>
                                     [
                                         hoverPill,
                                         isActive ? "text-[#112A46]" : "" // actif = texte bleu, pas de fond forcé
                                     ].join(" ")
                                 }
                             >
-                                <Icon className="w-5 h-5" />
+                                <Icon className="w-5 h-5"/>
                                 {label}
                             </NavLink>
                         ))}
 
-                        <div className="h-5 w-px bg-gray-200" />
+                        <div className="h-5 w-px bg-gray-200"/>
                         {/* Se connecter : même hover pill */}
                         {session ? (
-                            <button
-                                onClick={logOut}
-                                className={`${hoverPill} flex items-center gap-2`}
-                            >
-                                <LogIn className="w-5 h-5" /> Se déconnecter
-                            </button>
+                            <>
+                                <NavLink to="/profil" className={hoverPill}>
+                                    <User2 className="w-5 h-5"/> Profil
+                                </NavLink>
+                                <button
+                                    onClick={logOut}
+                                    className={`${hoverPill} flex items-center gap-2`}
+                                >
+                                    <LogIn className="w-5 h-5"/> Se déconnecter
+                                </button>
+                            </>
                         ) : (
                             <>
                                 <NavLink to="/signin" className={hoverPill}>
-                                    <LogIn className="w-5 h-5" /> Se connecter
+                                    <LogIn className="w-5 h-5"/> Se connecter
                                 </NavLink>
 
                                 <NavLink
                                     to="/signup"
                                     className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#77DD77] text-white hover:text-[#112A46] transition-colors"
                                 >
-                                    <UserPlus className="w-5 h-5" /> S’inscrire
+                                    <UserPlus className="w-5 h-5"/> S’inscrire
                                 </NavLink>
                             </>
                         )}
@@ -91,7 +96,7 @@ export default function ResponsiveNavbar() {
                         onClick={() => setIsExpanded(!isExpanded)}
                         aria-label="Menu"
                     >
-                        {isExpanded ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                        {isExpanded ? <X className="w-5 h-5"/> : <Menu className="w-5 h-5"/>}
                     </button>
                 </div>
 
@@ -103,12 +108,12 @@ export default function ResponsiveNavbar() {
                 >
                     <div className="overflow-hidden rounded-xl bg-white shadow p-3">
                         <div className="flex flex-col gap-2">
-                            {NAV.map(({ to, label, icon: Icon }) => (
+                            {NAV.map(({to, label, icon: Icon}) => (
                                 <NavLink
                                     key={to}
                                     to={to}
                                     onClick={() => setIsExpanded(false)}
-                                    className={({ isActive }) =>
+                                    className={({isActive}) =>
                                         [
                                             "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors",
                                             "text-black hover:bg-[#77DD77] hover:text-[#112A46]",
@@ -116,11 +121,11 @@ export default function ResponsiveNavbar() {
                                         ].join(" ")
                                     }
                                 >
-                                    <Icon className="w-5 h-5" /> {label}
+                                    <Icon className="w-5 h-5"/> {label}
                                 </NavLink>
                             ))}
 
-                            <div className="h-px bg-gray-200 my-2" />
+                            <div className="h-px bg-gray-200 my-2"/>
                             {/* Connexion / Déconnexion selon session */}
                             {session ? (
                                 <button
@@ -130,7 +135,7 @@ export default function ResponsiveNavbar() {
                                     }}
                                     className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
                                 >
-                                    <LogIn className="w-5 h-5" /> Se déconnecter
+                                    <LogIn className="w-5 h-5"/> Se déconnecter
                                 </button>
 
                             ) : (
@@ -140,7 +145,7 @@ export default function ResponsiveNavbar() {
                                         onClick={() => setIsExpanded(false)}
                                         className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
                                     >
-                                        <LogIn className="w-5 h-5" /> Se connecter
+                                        <LogIn className="w-5 h-5"/> Se connecter
                                     </NavLink>
 
                                     <NavLink
@@ -148,7 +153,7 @@ export default function ResponsiveNavbar() {
                                         onClick={() => setIsExpanded(false)}
                                         className="px-3 py-2 rounded-lg bg-[#77DD77] text-white hover:text-[#112A46] flex items-center gap-2 justify-center transition-colors"
                                     >
-                                        <UserPlus className="w-5 h-5" /> S’inscrire
+                                        <UserPlus className="w-5 h-5"/> S’inscrire
                                     </NavLink>
                                 </>
                             )}
@@ -156,7 +161,7 @@ export default function ResponsiveNavbar() {
                     </div>
                 </div>
             </nav>
-            <div className="h-20 md:h-24" aria-hidden="true" />
+            <div className="h-20 md:h-24" aria-hidden="true"/>
         </>
     );
 }

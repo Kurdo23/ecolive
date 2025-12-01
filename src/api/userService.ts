@@ -1,4 +1,4 @@
-import type {UserProfil} from "@/domain/UserProfil.ts";
+import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
 
 export class UserApi {
@@ -10,6 +10,7 @@ export class UserApi {
         });
         return res.json();
     }
+
 
     static async fetchAll(token: string) {
         const res = await fetch(`${BASE_URL}/all`, {

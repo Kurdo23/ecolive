@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { Session } from "@supabase/supabase-js";
-import { authService } from "@/domain/AuthService.ts";
+import { authService } from "@/store/AuthService.ts";
 
 interface AuthState {
     error: string | null;

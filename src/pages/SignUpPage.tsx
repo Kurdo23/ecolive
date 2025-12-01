@@ -5,7 +5,7 @@ import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useUserStore } from "@/store/useUserRepoStore.ts";
-import type {UserProfil} from "@/domain/UserProfil.ts";
+import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 
 function SignUpPage() {
     const [email, setEmail] = useState("");
