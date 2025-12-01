@@ -17,7 +17,7 @@ async function getCurrentUserId(): Promise<string> {
 
 async function apiFetch<T>(
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
 ): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${path}`, {
         method : "GET",

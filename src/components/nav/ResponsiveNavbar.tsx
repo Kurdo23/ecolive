@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store/useAuthContextStore.ts";
 const NAV = [
     { to: "/", label: "Accueil", icon: Home },
     { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
+    { to: "/groups", label: "Communautés", icon: UserPlus },
     { to: "/ranking", label: "Classement", icon: Trophy },
 ];
 
