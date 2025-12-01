@@ -4,7 +4,7 @@ import type{ CreateGroupPayload } from "@/domain/groups/CreateGroupPayload";
 import type{ JoinStatus } from "@/domain/groups/JoinStatus";
 import {supabase} from "@/api/supabaseClient.ts";
 
-const API_BASE_URL = import.meta.env.VITE_BACKEND_URL ?? "";
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 const API_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
 
 async function getCurrentUserId(): Promise<string> {
