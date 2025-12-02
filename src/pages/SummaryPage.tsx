@@ -50,55 +50,62 @@ import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
 export default function SummaryPage() {
+    const { session, initializing } = useAuthStore();
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, success, validateQuestionary } = useValidateQuestionaryStore();
+    const { validating, success, validateQuestionary, reset } = useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
-    const userId = useAuthStore.getState().session?.user?.id;
+
+    if (initializing) return <p>Chargement...</p>;
+    if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
+
+    const userId = session.user.id;
 
     useEffect(() => {
-        if (!userId) {
-            console.error("Utilisateur non connecté.");
-            return;
-        }
+        reset();
+    }, [reset]);
+
+    useEffect(() => {
         fetchComparisonData(userId);
 
         const fetchQuestionaryId = async () => {
-            const response = await fetch(
-                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                    },
-                    body: JSON.stringify({ userId }),
-                }
-            );
-            if (response.ok) {
+            try {
+                const response = await fetch(
+                    `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                        },
+                        body: JSON.stringify({ userId }),
+                    }
+                );
+
+                if (!response.ok) throw new Error("Impossible de récupérer le dernier questionnaire");
+
                 const result = await response.json();
                 setQuestionaryId(result.idQuestionary);
+            } catch (err) {
+                console.error("Erreur fetchQuestionaryId:", err);
+                setQuestionaryId(null);
             }
         };
+
         fetchQuestionaryId();
     }, [userId, fetchComparisonData]);
-
-    useEffect(() => {
-        if (success) {
-            navigate("/dashboard");
-        }
-    }, [success, navigate]);
 
     const hasComparison = data.length > 0;
 
     const handleValidate = async () => {
         if (!questionaryId) return;
-        await validateQuestionary(questionaryId);
+        try {
+            await validateQuestionary(questionaryId);
+            navigate("/dashboard");
+        } catch (err) {
+            console.error("Erreur lors de la validation :", err);
+        }
     };
-
-    if (!userId) {
-        return <p className="text-red-500">Utilisateur non connecté.</p>;
-    }
 
     return (
         <div className="space-y-6">
@@ -118,13 +125,12 @@ export default function SummaryPage() {
                     <button
                         onClick={handleValidate}
                         className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-                        disabled={validating}
+                        disabled={validating || !questionaryId}
                     >
                         {validating ? "Validation en cours..." : "Valider le questionnaire"}
                     </button>
                 </div>
 
-                {/* ✅ Contenus des onglets */}
                 <TabsContent value="summary">
                     <Card>
                         <CardHeader>
