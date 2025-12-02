@@ -1,60 +1,54 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, TrendingDown, Trophy, Activity, AlertCircle } from 'lucide-react';
 import AdminStatCard from "@/components/Admin/AdminStatCard.tsx";
 import AdminChartCard from "@/components/Admin/AdminChartCard.tsx";
-
-// Simule un store Zustand pour l'authentification
-/*interface AuthStore {
-    user: {
-        id: string;
-        name: string;
-        role: 'admin' | 'user';
-    } | null;
-    isAdmin: () => boolean;
-}*/
-
-// Simulation de données
-const mockUserGrowthData = [
-    { mois: 'Jan', utilisateurs: 45 },
-    { mois: 'Fév', utilisateurs: 78 },
-    { mois: 'Mar', utilisateurs: 123 },
-    { mois: 'Avr', utilisateurs: 189 },
-    { mois: 'Mai', utilisateurs: 267 },
-    { mois: 'Jun', utilisateurs: 342 },
-];
-
-const mockCarbonEvolutionData = [
-    { mois: 'Jan', moyenne: 8.5 },
-    { mois: 'Fév', moyenne: 8.1 },
-    { mois: 'Mar', moyenne: 7.8 },
-    { mois: 'Avr', moyenne: 7.3 },
-    { mois: 'Mai', moyenne: 6.9 },
-    { mois: 'Jun', moyenne: 6.4 },
-];
-
-const mockChallengeParticipationData = [
-    { défi: 'Transport vert', participants: 156 },
-    { défi: 'Alimentation locale', participants: 134 },
-    { défi: 'Zéro déchet', participants: 198 },
-    { défi: 'Énergie propre', participants: 89 },
-    { défi: 'Consommation responsable', participants: 167 },
-];
-
-const mockUserCategoryData = [
-    { name: 'Actifs', value: 245, color: '#10b981' },
-    { name: 'Occasionnels', value: 67, color: '#f59e0b' },
-    { name: 'Nouveaux', value: 30, color: '#3b82f6' },
-];
+import {useStatAdminStore} from "@/store/useStatAdminStore.ts";
 
 
 const AdminStatsDashboard: React.FC = () => {
 
+    //const fetchDashboardSummary = useStatAdminStore((state) => state.fetchDashboardSummary  );
+    const {dashboardStats, isLoading, error, fetchDashboardSummary} = useStatAdminStore();
+
+    useEffect(() => {
+        fetchDashboardSummary();
+    }, [fetchDashboardSummary]);
+    console.log(isLoading)
+    console.log(error)
+    const users = dashboardStats?.users;
+    const challenges = dashboardStats?.challenges;
+    const usersByMonth = dashboardStats?.usersByMonth;
+    console.log(usersByMonth)
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const mockUserGrowthData = [];
+
+    for (let i = 5; i >= 0; i--) {
+        const date = new Date();
+        date.setMonth(currentMonth - i);
+        const monthLabel = date.toLocaleString('fr-FR', { month: 'short' });
+        const monthData = dashboardStats?.usersByMonth?.find(month => month.month.substring(0,3).toLowerCase() === monthLabel.replace('.', '').toLowerCase());
+
+        mockUserGrowthData.push({
+            mois: monthLabel,
+            utilisateurs: monthData?.count || 0 // Fallback to 0 if not found
+        });
+    }
 
 
+    const mockUserCategoryData = [
+        { name: 'Active', value: dashboardStats?.users.active, color: '#10b981' },
+        { name: 'Inactive', value: dashboardStats?.users.inactive, color: '#f59e0b' },
+        { name: 'New', value: dashboardStats?.users.newUsers, color: '#3b82f6' },
+    ];
+
+    const mockChallengeParticipationData = dashboardStats?.challenges.map(chall => ({
+        défi: chall.name,
+        participants: chall.participantCount
+    })) || [];
 
     // Simulation d'un utilisateur admin pour la démo
     const [userRole] = useState<'admin' | 'user' | null>('admin');
@@ -74,15 +68,9 @@ const AdminStatsDashboard: React.FC = () => {
         );
     }
 
-    const totalUsers = 342;
-    const totalChallenges = mockChallengeParticipationData.reduce((sum, c) => sum + c.participants, 0);
-    const avgCarbonReduction = 24.7;
-    const activeToday = 127;
-
-
-
 
     return (
+
         <div className="min-h-screen bg-background p-6">
             <div className="max-w-7xl mx-auto space-y-6">
                 {/* En-tête */}
@@ -97,7 +85,7 @@ const AdminStatsDashboard: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <AdminStatCard
                         title={"Utilisateurs totaux"}
-                        value={`${totalUsers}`}
+                        value={`${users?.total}`}
                         icon={Users}
                         iconColor={"text-blue-600"}
                         valueClassName={"text-2xl font-bold"}
@@ -106,58 +94,56 @@ const AdminStatsDashboard: React.FC = () => {
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Utilisateurs totaux</CardTitle>
+                            <CardTitle className="text-sm font-medium">Utilisateurs actif ce mois-ci</CardTitle>
                             <Users className="h-4 w-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{totalUsers}</div>
+                            <div className="text-2xl font-bold">{users?.activeThisMonth}</div>
                             <p className="text-xs text-slate-600 mt-1">+75 ce mois-ci</p>
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Participations aux défis</CardTitle>
+                            <CardTitle className="text-sm font-medium">Nombre de défis</CardTitle>
                             <Trophy className="h-4 w-4 text-amber-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{totalChallenges}</div>
-                            <p className="text-xs text-slate-600 mt-1">Toutes catégories</p>
+                            <div className="text-2xl font-bold">{challenges?.length}</div>
+                            <p className="text-xs text-slate-600 mt-1">catégorie: global</p>
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Réduction carbone moy.</CardTitle>
+                            <CardTitle className="text-sm font-medium">Utilisateurs connectés aujourd'hui</CardTitle>
                             <TrendingDown className="h-4 w-4 text-green-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{avgCarbonReduction}%</div>
-                            <p className="text-xs text-slate-600 mt-1">Sur 6 mois</p>
+                            <div className="text-2xl font-bold">{users?.activeToday}</div>
+
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Actifs aujourd'hui</CardTitle>
+                            <CardTitle className="text-sm font-medium">Nouveaux utilisateurs ce mois-ci</CardTitle>
                             <Activity className="h-4 w-4 text-purple-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{activeToday}</div>
+                            <div className="text-2xl font-bold">{users?.newThisMonth}</div>
                             <p className="text-xs text-slate-600 mt-1">37% des utilisateurs</p>
                         </CardContent>
                     </Card>
                 </div>
 
-                {/* Onglets de statistiques détaillées */}
-                <Tabs defaultValue="users" className="space-y-4">
-                    <TabsList>
-                        <TabsTrigger value="users">Utilisateurs</TabsTrigger>
-                        <TabsTrigger value="challenges">Défis</TabsTrigger>
-                        <TabsTrigger value="carbon">Empreinte carbone</TabsTrigger>
-                    </TabsList>
 
-                    <TabsContent value="users" className="space-y-4">
+
+                <div className="space-y-4">
+                    {/* Section Utilisateurs */}
+                    <div className="space-y-4">
+                        <h2 className="text-2xl font-bold">Utilisateurs</h2>
+
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             <AdminChartCard
                                 title={"Croissance des utilisateurs"}
@@ -174,17 +160,9 @@ const AdminStatsDashboard: React.FC = () => {
                                 </ResponsiveContainer>
                             </AdminChartCard>
 
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Croissance des utilisateurs</CardTitle>
-                                    <CardDescription>Évolution du nombre d'utilisateurs sur 6 mois</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                </CardContent>
-                            </Card>
-
-                            <AdminChartCard title={"Répartition des utilisateurs"}
-                                            description={"Par niveau d'activité"}>
+                            <AdminChartCard
+                                title={"Répartition des utilisateurs"}
+                                description={"Par niveau d'activité"}>
                                 <ResponsiveContainer width="100%" height={300}>
                                     <PieChart>
                                         <Pie
@@ -205,60 +183,13 @@ const AdminStatsDashboard: React.FC = () => {
                                     </PieChart>
                                 </ResponsiveContainer>
                             </AdminChartCard>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Répartition des utilisateurs</CardTitle>
-                                    <CardDescription>Par niveau d'activité</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-
-                                </CardContent>
-                            </Card>
                         </div>
+                    </div>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Tableau récapitulatif des utilisateurs</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                        <tr className="border-b">
-                                            <th className="text-left py-3 px-4 font-medium">Catégorie</th>
-                                            <th className="text-left py-3 px-4 font-medium">Nombre</th>
-                                            <th className="text-left py-3 px-4 font-medium">Pourcentage</th>
-                                            <th className="text-left py-3 px-4 font-medium">Évolution</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        <tr className="border-b hover:bg-slate-50">
-                                            <td className="py-3 px-4">Utilisateurs actifs</td>
-                                            <td className="py-3 px-4">245</td>
-                                            <td className="py-3 px-4">71.6%</td>
-                                            <td className="py-3 px-4 text-green-600">+12%</td>
-                                        </tr>
-                                        <tr className="border-b hover:bg-slate-50">
-                                            <td className="py-3 px-4">Utilisateurs occasionnels</td>
-                                            <td className="py-3 px-4">67</td>
-                                            <td className="py-3 px-4">19.6%</td>
-                                            <td className="py-3 px-4 text-amber-600">-3%</td>
-                                        </tr>
-                                        <tr className="hover:bg-slate-50">
-                                            <td className="py-3 px-4">Nouveaux utilisateurs</td>
-                                            <td className="py-3 px-4">30</td>
-                                            <td className="py-3 px-4">8.8%</td>
-                                            <td className="py-3 px-4 text-green-600">+45%</td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
+                    {/* Section Défis */}
+                    <div className="space-y-4">
+                        <h2 className="text-2xl font-bold">Défis</h2>
 
-                    <TabsContent value="challenges" className="space-y-4">
                         <Card>
                             <CardHeader>
                                 <CardTitle>Participation aux défis</CardTitle>
@@ -277,7 +208,7 @@ const AdminStatsDashboard: React.FC = () => {
                                 </ResponsiveContainer>
                             </CardContent>
                         </Card>
-
+                        {/*
                         <Card>
                             <CardHeader>
                                 <CardTitle>Tableau des défis</CardTitle>
@@ -293,7 +224,8 @@ const AdminStatsDashboard: React.FC = () => {
                                             <th className="text-left py-3 px-4 font-medium">Impact moyen</th>
                                         </tr>
                                         </thead>
-                                        <tbody>
+
+                                         <tbody>
                                         {mockChallengeParticipationData.map((challenge, idx) => (
                                             <tr key={idx} className="border-b hover:bg-slate-50">
                                                 <td className="py-3 px-4">{challenge.défi}</td>
@@ -303,65 +235,14 @@ const AdminStatsDashboard: React.FC = () => {
                                             </tr>
                                         ))}
                                         </tbody>
+
                                     </table>
                                 </div>
                             </CardContent>
-                        </Card>
-                    </TabsContent>
-
-                    <TabsContent value="carbon" className="space-y-4">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Évolution de l'empreinte carbone moyenne</CardTitle>
-                                <CardDescription>Tonnes de CO₂ par utilisateur sur 6 mois</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <ResponsiveContainer width="100%" height={350}>
-                                    <LineChart data={mockCarbonEvolutionData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="mois" />
-                                        <YAxis />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Line type="monotone" dataKey="moyenne" stroke="#10b981" strokeWidth={2} name="Empreinte carbone (t CO₂)" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </CardContent>
-                        </Card>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-base">Réduction totale</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-bold text-green-600">718 t</div>
-                                    <p className="text-xs text-slate-600 mt-1">CO₂ économisé collectivement</p>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-base">Meilleur progrès</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-bold text-blue-600">-42%</div>
-                                    <p className="text-xs text-slate-600 mt-1">Utilisateur le plus performant</p>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-base">Objectif global</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-3xl font-bold text-purple-600">87%</div>
-                                    <p className="text-xs text-slate-600 mt-1">De l'objectif -30% atteint</p>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                        </Card> */
+                        }
+                    </div>
+                </div>
             </div>
         </div>
     );
