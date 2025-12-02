@@ -2,11 +2,13 @@ import './App.css'
 import {RouterProvider} from "react-router-dom";
 import {router} from "@/routes.tsx";
 import {AuthProvider} from '@/pages/AuthProvider.tsx';
+import { Toaster } from "@/components/ui/sonner";
 
 export default function App() {
     return (
         <AuthProvider>
-            <RouterProvider router={router}/>
+            <RouterProvider router={router} />
+            <Toaster />
         </AuthProvider>
-    )
+    );
 }

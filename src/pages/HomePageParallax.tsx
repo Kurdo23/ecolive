@@ -268,7 +268,7 @@ export default function HomePageParallax() {
                             </div>
                             <div className="relative h-4 bg-white/20 rounded-full overflow-hidden mt-1">
                                 <motion.div
-                                    className="absolute inset-y-0 left-0 bg-rose-400/90"
+                                    className="absolute inset-y-0 left-0 bg-red-400"
                                     initial={{ scaleX: 0 }}
                                     whileInView={{ scaleX: 1 }}
                                     viewport={{ once: true, amount: 0.6 }}

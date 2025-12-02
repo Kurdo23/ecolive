@@ -10,9 +10,11 @@ import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
 import SummaryPage from "@/pages/SummaryPage.tsx";
 
 import ProfilPage from "@/pages/ProfilPage.tsx";
+import GroupDetailPage from "@/pages/groups/GroupDetailPage.tsx";
+import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
+import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
-
 
 
 export const router = createBrowserRouter([
@@ -30,8 +32,11 @@ export const router = createBrowserRouter([
             { path: "questionary-intro", element: <QuestionaryIntroPage /> },
             { path: "questionary", element: <QuestionaryPage /> },
             { path: "summary", element: <SummaryPage/> },
+            { path : "profil", element: <ProfilPage />},
+            { path : "groups", element : <GroupsListPage />},
+            { path : "groups/:id", element : <GroupDetailPage />},
+            { path : "groups/create", element : <CreateGroupPage />}
         ],
     },
 ]);
-
 
