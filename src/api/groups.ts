@@ -102,12 +102,11 @@ export async function joinGroup(idGroup: number): Promise<JoinStatus> {
 /**
  * POST /groups/:id/leave
  * + userId dans le body
- * La fonction edge peut renvoyer 204 ou un petit JSON, on s’en fiche ici.
  */
 export async function leaveGroup(idGroup: number): Promise<void> {
     const userId = await getCurrentUserId();
 
-    await apiFetch<null>(`/groups/${idGroup}/leave`, {
+    await apiFetch<unknown>(`/groups/${idGroup}/leave`, {
         method: "POST",
         body: JSON.stringify({ userId }),
     });

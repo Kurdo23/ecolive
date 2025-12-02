@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from "react";
-import {createGroup as apiCreateGroup, fetchGroupById, fetchGroups, joinGroup as apiJoinGroup, leaveGroup} from "@/api/groups";
+import {createGroup as apiCreateGroup, fetchGroupById, fetchGroups, joinGroup as apiJoinGroup, leaveGroup as apiLeaveGroup} from "@/api/groups";
 import type {Group} from "@/domain/groups/Group";
 import type {GroupWithRelations} from "@/domain/groups/GroupWithRelations";
 import type {CreateGroupPayload} from "@/domain/groups/CreateGroupPayload";
@@ -169,7 +169,7 @@ export function useLeaveGroupActions() {
         setError(null);
 
         try {
-            await leaveGroup(idGroup);
+            await apiLeaveGroup(idGroup);
         } catch (err) {
             console.error(err);
             const typed =
