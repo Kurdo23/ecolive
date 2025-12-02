@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from "react";
-import {createGroup as apiCreateGroup, fetchGroupById, fetchGroups, joinGroup as apiJoinGroup,} from "@/api/groups";
+import {createGroup as apiCreateGroup, fetchGroupById, fetchGroups, joinGroup as apiJoinGroup, leaveGroup} from "@/api/groups";
 import type {Group} from "@/domain/groups/Group";
 import type {GroupWithRelations} from "@/domain/groups/GroupWithRelations";
 import type {CreateGroupPayload} from "@/domain/groups/CreateGroupPayload";
@@ -158,4 +158,28 @@ export function useJoinGroupActions() {
         loading,
         error,
     };
+}
+
+export function useLeaveGroupActions() {
+    const [loading, setLoading] = useState<boolean>(false);
+    const [error, setError] = useState<Error | null>(null);
+
+    const leave = useCallback(async (idGroup: number) => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            await leaveGroup(idGroup);
+        } catch (err) {
+            console.error(err);
+            const typed =
+                err instanceof Error ? err : new Error("Erreur inconnue");
+            setError(typed);
+            throw typed;
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    return { leave, loading, error };
 }
