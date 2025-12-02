@@ -1,5 +1,5 @@
 // src/domain/auth/AuthService.ts
-import { supabase } from "@/api/supabaseClient";
+import { supabase } from "@/api/supabaseClient.ts";
 import type { Session } from "@supabase/supabase-js";
 
 class AuthService {

@@ -1,20 +1,27 @@
-import type {UserProfil} from "@/domain/UserProfil.ts";
+import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
 
 export class UserApi {
-    static async fetchUser(id: string) {
-        const res = await fetch(`${BASE_URL}/${id}`);
+    static async fetchUser(id: string, token: string) {
+        const res = await fetch(`${BASE_URL}/${id}`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
         return res.json();
     }
 
-    static async fetchAll() {
-        const res = await fetch(`${BASE_URL}/all`);
+
+    static async fetchAll(token: string) {
+        const res = await fetch(`${BASE_URL}/all`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
         return res.json();
     }
 
-    static async addUser(user: UserProfil): Promise<boolean> {
-        const token = "Bearer " + import.meta.env.VITE_SUPABASE_ANON_KEY;
-
+    static async addUser(user: UserProfil, token: string): Promise<boolean> {
         const res = await fetch(`${BASE_URL}/add`, {
             method: "POST",
             headers: {
