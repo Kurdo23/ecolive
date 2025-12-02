@@ -32,7 +32,7 @@ async function apiFetch<T>(
     try {
         body = await res.json();
     } catch {
-        // pas de body JSON (204 etc.), on laisse body = null
+        // 204
     }
 
     if (!res.ok) {

@@ -18,8 +18,8 @@ export default function CreateGroupPage() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [logo, setLogo] = useState("");
-    const [isPublic, setIsPublic] = useState(true); // true = public, false = privé
-    const [isCertified, setIsCertified] = useState(false); // entreprise certifiée ?
+    const [isPublic, setIsPublic] = useState(true);
+    const [isCertified, setIsCertified] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
     const handleSubmit = async (e: FormEvent) => {
@@ -45,7 +45,6 @@ export default function CreateGroupPage() {
             // Redirection vers la page de la nouvelle communauté
             navigate(`/groups/${group.idGroup}`);
         } catch (err) {
-            // l’erreur “technique” est déjà dans `error`, on peut juste laisser
             console.error(err);
         }
     };
@@ -105,7 +104,7 @@ export default function CreateGroupPage() {
                             />
                         </div>
 
-                        {/* Public / privé */}
+                        {/* pile : Public / privé */}
                         <div className="space-y-1">
                             <label className="text-sm font-medium">Visibilité</label>
                             <div className="flex flex-col gap-2 text-sm">
@@ -141,7 +140,6 @@ export default function CreateGroupPage() {
                             </div>
                         </div>
 
-                        {/* Certifiée */}
                         <div className="space-y-1">
                             <label className="text-sm font-medium">
                                 Communauté certifiée ?
