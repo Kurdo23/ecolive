@@ -8,13 +8,18 @@ import {Skeleton} from "@/components/ui/skeleton.tsx";
 function ProfilPage() {
     const session = useAuthStore((state) => state.session);
     const fetchUser = useUserStore((state) => state.fetchUser);
-    const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges);
+    const fetchUserAvatar = useUserStore((state) => state.getAvatarUrl);
+
+    const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges)
+    const avatarUrl = useUserStore((state) => state.avatarUrl);
 
     const badges = useBadgeStore((state) => state.badges);
     const isLoadingBadges = useBadgeStore((state) => state.isLoading);
     const errorBadges = useBadgeStore((state) => state.error);
 
     const user = useUserStore((state) => state.currentUser);
+
+    console.log(avatarUrl)
 
     useEffect(() => {
         if (session?.user?.id) {
@@ -28,6 +33,12 @@ function ProfilPage() {
         }
     }, [session?.user.id, fetchBadgeUser, session?.access_token]);
 
+    useEffect(() => {
+        if (session?.user.id) {
+            fetchUserAvatar(session?.user.id);
+        }
+    }, [fetchUserAvatar, session?.user.id]);
+
     return (
         <div className="flex flex-col">
             {/* Info utilisateur + Photo */}
@@ -40,7 +51,7 @@ function ProfilPage() {
                         <div className="flex flex-col items-center">
                             <div className="relative">
                                 <img
-                                    src="https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg"
+                                    src={avatarUrl ?? "https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg"}
                                     alt="Photo utilisateur"
                                     className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-white shadow-lg object-cover"
                                 />

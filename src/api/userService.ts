@@ -1,4 +1,5 @@
 import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
+import {supabase} from "@/api/supabaseClient.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
 
 export class UserApi {
@@ -41,4 +42,34 @@ export class UserApi {
         return true;
     }
 
+    static async createStorageUser(userId: string) {
+        try {
+            const emptyFile = new Blob([""], { type: "text/plain" });
+
+            const { data, error } = await supabase.storage
+                .from("avatars")
+                .upload(userId, emptyFile, { upsert: true });
+
+            if (error) {
+                console.error("Erreur lors de la création de l'espace utilisateur :", error.message);
+                return { success: false, error: error.message };
+            }
+
+            return { success: true, data };
+        } catch (err) {
+            console.error("Erreur inattendue :", err);
+            return { success: false, error: (err as Error).message };
+        }
+    }
+
+    static getAvatarUrl(userId: string) {
+        const {data} = supabase.storage.from("avatars").getPublicUrl(userId);
+
+        if (!data?.publicUrl) {
+            console.error("Impossible de récupérer l'URL publique pour l'avatar :", userId);
+            return null;
+        }
+
+        return data.publicUrl;
+    }
 }
