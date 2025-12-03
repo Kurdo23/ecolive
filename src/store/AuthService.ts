@@ -44,6 +44,21 @@ class AuthService {
         return { session: data.session };
     }
 
+    /**
+     * Update le mot de passe depuis la page ProfilPage
+     *
+     * @param newPassword le nouveau mot de passe
+     */
+    async updatePassword(newPassword: string){
+        const {error} = await supabase.auth.updateUser({
+            password: newPassword
+        })
+
+        if(error){
+            return {error: error.message}
+        }
+    }
+
     /** Connexion via Google OAuth */
     async signInWithGoogle() {
         const { error } = await supabase.auth.signInWithOAuth({
@@ -51,16 +66,12 @@ class AuthService {
         });
 
         if (error) return { error: error.message };
-
-        return {};
     }
 
     /** Déconnexion */
     async logout() {
         const { error } = await supabase.auth.signOut();
         if (error) return { error: error.message };
-
-        return {};
     }
 }
 

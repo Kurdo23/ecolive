@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuestionStore } from "@/store/useQuestionStore.ts";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import type { Question } from "@/domain/types/Question.ts";
 
 /**
@@ -30,59 +32,87 @@ import type { Question } from "@/domain/types/Question.ts";
  * ```
  */
 export default function QuestionaryForm() {
-    const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
-    const { submitQuestionary, loading: sending, error: sendError } = useQuestionaryStore();
-    const [activeCategory, setActiveCategory] = useState<string>("");
-    const [answers, setAnswers] = useState<
-        Record<number, { value: string | number; isMultipleChoice: boolean }>
-    >({});
     const navigate = useNavigate();
+    const { session, initializing } = useAuthStore();
+    const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
+    const {
+        submitQuestionary,
+        loading: sending,
+        error: sendError,
+        reset: resetQuestionaryStore,
+        resetSuccess, // <-- Nouveau hook pour reset success
+    } = useQuestionaryStore();
 
+    const [activeCategory, setActiveCategory] = useState<string>("");
+    const [answers, setAnswers] = useState<Record<number, { value: string | number; isMultipleChoice: boolean }>>({});
+
+    // 🔹 Reset store et réponses à chaque montage
+    useEffect(() => {
+        resetQuestionaryStore();
+        resetSuccess(); // Reset success au montage pour éviter redirection instantanée
+        setAnswers({});
+    }, [resetQuestionaryStore, resetSuccess]);
+
+    // Charger les questions
     useEffect(() => {
         fetchQuestions();
     }, [fetchQuestions]);
 
     //TODO : corriger les erreurs dans l'ide
     useEffect(() => {
-        if (categories.length > 0) {
-            setActiveCategory(categories[0]);
-        } else {
-            setActiveCategory("Autres");
-        }
+        if (categories.length > 0) setActiveCategory(categories[0]);
+        else setActiveCategory("Autres");
     }, [categories]);
 
-    const handleAnswerChange = (
-        idQuestion: number,
-        value: string | number,
-        isMultipleChoice: boolean
-    ) => {
+    // 🔹 Attente de l'initialisation de la session
+    if (initializing) return <Skeleton className="h-12 w-full" />;
+
+    if (!session) {
+        return (
+            <Alert variant="destructive">
+                Vous devez être connecté pour remplir ce questionnaire.
+            </Alert>
+        );
+    }
+
+    const handleAnswerChange = (idQuestion: number, value: string | number, isMultipleChoice: boolean) => {
         setAnswers((prev) => ({ ...prev, [idQuestion]: { value, isMultipleChoice } }));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-
-        const userId = useAuthStore.getState().session?.user?.id;
-
+        const userId = session.user?.id;
         if (!userId) {
-            alert("Utilisateur non connecté. Veuillez vous reconnecter.");
+            alert("Erreur : utilisateur non authentifié.");
             return;
         }
 
-        await submitQuestionary(userId, answers);
-        navigate("/summary");
+        try {
+            // 🔹 Reset success avant la soumission
+            resetSuccess();
+            await submitQuestionary(userId, answers);
+
+            // 🔹 Reset complet après soumission
+            resetQuestionaryStore();
+            setAnswers({});
+            setActiveCategory(categories.length > 0 ? categories[0] : "Autres");
+
+            // 🔹 Redirection client-side
+            navigate("/summary");
+        } catch (err) {
+            console.error("submitQuestionary failed:", err);
+        }
     };
 
     const isQuestionVisible = (q: Question): boolean => {
-        if (!q.questiondependency || q.questiondependency.length === 0) return true;
+        if (!q.questiondependency?.length) return true;
+
         return q.questiondependency.every((dep) => {
             const parentAnswer = answers[dep.idparentquestion]?.value;
-            if (dep.freetextcondition && dep.freetextcondition.length > 0) {
+            if (dep.freetextcondition?.length)
                 return String(parentAnswer) === String(dep.freetextcondition[0].expectedValue);
-            }
-            if (dep.multiplechoicecondition && dep.multiplechoicecondition.length > 0) {
+            if (dep.multiplechoicecondition?.length)
                 return Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
-            }
             return false;
         });
     };
@@ -93,7 +123,7 @@ export default function QuestionaryForm() {
                 <CardTitle>{q.description}</CardTitle>
             </CardHeader>
             <CardContent>
-                {q.MultipleChoicesAnswer && q.MultipleChoicesAnswer.length > 0 ? (
+                {q.MultipleChoicesAnswer?.length ? (
                     <RadioGroup
                         onValueChange={(val) => handleAnswerChange(q.idQuestion, Number(val), true)}
                         value={String(answers[q.idQuestion]?.value ?? "")}
@@ -116,16 +146,14 @@ export default function QuestionaryForm() {
         </Card>
     );
 
-    const filteredQuestions = questions.filter(
-        (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
-    );
+    const filteredQuestions = questions.filter((q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory);
 
     if (loading) return <Skeleton className="h-10 w-full" />;
     if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
 
     return (
         <div className="space-y-8">
-            <Tabs defaultValue={categories.length > 0 ? categories[0] : "Autres"} onValueChange={setActiveCategory}>
+            <Tabs value={activeCategory} onValueChange={setActiveCategory}>
                 <TabsList className="flex flex-wrap gap-2">
                     {categories.map((cat) => (
                         <TabsTrigger key={cat} value={cat}>
@@ -133,10 +161,11 @@ export default function QuestionaryForm() {
                         </TabsTrigger>
                     ))}
                 </TabsList>
+
                 <TabsContent value={activeCategory}>
                     <form onSubmit={handleSubmit} className="space-y-6 mt-6">
                         {filteredQuestions
-                            .filter((q) => !q.questiondependency || q.questiondependency.length === 0)
+                            .filter((q) => !q.questiondependency?.length)
                             .map((parent) => (
                                 <div key={parent.idQuestion} className="space-y-4">
                                     {renderQuestion(parent)}
@@ -152,13 +181,15 @@ export default function QuestionaryForm() {
                                         ))}
                                 </div>
                             ))}
+
                         <Button type="submit" className="w-full" disabled={sending}>
                             {sending ? "Envoi en cours..." : "Envoyer"}
                         </Button>
                     </form>
+
                     {sendError && (
                         <Alert variant="destructive" className="mt-4">
-                            ❌ Erreur : {sendError}
+                            ❌ Erreur lors de l’envoi : {sendError}
                         </Alert>
                     )}
                 </TabsContent>

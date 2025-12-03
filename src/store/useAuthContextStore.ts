@@ -10,6 +10,7 @@ interface AuthState {
     signUp: (email: string, password: string) => Promise<string | void>;
     signInWithGoogle: () => Promise<void>;
     logOut: () => Promise<void>;
+    updatePassword: (newPassword: string) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -39,13 +40,29 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     signInWithGoogle: async () => {
         const result = await authService.signInWithGoogle();
-        if (result.error) return set({ error: result.error });
-        set({ error: null });
+        if(result){
+            if (result.error){
+                return set({ error: result.error });
+            }
+            set({ error: null });
+        }
     },
 
     logOut: async () => {
         const result = await authService.logout();
-        if (result.error) return set({ error: result.error });
+        if(result){
+            if (result.error) {
+                return set({ error: result.error });
+            }
+        }
         set({ session: null, error: null });
+
+    },
+
+    updatePassword: async (newPassword:string) => {
+        const result = await authService.updatePassword(newPassword);
+        if(result){
+            if(result.error) return set({error: result.error});
+        }
     }
 }));

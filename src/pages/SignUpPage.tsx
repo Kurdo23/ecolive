@@ -33,6 +33,12 @@ function SignUpPage() {
             return;
         }
 
+        if (mdp.length < 6) {
+            alert("Le mot de passe doit contenir au moins 6 caractères.");
+            return;
+        }
+
+
         // Permet l'ajout en BD dans la table User (AUTHENTIFICATION) de Supabase
         const uid = await signUp(email, mdp);
 

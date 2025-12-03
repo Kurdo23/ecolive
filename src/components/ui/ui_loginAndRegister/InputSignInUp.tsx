@@ -1,7 +1,7 @@
-type InputSignInUpProps = { typeInput: string; placeholderInput: string; name: string; id: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+type InputSignInUpProps = { typeInput: string; placeholderInput: string; name: string; id: string; value: string; readOnly?: boolean; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
-export default function InputSignInUp({ typeInput, placeholderInput, name, id, value, onChange }: InputSignInUpProps){
+export default function InputSignInUp({ typeInput, placeholderInput, name, id, value, onChange, readOnly }: InputSignInUpProps){
     return(
         <div className="flex flex-col justify-center">
             <input
@@ -12,6 +12,7 @@ export default function InputSignInUp({ typeInput, placeholderInput, name, id, v
                 placeholder={placeholderInput}
                 value={value}
                 onChange={onChange}
+                readOnly={readOnly}
             />
         </div>
     )

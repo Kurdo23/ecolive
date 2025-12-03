@@ -6,20 +6,21 @@ interface UserState {
     currentUser: UserProfil | null;
     users: UserProfil[] | null;
     error: string | null;
-    avatarUrl: string | null;
+    avatarUrl: string | undefined;
 
     fetchUser: (id: string, token: string) => void;
     fetchAll: (token: string) => void;
     addUser: (user: UserProfil, token: string) => Promise<boolean>;
-    creatStorageAvatar: (userId: string) => void;
-    getAvatarUrl: (userId: string) => void;
+    updateUser: (user: UserProfil, token: string) => void;
+    uploadAvatar: (user: UserProfil, file : File, token: string) => void;
+    getAvatarUrl: (userAvatarUrl: string) => void;
 }
 
 export const useUserStore = create<UserState>((set) => ({
     currentUser: null,
     users: null,
     error: null,
-    avatarUrl: null,
+    avatarUrl: undefined,
 
     fetchUser: async (id, token) => {
         const user = await UserApi.fetchUser(id, token);
@@ -40,26 +41,31 @@ export const useUserStore = create<UserState>((set) => ({
         return success;
     },
 
-    creatStorageAvatar: async (userId) => {
-        const result = await UserApi.createStorageUser(userId);
-        if (!result.success) set({ error: result.error || "Erreur lors de la création de l'espace avatar" });
-        else set({ error: null });
-        return result;
+    uploadAvatar: async (user: UserProfil, file : File, token: string) => {
+        const result = await UserApi.uploadAvatarImg(user, file, token);
+        if (!result) set({ error: "Erreur lors de la création de l'espace avatar" });
+        else set({ avatarUrl: result, error: null });
     },
 
-    getAvatarUrl: async (userId) => {
+    updateUser: async (user: UserProfil, token: string) => {
+        const result = await UserApi.updateUser(user.idUser, user, token);
+        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
+    },
+
+    getAvatarUrl: async (userAvatarUrl) => {
         try {
-            const url = UserApi.getAvatarUrl(userId);
+            const url = await UserApi.getAvatarUrl(userAvatarUrl);
 
             if (!url) {
-                set({ error: "Impossible de récupérer l'avatar", avatarUrl: null });
+                set({ error: "Impossible de récupérer l'avatar", avatarUrl: undefined });
                 return;
             }
 
             set({ avatarUrl: url, error: null });
+
         } catch (err) {
             console.error(err);
-            set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: null });
+            set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: undefined });
         }
     },
 }));
