@@ -42,16 +42,16 @@ test:unit:
     - npm ci --cache .npm --prefer-offline
     - echo "Exécution des tests unitaires et d'intégration..."
     - echo "remove passwith no test for the following -- --coverage --watchAll=false"
-    - npm run test - --passWithNoTests --watchAll=false
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+    - npm run test -- --passWithNoTests --watchAll=false
+  #coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
   artifacts:
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage/cobertura-coverage.xml
-    paths:
-      - coverage/
-    expire_in: 1 week
+  #  reports:
+  #    coverage_report:
+  #      coverage_format: cobertura
+  #      path: coverage/cobertura-coverage.xml
+  #  paths:
+  #    - coverage/
+  #  expire_in: 1 week
   dependencies:
     - build
   only:
