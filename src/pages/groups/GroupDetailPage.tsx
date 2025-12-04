@@ -6,7 +6,7 @@ import { useAuthStore } from "@/store/useAuthContextStore";
 import { useLeaveGroupActions } from "@/hooks/useGroups";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import type { MembershipStatus } from "@/domain/groups/MembershipStatus";
+import type { MembershipStatus } from "@/domain/types/MembershipStatus.ts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -55,11 +55,11 @@ export default function GroupDetailPage() {
         try {
             await leave(idGroup, newModeratorId);
 
-            toast.success("Vous avez quitté la communauté.");
-
-            // Navigate et reload pour actualiser l'affichage
-            navigate("/groups", { replace: true });
-            window.location.reload();
+            // Navigate avec un état pour afficher le toast sur la page suivante
+            navigate("/groups", {
+                replace: true,
+                state: { leftGroup: true }
+            });
         } catch (err) {
             const message =
                 err instanceof Error ? err.message : "Une erreur est survenue.";

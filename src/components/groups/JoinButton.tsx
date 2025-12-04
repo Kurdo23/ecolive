@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Loader2, Users } from "lucide-react";
-import { useJoinGroupActions } from "@/hooks/useGroups";
-import type { MembershipStatus } from "@/domain/groups/MembershipStatus";
+import {useState} from "react";
+import {Button} from "@/components/ui/button";
+import {Loader2, Users} from "lucide-react";
+import {useJoinGroupActions} from "@/hooks/useGroups";
+import type {MembershipStatus} from "@/domain/types/MembershipStatus.ts";
+import {toast} from "sonner";
 
 type JoinButtonProps = {
     group: {
@@ -23,13 +24,20 @@ export function JoinButton({ group, status, onStatusChange }: JoinButtonProps) {
         if (effectiveStatus === "member" || effectiveStatus === "pending") return;
 
         try {
-            const newStatus = await join(group.idGroup); // "member" | "pending"
             // Même union que MembershipStatus, donc cast direct
-            const mappedStatus: MembershipStatus = newStatus;
+            const mappedStatus: MembershipStatus = await join(group.idGroup); // status "member" | "pending"
             setLocalStatus(mappedStatus);
             onStatusChange?.(mappedStatus);
-        } catch {
-            // erreur déjà logged dans le hook, tu pourras plus tard mettre un toast
+
+            // Afficher un toast selon le statut
+            if (mappedStatus === "member") {
+                toast.success("Vous avez rejoint la communauté avec succès!");
+            } else if (mappedStatus === "pending") {
+                toast.info("Votre demande a été envoyée et est en attente d'approbation.");
+            }
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Impossible de rejoindre la communauté.";
+            toast.error(message);
         }
     };
 

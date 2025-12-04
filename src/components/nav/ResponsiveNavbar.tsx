@@ -67,7 +67,9 @@ export default function ResponsiveNavbar() {
                                 key={to}
                                 to={to}
                                 className={({ isActive }) =>
-                                    [hoverPill, isActive ? "text-[#112A46]" : ""].join(" ")
+                                    isActive
+                                        ? "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
+                                        : hoverPill
                                 }
                             >
                                 <Icon className="w-5 h-5" />
@@ -129,11 +131,9 @@ export default function ResponsiveNavbar() {
                                     to={to}
                                     onClick={() => setIsExpanded(false)}
                                     className={({ isActive }) =>
-                                        [
-                                            "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors",
-                                            "text-black hover:bg-[#77DD77] hover:text-[#112A46]",
-                                            isActive ? "text-[#112A46]" : "",
-                                        ].join(" ")
+                                        isActive
+                                            ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
+                                            : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-[#77DD77] hover:text-[#112A46]"
                                     }
                                 >
                                     <Icon className="w-5 h-5" /> {label}

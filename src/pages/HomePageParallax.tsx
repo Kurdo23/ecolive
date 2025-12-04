@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 
 /**
  * HomePageParallax (stabilized + rotating Earth)
@@ -334,6 +335,31 @@ export default function HomePageParallax() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Flèche animée pour indiquer le scroll */}
+                        <motion.div
+                            className="mt-16 flex justify-center cursor-pointer"
+                            animate={{
+                                y: [0, 12, 0],
+                            }}
+                            transition={{
+                                duration: 1.5,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                            }}
+                            onClick={() => {
+                                window.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" });
+                            }}
+                        >
+                            <div className="flex flex-col items-center gap-2">
+                                <span className="text-xl text-white font-medium">
+                                    Découvrez plus
+                                </span>
+                                <div className="p-2 rounded-full bg-white/20 backdrop-blur-sm border border-white/30">
+                                    <ChevronDown className="w-6 h-6 text-white" />
+                                </div>
+                            </div>
+                        </motion.div>
                     </div>
                 </section>
 

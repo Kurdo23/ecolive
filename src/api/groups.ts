@@ -1,7 +1,7 @@
-import type{ Group } from "@/domain/groups/Group";
-import type{ GroupWithRelations } from "@/domain/groups/GroupWithRelations";
-import type{ CreateGroupPayload } from "@/domain/groups/CreateGroupPayload";
-import type{ JoinStatus } from "@/domain/groups/JoinStatus";
+import type{ Group } from "@/domain/interfaces/Group.ts";
+import type{ GroupWithRelations } from "@/domain/interfaces/GroupWithRelations.ts";
+import type{ CreateGroupPayload } from "@/domain/types/CreateGroupPayload.ts";
+import type{ JoinStatus } from "@/domain/types/JoinStatus.ts";
 import {supabase} from "@/api/supabaseClient.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
