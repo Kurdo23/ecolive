@@ -69,8 +69,8 @@ deploy:production:
     CLOUDFLARE_ACCOUNT_ID: $CLOUDFLARE_ACCOUNT_ID
   before_script:
     - echo "Vérification des variables d'environnement..."
-    - echo "Account ID: ${CLOUDFLARE_ACCOUNT_ID}"
-    - echo "API Token: ${CLOUDFLARE_API_TOKEN:0:10}..." # Affiche seulement les 10 premiers caractères pour la sécurité
+    - echo "Account ID is ${CLOUDFLARE_ACCOUNT_ID}"
+    - echo "API Token is ${CLOUDFLARE_API_TOKEN:0:10}..." # Affiche seulement les 10 premiers caractères pour la sécurité
   script:
     - echo "Installation de Wrangler..."
     - npm install -g wrangler@latest
