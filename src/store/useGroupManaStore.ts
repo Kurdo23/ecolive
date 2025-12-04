@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type {GroupProfile, GroupStats, PaginationData} from "@/domain/GroupAdminInterface.ts";
+import type {GroupProfile, GroupStats, PaginationData} from "@/domain/interfaces/GroupAdminInterface.ts";
 import {fetchGroupSummary} from "@/api/GroupManaApi.ts";
 // ============================================
 // TYPES & INTERFACES

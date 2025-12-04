@@ -1,4 +1,4 @@
-import type {DashboardStats} from "@/domain/AdminInterfaces.ts";
+import type {DashboardStats} from "@/domain/interfaces/AdminInterfaces.ts";
 
 
 export async function fetchGroupSummary(){

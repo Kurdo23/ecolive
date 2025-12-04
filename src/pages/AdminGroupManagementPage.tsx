@@ -39,7 +39,7 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 import {useGroupManaStore} from "@/store/useGroupManaStore.ts";
-import type {GroupProfile} from "@/domain/GroupAdminInterface.ts";
+import type {GroupProfile} from "@/domain/interfaces/GroupAdminInterface.ts";
 
 /*interface Group {
     id: string;

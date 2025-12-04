@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import {fetchBoardStat} from '../api/AdminStatApi.ts'
-import type {DashboardStats} from "@/domain/AdminInterfaces.ts";
+import type {DashboardStats} from "@/domain/interfaces/AdminInterfaces.ts";
 // ============================================
 // TYPES & INTERFACES
 // ============================================
