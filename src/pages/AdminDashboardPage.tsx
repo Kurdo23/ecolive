@@ -10,7 +10,7 @@ import {useStatAdminStore} from "@/store/useStatAdminStore.ts";
 
 const AdminStatsDashboard: React.FC = () => {
 
-    //const fetchDashboardSummary = useStatAdminStore((state) => state.fetchDashboardSummary  );
+
     const {dashboardStats, isLoading, error, fetchDashboardSummary} = useStatAdminStore();
 
     useEffect(() => {

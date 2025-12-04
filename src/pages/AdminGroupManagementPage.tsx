@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,17 +28,20 @@ import {
     ChevronLeft,
     ChevronRight,
     Calendar,
-    Trophy,
-    TrendingDown,
+    //Trophy,
+    //TrendingDown,
     Settings,
     CheckCircle2,
     UserPlus,
-    Target,
+    //Target,
     Activity
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
-interface Group {
+import {useGroupManaStore} from "@/store/useGroupManaStore.ts";
+import type {GroupProfile} from "@/domain/GroupAdminInterface.ts";
+
+/*interface Group {
     id: string;
     name: string;
     description: string;
@@ -53,10 +56,10 @@ interface Group {
     completedChallenges: number;
     avgCarbonFootprint: number;
     lastActivity: string;
-}
+}*/
 
 // Génération de données mock
-const generateMockGroups = (): Group[] => {
+/*const generateMockGroups = (): Group[] => {
     const groupNames = [
         'Éco-Warriors Paris', 'Les Verts de Lyon', 'Green Team Marseille', 'Écologie Bordeaux',
         'Zéro Déchet Lille', 'Transition Toulouse', 'Nature Strasbourg', 'Planète Nantes',
@@ -98,30 +101,46 @@ const generateMockGroups = (): Group[] => {
     }
     return groups;
 };
-
+*/
 const AdminGroupManagement: React.FC = () => {
-    const [groups, setGroups] = useState<Group[]>(generateMockGroups());
+
+    const {groupProfiles,stats, pagination, isLoading, error, fetchGroupSummary} = useGroupManaStore();
+
+    useEffect(() => {
+        fetchGroupSummary();
+    }, [fetchGroupSummary]);
+
+    console.log("Au niveau de la page voici les groupes: ", groupProfiles);
+    console.log("Au niveau également de la page: ", stats);
+    console.log(isLoading);
+    console.log(error);
+
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+    const [selectedGroup, setSelectedGroup] = useState<GroupProfile | null>(null);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
-    const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
+    const [groupToDelete, setGroupToDelete] = useState<GroupProfile | null>(null);
     const [successMessage, setSuccessMessage] = useState<string>('');
 
-    const ITEMS_PER_PAGE = 20;
+    const pagecourant = pagination?.currentPage;
+    const pageSize= pagination?.pageSize;
+    const totalCount = pagination?.totalCount;
+    const pagetotales = pagination?.totalPages;
+    const hasMore = pagination?.hasMore;
+    console.log(`this page ${pagecourant} - size is ${pageSize} - totalcount is ${totalCount} - totalPages is ${pagetotales} - hasMore is ${hasMore}`);
 
     // Filtrage des groupes
-    const filteredGroups = groups.filter(group =>
+    const filteredGroups = groupProfiles.filter(group =>
         group.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        group.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        group.adminName.toLowerCase().includes(searchTerm.toLowerCase())
+        group.description.toLowerCase().includes(searchTerm.toLowerCase())
+        //|| group.adminName.toLowerCase().includes(searchTerm.toLowerCase())
     );
-
+    const ITEMS_PER_PAGE = 20;
     // Pagination
     const totalPages = Math.ceil(filteredGroups.length / ITEMS_PER_PAGE);
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const startIndex = ((pagecourant || 1) - 1) * ITEMS_PER_PAGE;
     const endIndex = startIndex + ITEMS_PER_PAGE;
     const currentGroups = filteredGroups.slice(startIndex, endIndex);
 
@@ -130,19 +149,19 @@ const AdminGroupManagement: React.FC = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const handleGroupClick = (group: Group) => {
+    const handleGroupClick = (group: GroupProfile) => {
         setSelectedGroup(group);
         setIsDetailsDialogOpen(true);
     };
 
-    const handleDeleteGroup = (group: Group) => {
+    const handleDeleteGroup = (group: GroupProfile) => {
         setGroupToDelete(group);
         setIsDeleteDialogOpen(true);
     };
 
     const confirmDelete = () => {
         if (groupToDelete) {
-            setGroups(prev => prev.filter(g => g.id !== groupToDelete.id));
+          //  setGroups(prev => prev.filter(g => g.id !== groupToDelete.idGroup));
             setIsDeleteDialogOpen(false);
             setGroupToDelete(null);
             showSuccessMessage(`Le groupe "${groupToDelete.name}" a été supprimé.`);
@@ -154,7 +173,7 @@ const AdminGroupManagement: React.FC = () => {
         }
     };
 
-    const handleManageGroup = (group: Group) => {
+    const handleManageGroup = (group: GroupProfile) => {
         setSelectedGroup(group);
         setIsManageDialogOpen(true);
     };
@@ -164,7 +183,7 @@ const AdminGroupManagement: React.FC = () => {
         setTimeout(() => setSuccessMessage(''), 5000);
     };
 
-    const getStatusBadge = (status: string) => {
+    const getStatusBadge = (status: boolean) => {
         const styles = {
             active: 'bg-green-100 text-green-800',
             inactive: 'bg-gray-100 text-gray-800',
@@ -173,31 +192,42 @@ const AdminGroupManagement: React.FC = () => {
             active: 'Actif',
             inactive: 'Inactif',
         };
+        if(status){
+            return  (
+                <Badge className={styles["active"]}>
+                    {labels['active']}
+                </Badge>
+            );
+        }
         return (
-            <Badge className={styles[status as keyof typeof styles]}>
-                {labels[status as keyof typeof labels]}
+            <Badge className={styles["inactive"]}>
+                {labels["inactive"]}
             </Badge>
         );
     };
 
-    const getCategoryBadge = (category: string) => {
+    const getCategoryBadge = (category: boolean) => {
         const styles = {
-            entreprise: 'bg-blue-100 text-blue-800',
-            association: 'bg-purple-100 text-purple-800',
-            ecole: 'bg-amber-100 text-amber-800',
-            famille: 'bg-pink-100 text-pink-800',
-            amis: 'bg-cyan-100 text-cyan-800',
+            public: 'bg-blue-100 text-blue-800',
+            private: 'bg-purple-100 text-purple-800',
+
         };
         const labels = {
-            entreprise: '🏢 Entreprise',
-            association: '🤝 Association',
-            ecole: '🎓 École',
-            famille: '👨‍👩‍👧‍👦 Famille',
-            amis: '👥 Amis',
+            public: '🌍 public',
+            privé: '🔒 privé',
+
         };
+
+        if(category){
+            return (
+                <Badge className={styles["public"]}>
+                    {labels["public"]}
+                </Badge>
+            );
+        }
         return (
-            <Badge className={styles[category as keyof typeof styles]}>
-                {labels[category as keyof typeof labels]}
+            <Badge className={styles["private"]}>
+                {labels["privé"]}
             </Badge>
         );
     };
@@ -233,7 +263,7 @@ const AdminGroupManagement: React.FC = () => {
                             <Users className="h-4 w-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{groups.length}</div>
+                            <div className="text-2xl font-bold">{stats?.totalGroups}</div>
                         </CardContent>
                     </Card>
                     <Card>
@@ -242,10 +272,13 @@ const AdminGroupManagement: React.FC = () => {
                             <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{groups.filter(g => g.status === 'active').length}</div>
+                            <div className="text-2xl font-bold">{stats?.activeGroups}</div>
                         </CardContent>
                     </Card>
-                    <Card>
+                    {
+                        /*
+
+                        <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total membres</CardTitle>
                             <UserPlus className="h-4 w-4 text-purple-600" />
@@ -256,7 +289,7 @@ const AdminGroupManagement: React.FC = () => {
                             </div>
                         </CardContent>
                     </Card>
-                    <Card>
+                        <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Points totaux</CardTitle>
                             <Trophy className="h-4 w-4 text-amber-600" />
@@ -267,6 +300,9 @@ const AdminGroupManagement: React.FC = () => {
                             </div>
                         </CardContent>
                     </Card>
+                         */
+                    }
+
                 </div>
 
                 {/* Recherche */}
@@ -275,7 +311,7 @@ const AdminGroupManagement: React.FC = () => {
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
                             <Input
-                                placeholder="Rechercher par nom de groupe, description ou administrateur..."
+                                placeholder="Rechercher par nom de groupe, description..."
                                 value={searchTerm}
                                 onChange={(e) => {
                                     setSearchTerm(e.target.value);
@@ -294,20 +330,20 @@ const AdminGroupManagement: React.FC = () => {
                             Groupes ({filteredGroups.length})
                         </CardTitle>
                         <CardDescription>
-                            Page {currentPage} sur {totalPages} • Affichage de {startIndex + 1}-{Math.min(endIndex, filteredGroups.length)} sur {filteredGroups.length}
+                            Page {pagecourant} sur {pagetotales} • Affichage de {startIndex + 1}-{Math.min(endIndex, filteredGroups.length)} sur {filteredGroups.length}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-2">
                             {currentGroups.map(group => (
                                 <div
-                                    key={group.id}
+                                    key={group.idGroup}
                                     className="flex items-center justify-between p-4 border rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                                     onClick={() => handleGroupClick(group)}
                                 >
                                     <div className="flex items-center gap-4 flex-1">
                                         <Avatar className="h-12 w-12">
-                                            <AvatarImage src={group.avatar} alt={group.name} />
+                                            <AvatarImage src={group.logo} alt={group.name} />
                                             <AvatarFallback className="bg-purple-100 text-purple-600">
                                                 {getInitials(group.name)}
                                             </AvatarFallback>
@@ -315,15 +351,19 @@ const AdminGroupManagement: React.FC = () => {
                                         <div className="flex-1">
                                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                                                 <h3 className="font-semibold text-slate-900">{group.name}</h3>
-                                                {getStatusBadge(group.status)}
-                                                {getCategoryBadge(group.category)}
+                                                {getStatusBadge(group.isSoftDelete)}
+                                                {getCategoryBadge(group.isPublic)}
                                             </div>
                                             <div className="flex items-center gap-4 text-sm text-slate-600">
                         <span className="flex items-center gap-1">
                           <Users className="h-3 w-3" />
-                            {group.memberCount} membres
+                            {//{group.memberCount} membres
+                                // TODO get total count
+                                 }
+
                         </span>
-                                                <span>Admin: {group.adminName}</span>
+                                                <span>Admin: Nicolas {//{group.adminName} // TODO get admine name
+                                                    } </span>
                                             </div>
                                         </div>
                                     </div>
@@ -418,7 +458,7 @@ const AdminGroupManagement: React.FC = () => {
                                 {/* En-tête groupe */}
                                 <div className="flex items-start gap-4 pb-4 border-b">
                                     <Avatar className="h-20 w-20">
-                                        <AvatarImage src={selectedGroup.avatar} alt={selectedGroup.name} />
+                                        <AvatarImage src={selectedGroup.logo} alt={selectedGroup.name} />
                                         <AvatarFallback className="bg-purple-100 text-purple-600 text-2xl">
                                             {getInitials(selectedGroup.name)}
                                         </AvatarFallback>
@@ -429,8 +469,8 @@ const AdminGroupManagement: React.FC = () => {
                                         </h3>
                                         <p className="text-slate-600 mb-2">{selectedGroup.description}</p>
                                         <div className="flex gap-2 flex-wrap">
-                                            {getStatusBadge(selectedGroup.status)}
-                                            {getCategoryBadge(selectedGroup.category)}
+                                            {getStatusBadge(selectedGroup.isSoftDelete)}
+                                            {getCategoryBadge(selectedGroup.isPublic)}
                                         </div>
                                     </div>
                                 </div>
@@ -443,14 +483,16 @@ const AdminGroupManagement: React.FC = () => {
                                             <Users className="h-5 w-5 text-slate-400" />
                                             <div>
                                                 <p className="text-xs text-slate-500">Membres</p>
-                                                <p className="text-sm font-medium">{selectedGroup.memberCount} utilisateurs</p>
+                                                <p className="text-sm font-medium">3 utilisateurs</p> {// TODO get all users count for selected group
+                                                }
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <UserPlus className="h-5 w-5 text-slate-400" />
                                             <div>
                                                 <p className="text-xs text-slate-500">Administrateur</p>
-                                                <p className="text-sm font-medium">{selectedGroup.adminName}</p>
+                                                <p className="text-sm font-medium">Nicolas</p>{// TODO get admin user for selected group
+                                            }
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -458,7 +500,7 @@ const AdminGroupManagement: React.FC = () => {
                                             <div>
                                                 <p className="text-xs text-slate-500">Date de création</p>
                                                 <p className="text-sm font-medium">
-                                                    {new Date(selectedGroup.createdDate).toLocaleDateString('fr-FR')}
+                                                    {new Date(selectedGroup.created_at).toLocaleDateString('fr-FR')}
                                                 </p>
                                             </div>
                                         </div>
@@ -467,15 +509,16 @@ const AdminGroupManagement: React.FC = () => {
                                             <div>
                                                 <p className="text-xs text-slate-500">Dernière activité</p>
                                                 <p className="text-sm font-medium">
-                                                    {new Date(selectedGroup.lastActivity).toLocaleDateString('fr-FR')}
+                                                    {new Date().toLocaleDateString('fr-FR')} {/* TODO get the last activity */}
                                                 </p>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+                                {
+                                    /*
 
-                                {/* Statistiques du groupe */}
-                                <div className="space-y-3">
+                                      <div className="space-y-3">
                                     <h4 className="font-semibold text-slate-900">Statistiques du groupe</h4>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div className="bg-amber-50 p-4 rounded-lg">
@@ -502,7 +545,6 @@ const AdminGroupManagement: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Actions rapides */}
                                 <div className="bg-slate-50 p-4 rounded-lg space-y-2">
                                     <h4 className="font-semibold text-slate-900 text-sm">Actions rapides</h4>
                                     <div className="flex gap-2">
@@ -516,6 +558,13 @@ const AdminGroupManagement: React.FC = () => {
                                         </Button>
                                     </div>
                                 </div>
+
+                                     */
+                                }
+                                {/* Statistiques du groupe */}
+                                {/* Actions rapides */}
+
+
                             </div>
                         )}
                     </DialogContent>
@@ -540,13 +589,13 @@ const AdminGroupManagement: React.FC = () => {
                                         <label className="text-sm font-medium">Statut du groupe</label>
                                         <div className="flex gap-2">
                                             <Button
-                                                variant={selectedGroup.status === 'active' ? 'default' : 'outline'}
+                                                variant={!selectedGroup.isSoftDelete ? 'default' : 'outline'}
                                                 size="sm"
-                                                className={selectedGroup.status === 'active' ? 'bg-green-600' : ''}
+                                                className={!selectedGroup.isSoftDelete ? 'bg-green-600' : ''}
                                                 onClick={() => {
-                                                    setGroups(prev => prev.map(g =>
-                                                        g.id === selectedGroup.id ? { ...g, status: 'active' } : g
-                                                    ));
+                                                 /*   setGroups(prev => prev.map(g =>
+                                                        g.idGroup === selectedGroup?.idGroup ? { ...g, status: 'active' } : g
+                                                    ));*/
                                                     showSuccessMessage('Groupe activé avec succès');
                                                     setIsManageDialogOpen(false);
                                                 }}
@@ -555,12 +604,12 @@ const AdminGroupManagement: React.FC = () => {
                                                 Actif
                                             </Button>
                                             <Button
-                                                variant={selectedGroup.status === 'inactive' ? 'default' : 'outline'}
+                                                variant={!selectedGroup.isSoftDelete ? 'default' : 'outline'}
                                                 size="sm"
                                                 onClick={() => {
-                                                    setGroups(prev => prev.map(g =>
-                                                        g.id === selectedGroup.id ? { ...g, status: 'inactive' } : g
-                                                    ));
+                                                   /* setGroups(prev => prev.map(g =>
+                                                        g.idGroup === selectedGroup?.idGroup ? { ...g, status: 'inactive' } : g
+                                                    ));*/
                                                     showSuccessMessage('Groupe désactivé avec succès');
                                                     setIsManageDialogOpen(false);
                                                 }}
@@ -628,8 +677,9 @@ const AdminGroupManagement: React.FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Supprimer ce groupe ?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Cette action est irréversible. Le groupe "{groupToDelete?.name}" et toutes ses données
-                                ({groupToDelete?.memberCount} membres, {groupToDelete?.totalPoints} points) seront définitivement supprimés.
+                                Cette action est irréversible. Le groupe "{groupToDelete?.name}" et toutes ses données seront supprimés.
+                                {// ({groupToDelete?.memberCount} membres, {groupToDelete?.totalPoints} points) seront définitivement supprimés.
+                                     }
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
