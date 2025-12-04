@@ -28,8 +28,6 @@ build:
       - build/
     expire_in: 1 hour
   only:
-    - main
-    - develop
     - tags
 
 # Stage 2: Build de l'application React
@@ -52,7 +50,6 @@ test:
       - coverage/
     expire_in: 1 week
   only:
-    - main
     - tags
 
 # Stage 3: Déploiement vers Cloudflare Pages (seulement avec tags)
