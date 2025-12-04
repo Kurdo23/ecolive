@@ -64,6 +64,9 @@ deploy:production:
   image: node:24
   tags:
     - ue25
+  variables:
+    CLOUDFLARE_API_TOKEN: $CLOUDFLARE_API_TOKEN
+    CLOUDFLARE_ACCOUNT_ID: $CLOUDFLARE_ACCOUNT_ID
   script:
     - echo "Installation de Wrangler..."
     - npm install -g wrangler
