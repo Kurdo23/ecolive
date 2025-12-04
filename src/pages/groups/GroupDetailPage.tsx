@@ -47,16 +47,19 @@ export default function GroupDetailPage() {
     const currentUserId = session?.user?.id ?? "";
     const navigate = useNavigate();
     const { leave, loading: leaving } = useLeaveGroupActions();
+    const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
 
-    const handleLeaveGroup = async () => {
+    const handleLeaveGroup = async (newModeratorId?: string) => {
         if (!idGroup) return;
 
         try {
-            await leave(idGroup);
+            await leave(idGroup, newModeratorId);
 
             toast.success("Vous avez quitté la communauté.");
 
-            navigate("/groups");
+            // Navigate et reload pour actualiser l'affichage
+            navigate("/groups", { replace: true });
+            window.location.reload();
         } catch (err) {
             const message =
                 err instanceof Error ? err.message : "Une erreur est survenue.";
@@ -102,8 +105,6 @@ export default function GroupDetailPage() {
     const [overrideStatus, setOverrideStatus] =
         useState<MembershipStatus | null>(null);
     const effectiveStatus = overrideStatus ?? status;
-    const isLastAdmin = effectiveStatus === "member" && isAdmin && !hasOtherAdmin;
-    const canLeave = effectiveStatus === "member" && (!isAdmin || hasOtherAdmin);
 
     if (loading) {
         return (
@@ -131,6 +132,14 @@ export default function GroupDetailPage() {
 
     const members = group.members;
     const challenges = group.challenges;
+
+    // Vérifier si on est le seul membre du groupe
+    const isSoleMember = effectiveStatus === "member" && members.length === 1;
+
+    // Dernier admin = seul admin ET il y a d'autres membres
+    const isLastAdmin = effectiveStatus === "member" && isAdmin && !hasOtherAdmin && !isSoleMember;
+
+    const canLeave = effectiveStatus === "member" && (!isAdmin || hasOtherAdmin || isSoleMember);
 
     return (
         <div className="space-y-6">
@@ -249,8 +258,10 @@ export default function GroupDetailPage() {
                                     <AlertDialogHeader>
                                         <AlertDialogTitle>
                                             {isLastAdmin
-                                                ? "Vous êtes le dernier administrateur"
-                                                : "Quitter cette communauté ?"}
+                                                ? "Transférer les droits d'administrateur"
+                                                : isSoleMember
+                                                    ? "Supprimer la communauté ?"
+                                                    : "Quitter cette communauté ?"}
                                         </AlertDialogTitle>
 
                                         <AlertDialogDescription className="space-y-2 text-sm">
@@ -263,10 +274,50 @@ export default function GroupDetailPage() {
                             </span>{" "}
                                                         de cette communauté.
                                                     </p>
+                                                    <p className="mb-3">
+                                                        Choisissez un membre à promouvoir administrateur avant de quitter :
+                                                    </p>
+                                                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                                                        {members
+                                                            .filter((m) => m.idUser !== currentUserId && !m.isModerator)
+                                                            .map((m) => (
+                                                                <label
+                                                                    key={m.idUser}
+                                                                    className="flex items-center gap-2 p-2 rounded border hover:bg-gray-50 cursor-pointer"
+                                                                >
+                                                                    <input
+                                                                        type="radio"
+                                                                        name="newModerator"
+                                                                        value={m.idUser}
+                                                                        checked={selectedNewModerator === m.idUser}
+                                                                        onChange={() => setSelectedNewModerator(m.idUser)}
+                                                                        className="cursor-pointer"
+                                                                    />
+                                                                    <div>
+                                                                        <p className="text-sm font-medium text-gray-900">
+                                                                            {m.name} {m.lastname}
+                                                                        </p>
+                                                                        {m.username && (
+                                                                            <p className="text-xs text-gray-500">
+                                                                                @{m.username}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                </label>
+                                                            ))}
+                                                    </div>
+                                                </>
+                                            ) : isSoleMember ? (
+                                                <>
                                                     <p>
-                                                        Pour des raisons de gestion, vous ne pouvez pas
-                                                        quitter la communauté tant que vous n&apos;avez pas
-                                                        nommé un autre administrateur.
+                                                        Vous êtes le{" "}
+                                                        <span className="font-semibold">seul membre</span> de cette
+                                                        communauté.
+                                                    </p>
+                                                    <p>
+                                                        En quittant, la communauté{" "}
+                                                        <span className="font-semibold">{group.name}</span> sera
+                                                        supprimée définitivement.
                                                     </p>
                                                 </>
                                             ) : (
@@ -290,18 +341,40 @@ export default function GroupDetailPage() {
                                     </AlertDialogHeader>
 
                                     <AlertDialogFooter>
-                                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                        <AlertDialogCancel onClick={() => setSelectedNewModerator(null)}>
+                                            Annuler
+                                        </AlertDialogCancel>
 
-                                        {/* Si dernier admin : pas d’action possible */}
-                                        {!isLastAdmin && canLeave && (
+                                        {isLastAdmin ? (
                                             <AlertDialogAction
                                                 className="bg-red-600 hover:bg-red-700 text-white"
-                                                onClick={handleLeaveGroup}
+                                                onClick={() => {
+                                                    if (selectedNewModerator) {
+                                                        handleLeaveGroup(selectedNewModerator);
+                                                        setSelectedNewModerator(null);
+                                                    }
+                                                }}
+                                                disabled={!selectedNewModerator || leaving}
+                                            >
+                                                Transférer et quitter
+                                            </AlertDialogAction>
+                                        ) : isSoleMember ? (
+                                            <AlertDialogAction
+                                                className="bg-red-600 hover:bg-red-700 text-white"
+                                                onClick={() => handleLeaveGroup()}
+                                                disabled={leaving}
+                                            >
+                                                Oui, supprimer
+                                            </AlertDialogAction>
+                                        ) : canLeave ? (
+                                            <AlertDialogAction
+                                                className="bg-red-600 hover:bg-red-700 text-white"
+                                                onClick={() => handleLeaveGroup()}
                                                 disabled={leaving}
                                             >
                                                 Oui, quitter
                                             </AlertDialogAction>
-                                        )}
+                                        ) : null}
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>

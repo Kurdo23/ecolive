@@ -164,12 +164,12 @@ export function useLeaveGroupActions() {
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<Error | null>(null);
 
-    const leave = useCallback(async (idGroup: number) => {
+    const leave = useCallback(async (idGroup: number, newModeratorId?: string) => {
         setLoading(true);
         setError(null);
 
         try {
-            await apiLeaveGroup(idGroup);
+            await apiLeaveGroup(idGroup, newModeratorId);
         } catch (err) {
             console.error(err);
             const typed =

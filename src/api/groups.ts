@@ -102,12 +102,13 @@ export async function joinGroup(idGroup: number): Promise<JoinStatus> {
 /**
  * POST /groups/:id/leave
  * + userId dans le body
+ * + newModeratorId (optionnel) : promouvoir ce membre avant de partir
  */
-export async function leaveGroup(idGroup: number): Promise<void> {
+export async function leaveGroup(idGroup: number, newModeratorId?: string): Promise<void> {
     const userId = await getCurrentUserId();
 
     await apiFetch<unknown>(`/groups/${idGroup}/leave`, {
         method: "POST",
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, newModeratorId }),
     });
 }
