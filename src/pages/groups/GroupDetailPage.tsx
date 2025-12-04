@@ -1,5 +1,4 @@
-// src/pages/groups/GroupDetailPage.tsx
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useGroupDetails } from "@/hooks/useGroups";
 import { JoinButton } from "@/components/groups/JoinButton";
@@ -41,12 +40,13 @@ export default function GroupDetailPage() {
     const { id } = useParams();
     const idGroup = id ? Number(id) : undefined;
 
-    const { group, loading, error } = useGroupDetails(idGroup);
+    // 👇 ICI : on récupère aussi reload
+    const { group, loading, error, reload } = useGroupDetails(idGroup);
 
     const session = useAuthStore((s) => s.session);
     const currentUserId = session?.user?.id ?? "";
     const navigate = useNavigate();
-    const { leave, loading: leaving} = useLeaveGroupActions();
+    const { leave, loading: leaving } = useLeaveGroupActions();
 
     const handleLeaveGroup = async () => {
         if (!idGroup) return;
@@ -99,9 +99,11 @@ export default function GroupDetailPage() {
     }, [group, currentUserId]);
 
     const { status, isAdmin, hasOtherAdmin } = membership;
-
-    const isLastAdmin = status === "member" && isAdmin && !hasOtherAdmin;
-    const canLeave = status === "member" && (!isAdmin || hasOtherAdmin);
+    const [overrideStatus, setOverrideStatus] =
+        useState<MembershipStatus | null>(null);
+    const effectiveStatus = overrideStatus ?? status;
+    const isLastAdmin = effectiveStatus === "member" && isAdmin && !hasOtherAdmin;
+    const canLeave = effectiveStatus === "member" && (!isAdmin || hasOtherAdmin);
 
     if (loading) {
         return (
@@ -179,21 +181,21 @@ export default function GroupDetailPage() {
                     <div className="flex flex-col items-end gap-3">
                         {/* Statut visuel */}
                         <div className="flex items-center gap-2">
-                            {status === "member" && isAdmin && (
+                            {effectiveStatus === "member" && isAdmin && (
                                 <Badge className="flex items-center gap-1 bg-[#1c7c54] text-white">
                                     <ShieldIcon className="w-3 h-3" />
                                     Admin
                                 </Badge>
                             )}
 
-                            {status === "member" && !isAdmin && (
+                            {effectiveStatus === "member" && !isAdmin && (
                                 <Badge className="flex items-center gap-1 bg-[#77DD77] text-[#112A46]">
                                     <UserCheck className="w-3 h-3" />
                                     Membre
                                 </Badge>
                             )}
 
-                            {status === "none" && (
+                            {effectiveStatus === "none" && (
                                 <Badge variant="outline" className="flex items-center gap-1">
                                     <UserX className="w-3 h-3" />
                                     Non membre
@@ -202,14 +204,14 @@ export default function GroupDetailPage() {
                         </div>
 
                         {/* Petit texte explicatif */}
-                        {status === "member" && (
+                        {effectiveStatus === "member" && (
                             <span className="text-xs text-muted-foreground text-right">
                 Vous faites partie de cette communauté
                                 {isAdmin ? " en tant qu’administrateur." : "."}
               </span>
                         )}
 
-                        {status === "none" && (
+                        {effectiveStatus === "none" && (
                             <span className="text-xs text-muted-foreground text-right">
                 Rejoignez cette communauté pour participer aux défis et
                 échanges.
@@ -217,15 +219,20 @@ export default function GroupDetailPage() {
                         )}
 
                         {/* Bouton Rejoindre (seulement si non membre) */}
-                        {status === "none" && (
+                        {effectiveStatus === "none" && (
                             <JoinButton
                                 group={{ idGroup: group.idGroup, isPublic: group.isPublic }}
-                                status={status}
+                                status={effectiveStatus}
+                                onStatusChange={(newStatus) => {
+                                    setOverrideStatus(newStatus);
+                                    // 👇 on rafraîchit les données du groupe (members, admin, etc.)
+                                    reload();
+                                }}
                             />
                         )}
 
                         {/* Bouton Quitter + popup de confirmation (si membre) */}
-                        {status === "member" && (
+                        {effectiveStatus === "member" && (
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button
