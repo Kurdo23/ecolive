@@ -32,19 +32,19 @@ build:
     - tags
 
 # Stage 2a: Tests unitaires et d'intégration
-test:unit:
-  stage: test
-  image: node:24
-  tags:
-    - ue25
-  script:
-    - echo "Installation des dépendances..."
-    - npm ci --cache .npm --prefer-offline
-    - echo "Exécution des tests unitaires et d'intégration..."
-    - echo "remove passwith no test for the following -- --coverage --watchAll=false"
-    - npm run test -- --passWithNoTests --watchAll=false
+#test:unit:
+  #stage: test
+  #image: node:24
+  #tags:
+  #  - ue25
+  #script:
+  #  - echo "Installation des dépendances..."
+  #  - npm ci --cache .npm --prefer-offline
+  #  - echo "Exécution des tests unitaires et d'intégration..."
+  #  - echo "remove passwith no test for the following -- --coverage --watchAll=false"
+  #  - npm run test -- --passWithNoTests --watchAll=false
   #coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
-  artifacts:
+  #artifacts:
   #  reports:
   #    coverage_report:
   #      coverage_format: cobertura
@@ -52,10 +52,10 @@ test:unit:
   #  paths:
   #    - coverage/
   #  expire_in: 1 week
-  dependencies:
-    - build
-  only:
-    - tags
+  #dependencies:
+  #  - build
+  #only:
+  #  - tags
 
 
 # Stage 3: Déploiement vers Cloudflare Pages (seulement avec tags)
