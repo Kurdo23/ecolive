@@ -1,6 +1,4 @@
 import {create} from "zustand"
-import type {CategoryData} from "@/domain/CategoryData.ts";
-import {CategoryService} from "@/domain/CategoryService.ts";
 
 interface UserStatState {
     data: [],
@@ -32,12 +30,13 @@ export const useUserStatStore = create<UserStatState>((set => ({
     fetchUserStateData: async ()=>{
         set({loading: true, error: null})
         try {
-            const results = await /*something*/;
+            const results: [] = [];
+            //const results = await /*something*/;
             set({ data: results, loading: false });
-        } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des stats users :", err);
+        } catch (error) {
+            console.error("❌ Erreur lors du chargement des stats users :", error);
             set({
-                error: err?.message ?? "Erreur inconnue",
+                error: error instanceof Error ? error.message : 'Erreur inconnue',
                 loading: false,
             });
         }
@@ -51,12 +50,13 @@ export const useUserSoftDetailStore = create<UserSoftInfoState>((set => ({
     fetchUserSoftDetailData: async ()=>{
         set({loading: true, error: null})
         try {
-            const results = await /*something*/;
+            //const results = await /*something*/;
+            const results: [] = [];
             set({ data: results, loading: false });
-        } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des stats users :", err);
+        } catch (error) {
+            console.error("❌ Erreur lors du chargement des stats users :", error);
             set({
-                error: err?.message ?? "Erreur inconnue",
+                error: error instanceof Error ? error.message : 'Erreur inconnue',
                 loading: false,
             });
         }
@@ -70,12 +70,14 @@ export const useUserFullDetailStore = create<UserFullDetailState>((set => ({
     fetchUserFullDetailData: async (userId: string)=>{
         set({loading: true, error: null})
         try {
-            const results = await /*something*/;
+            //const results = await /*something*/;
+            console.log(userId)
+            const results: [] = [];
             set({ data: results, loading: false });
-        } catch (err: any) {
-            console.error("❌ Erreur lors du chargement des stats users :", err);
+        } catch (error) {
+            console.error("❌ Erreur lors du chargement des stats users :", error);
             set({
-                error: err?.message ?? "Erreur inconnue",
+                error: error instanceof Error ? error.message : 'Erreur inconnue',
                 loading: false,
             });
         }
