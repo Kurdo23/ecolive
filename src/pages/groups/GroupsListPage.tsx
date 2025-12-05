@@ -396,7 +396,6 @@ export default function GroupsListPage() {
 
                     {!hasMore && displayedGroups.length > 0 && (
                         <div className="flex flex-col items-center gap-3 py-8">
-                            <div className="text-4xl">✨</div>
                             <p className="text-center text-sm text-muted-foreground">
                                 Vous avez vu toutes les communautés
                             </p>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
     AlertDialog,
     AlertDialogTrigger,
@@ -39,10 +40,7 @@ import {
 export default function GroupDetailPage() {
     const { id } = useParams();
     const idGroup = id ? Number(id) : undefined;
-
-    // 👇 ICI : on récupère aussi reload
     const { group, loading, error, reload } = useGroupDetails(idGroup);
-
     const session = useAuthStore((s) => s.session);
     const currentUserId = session?.user?.id ?? "";
     const navigate = useNavigate();
@@ -108,10 +106,57 @@ export default function GroupDetailPage() {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center h-full">
-                <p className="text-muted-foreground">
-                    Chargement de la communauté...
-                </p>
+            <div className="space-y-6">
+                {/* Header skeleton */}
+                <Card>
+                    <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                                <Skeleton className="h-6 w-48" />
+                                <div className="flex gap-2">
+                                    <Skeleton className="h-5 w-20" />
+                                    <Skeleton className="h-5 w-24" />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-3">
+                            <Skeleton className="h-6 w-20" />
+                            <Skeleton className="h-4 w-64" />
+                            <Skeleton className="h-9 w-40" />
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-3/4" />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Tabs skeleton */}
+                <div className="space-y-4">
+                    <div className="flex gap-2">
+                        <Skeleton className="h-10 w-32" />
+                        <Skeleton className="h-10 w-32" />
+                    </div>
+                    <div className="space-y-2">
+                        {[...Array(3)].map((_, i) => (
+                            <Card key={i} className="border-[#b8e6c2] bg-white/80">
+                                <CardContent className="p-3">
+                                    <div className="flex items-center gap-3">
+                                        <Skeleton className="h-8 w-8 rounded-full" />
+                                        <div className="flex-1 space-y-2">
+                                            <Skeleton className="h-4 w-32" />
+                                            <Skeleton className="h-3 w-24" />
+                                        </div>
+                                        <Skeleton className="h-6 w-16" />
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                </div>
             </div>
         );
     }
