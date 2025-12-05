@@ -20,6 +20,10 @@ build:
   image: node:24
   tags:
     - ue25
+  variables:
+    VITE_SUPABASE_ANON_KEY: $VITE_SUPABASE_ANON_KEY
+    VITE_SUPABASE_URL: $VITE_SUPABASE_URL
+    VITE_SUPABASE_FUNCTIONS_URL: $VITE_SUPABASE_FUNCTIONS_URL
   script:
     - echo "Installation des dépendances..."
     - npm ci --cache .npm --prefer-offline
