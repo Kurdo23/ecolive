@@ -5,6 +5,7 @@ import { authService } from "@/store/AuthService.ts";
 interface AuthState {
     error: string | null;
     session: Session | null;
+    initializing: boolean;
     initialize: () => Promise<() => void>;
     signIn: (email: string, password: string) => Promise<void>;
     signUp: (email: string, password: string) => Promise<string | void>;
@@ -14,14 +15,15 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-
     error: null,
     session: null,
+    initializing: true,
 
-    /** Méthode utilisé dans le AuthProvider pour initialiser la session */
+    /** Méthode utilisée dans le AuthProvider pour initialiser la session */
     initialize: async () => {
+        set({ initializing: true });
         const { session, unsubscribe } = await authService.initializeSession();
-        set({ session });
+        set({ session, initializing: false });
         return unsubscribe;
     },
 
@@ -40,8 +42,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     signInWithGoogle: async () => {
         const result = await authService.signInWithGoogle();
-        if(result){
-            if (result.error){
+        if (result) {
+            if (result.error) {
                 return set({ error: result.error });
             }
             set({ error: null });
@@ -50,19 +52,18 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     logOut: async () => {
         const result = await authService.logout();
-        if(result){
+        if (result) {
             if (result.error) {
                 return set({ error: result.error });
             }
         }
         set({ session: null, error: null });
-
     },
 
-    updatePassword: async (newPassword:string) => {
+    updatePassword: async (newPassword: string) => {
         const result = await authService.updatePassword(newPassword);
-        if(result){
-            if(result.error) return set({error: result.error});
+        if (result) {
+            if (result.error) return set({ error: result.error });
         }
     }
 }));
