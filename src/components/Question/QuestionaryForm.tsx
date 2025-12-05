@@ -33,14 +33,14 @@ import type { Question } from "@/domain/types/Question.ts";
  */
 export default function QuestionaryForm() {
     const navigate = useNavigate();
-    const { session, initializing } = useAuthStore();
+    const { session } = useAuthStore();
     const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
     const {
         submitQuestionary,
         loading: sending,
         error: sendError,
         reset: resetQuestionaryStore,
-        resetSuccess, // <-- Nouveau hook pour reset success
+        //resetSuccess, // <-- Nouveau hook pour reset success
     } = useQuestionaryStore();
 
     const [activeCategory, setActiveCategory] = useState<string>("");
@@ -49,9 +49,9 @@ export default function QuestionaryForm() {
     // 🔹 Reset store et réponses à chaque montage
     useEffect(() => {
         resetQuestionaryStore();
-        resetSuccess(); // Reset success au montage pour éviter redirection instantanée
+        //resetSuccess(); // Reset success au montage pour éviter redirection instantanée
         setAnswers({});
-    }, [resetQuestionaryStore, resetSuccess]);
+    }, [resetQuestionaryStore, /*resetSuccess*/]);
 
     // Charger les questions
     useEffect(() => {
@@ -60,12 +60,12 @@ export default function QuestionaryForm() {
 
     //TODO : corriger les erreurs dans l'ide
     useEffect(() => {
-        if (categories.length > 0) setActiveCategory(categories[0]);
+        if (categories.length > 0) setActiveCategory(categories[0].name);
         else setActiveCategory("Autres");
     }, [categories]);
 
     // 🔹 Attente de l'initialisation de la session
-    if (initializing) return <Skeleton className="h-12 w-full" />;
+    //if (initializing) return <Skeleton className="h-12 w-full" />;
 
     if (!session) {
         return (
@@ -89,13 +89,13 @@ export default function QuestionaryForm() {
 
         try {
             // 🔹 Reset success avant la soumission
-            resetSuccess();
+            //resetSuccess();
             await submitQuestionary(userId, answers);
 
             // 🔹 Reset complet après soumission
             resetQuestionaryStore();
             setAnswers({});
-            setActiveCategory(categories.length > 0 ? categories[0] : "Autres");
+            setActiveCategory(categories.length > 0 ? categories[0].name : "Autres");
 
             // 🔹 Redirection client-side
             navigate("/summary");
@@ -156,8 +156,8 @@ export default function QuestionaryForm() {
             <Tabs value={activeCategory} onValueChange={setActiveCategory}>
                 <TabsList className="flex flex-wrap gap-2">
                     {categories.map((cat) => (
-                        <TabsTrigger key={cat} value={cat}>
-                            {cat}
+                        <TabsTrigger key={cat.name} value={cat.name}>
+                            {cat.name}
                         </TabsTrigger>
                     ))}
                 </TabsList>

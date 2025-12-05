@@ -115,7 +115,7 @@ const AdminChallengeManagement: React.FC = () => {
         status: 'draft',
     });
 
-    const handleInputChange = (field: keyof Challenge, value: any) => {
+    const handleInputChange = (field: keyof Challenge, value: string | number) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
@@ -387,7 +387,7 @@ const AdminChallengeManagement: React.FC = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="category">Catégorie *</Label>
-                                <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
+                                <Select value={formData.category} onValueChange={(value: string | number) => handleInputChange('category', value)}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Sélectionnez une catégorie" />
                                     </SelectTrigger>
@@ -414,7 +414,7 @@ const AdminChallengeManagement: React.FC = () => {
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="durationUnit">Unité</Label>
-                                    <Select value={formData.durationUnit} onValueChange={(value) => handleInputChange('durationUnit', value)}>
+                                    <Select value={formData.durationUnit} onValueChange={(value: string | number) => handleInputChange('durationUnit', value)}>
                                         <SelectTrigger>
                                             <SelectValue />
                                         </SelectTrigger>
@@ -449,7 +449,7 @@ const AdminChallengeManagement: React.FC = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="status">Statut</Label>
-                                <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
+                                <Select value={formData.status} onValueChange={(value: string | number) => handleInputChange('status', value)}>
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>
@@ -502,7 +502,7 @@ const AdminChallengeManagement: React.FC = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="edit-category">Catégorie</Label>
-                                <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
+                                <Select value={formData.category} onValueChange={(value: string | number) => handleInputChange('category', value)}>
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>
@@ -529,7 +529,7 @@ const AdminChallengeManagement: React.FC = () => {
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="edit-durationUnit">Unité</Label>
-                                    <Select value={formData.durationUnit} onValueChange={(value) => handleInputChange('durationUnit', value)}>
+                                    <Select value={formData.durationUnit} onValueChange={(value: string | number) => handleInputChange('durationUnit', value)}>
                                         <SelectTrigger>
                                             <SelectValue />
                                         </SelectTrigger>
@@ -562,7 +562,7 @@ const AdminChallengeManagement: React.FC = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="edit-status">Statut</Label>
-                                <Select value={formData.status} onValueChange={(value) => handleInputChange('status', value)}>
+                                <Select value={formData.status} onValueChange={(value: string | number) => handleInputChange('status', value)}>
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>

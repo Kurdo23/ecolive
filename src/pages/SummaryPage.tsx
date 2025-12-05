@@ -50,13 +50,14 @@ import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
 export default function SummaryPage() {
-    const { session, initializing } = useAuthStore();
+    const { session, /*initializing*/ } = useAuthStore();
     const { data, fetchComparisonData } = useComparisonStore();
     const { validating, success, validateQuestionary, reset } = useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
 
-    if (initializing) return <p>Chargement...</p>;
+    console.log(success)
+    //if (initializing) return <p>Chargement...</p>;
     if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
 
     const userId = session.user.id;
