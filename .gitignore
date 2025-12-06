@@ -34,3 +34,4 @@ supabase/.temp
 .eslintcache
 coverage/
 .nyc_output/
+/.env

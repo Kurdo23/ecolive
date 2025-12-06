@@ -1,4 +1,3 @@
-
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +13,6 @@ import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import type { Question } from "@/domain/types/Question.ts";
-import type { Category } from "@/domain/types/Category.ts";
 
 export default function QuestionaryForm() {
     const navigate = useNavigate();
@@ -31,6 +29,53 @@ export default function QuestionaryForm() {
     const [activeCategory, setActiveCategory] = useState<string>("");
     const [answers, setAnswers] = useState<Record<number, { value: string | number; isMultipleChoice: boolean }>>({});
 
+    // 🔧 TOUS LES HOOKS DOIVENT ÊTRE ICI, AVANT LES RETOURS CONDITIONNELS
+
+    // Filtrer les catégories valides et éviter les doublons
+    const validCategories = useMemo(() => {
+        // Les catégories peuvent être des strings ou des objets
+        return categories
+            .map((cat, index) => {
+                // Si c'est déjà un string, le transformer en objet
+                if (typeof cat === 'string') {
+                    return { idCategory: index, name: cat };
+                }
+                // Si c'est un objet, le garder tel quel
+                return cat;
+            })
+            .filter((cat) => cat && cat.name);
+    }, [categories]);
+
+    // Filtrer les questions par catégorie active
+    const filteredQuestions = useMemo(() => {
+        return questions.filter(
+            (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
+        );
+    }, [questions, activeCategory]);
+
+    // Calculer l'empreinte carbone totale
+    const totalCarbonFootprint = useMemo(() => {
+        let total = 0;
+        Object.entries(answers).forEach(([questionId, answer]) => {
+            const question = questions.find(q => q.idQuestion === Number(questionId));
+            if (!question) return;
+
+            if (answer.isMultipleChoice) {
+                const selectedChoice = question.MultipleChoicesAnswer?.find(
+                    choice => choice.idMultipleChoicesAnswer === Number(answer.value)
+                );
+                total += selectedChoice?.value ?? 0;
+            } else {
+                const numericValue = Number(answer.value);
+                if (!isNaN(numericValue) && question.Coeficient.length > 0) {
+                    const coefficient = question.Coeficient[0].value ?? 1;
+                    total += numericValue * coefficient;
+                }
+            }
+        });
+        return total;
+    }, [answers, questions]);
+
     // Reset store et réponses à chaque montage
     useEffect(() => {
         resetQuestionaryStore();
@@ -43,43 +88,28 @@ export default function QuestionaryForm() {
         fetchQuestions();
     }, [fetchQuestions]);
 
-    // Pré-sélectionner la première catégorie
+    // Debug logs
     useEffect(() => {
-        if (categories.length > 0) {
-            setActiveCategory(categories[0].name);
-        } else {
-            setActiveCategory("Autres");
-        }
-    }, [categories]);
+        console.log('🔍 Questions:', questions);
+        console.log('🔍 Categories brutes:', categories);
+        console.log('🔍 Valid Categories:', validCategories);
+        console.log('🔍 Active Category:', activeCategory);
+        console.log('🔍 Filtered Questions:', filteredQuestions);
+        console.log('🔍 Loading:', loading);
+        console.log('🔍 Error:', error);
+    }, [questions, categories, validCategories, activeCategory, filteredQuestions, loading, error]);
 
-    const calculateQuestionCO2 = (question: Question, answer: { value: string | number; isMultipleChoice: boolean } | undefined): number => {
-        if (!answer) return 0;
-        if (answer.isMultipleChoice) {
-            const selectedChoice = question.MultipleChoicesAnswer?.find(
-                choice => choice.idMultipleChoicesAnswer === Number(answer.value)
-            );
-            return selectedChoice?.value ?? 0;
-        } else {
-            const numericValue = Number(answer.value);
-            if (!isNaN(numericValue) && question.Coeficient.length > 0) {
-                const coefficient = question.Coeficient[0].value ?? 1;
-                return numericValue * coefficient;
-            }
+    // Pré-sélectionner la première catégorie valide
+    useEffect(() => {
+        if (validCategories.length > 0 && !activeCategory) {
+            setActiveCategory(validCategories[0].name);
         }
-        return 0;
-    };
+    }, [validCategories, activeCategory]);
 
-    const totalCarbonFootprint = useMemo(() => {
-        let total = 0;
-        Object.entries(answers).forEach(([questionId, answer]) => {
-            const question = questions.find(q => q.idQuestion === Number(questionId));
-            if (!question) return;
-            total += calculateQuestionCO2(question, answer);
-        });
-        return total;
-    }, [answers, questions]);
+    // 🔧 MAINTENANT ON PEUT FAIRE LES RETOURS CONDITIONNELS
 
     if (initializing) return <Skeleton className="h-12 w-full" />;
+
     if (!session) {
         return (
             <Alert variant="destructive">
@@ -87,6 +117,20 @@ export default function QuestionaryForm() {
             </Alert>
         );
     }
+
+    if (loading) return <Skeleton className="h-10 w-full" />;
+
+    if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
+
+    if (validCategories.length === 0) {
+        return (
+            <Alert>
+                Aucune catégorie disponible. Vérifiez que les données sont correctement chargées.
+            </Alert>
+        );
+    }
+
+    // 🔧 FONCTIONS (pas des hooks, peuvent être après les conditions)
 
     const handleAnswerChange = (idQuestion: number, value: string | number, isMultipleChoice: boolean) => {
         setAnswers(prev => ({ ...prev, [idQuestion]: { value, isMultipleChoice } }));
@@ -104,7 +148,7 @@ export default function QuestionaryForm() {
             await submitQuestionary(userId, answers);
             resetQuestionaryStore();
             setAnswers({});
-            setActiveCategory(categories.length > 0 ? categories[0].name : "Autres");
+            setActiveCategory(validCategories.length > 0 ? validCategories[0].name : "");
             navigate("/summary");
         } catch (err) {
             console.error("submitQuestionary failed:", err);
@@ -121,6 +165,23 @@ export default function QuestionaryForm() {
                 return Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
             return false;
         });
+    };
+
+    const calculateQuestionCO2 = (question: Question, answer: { value: string | number; isMultipleChoice: boolean } | undefined): number => {
+        if (!answer) return 0;
+        if (answer.isMultipleChoice) {
+            const selectedChoice = question.MultipleChoicesAnswer?.find(
+                choice => choice.idMultipleChoicesAnswer === Number(answer.value)
+            );
+            return selectedChoice?.value ?? 0;
+        } else {
+            const numericValue = Number(answer.value);
+            if (!isNaN(numericValue) && question.Coeficient.length > 0) {
+                const coefficient = question.Coeficient[0].value ?? 1;
+                return numericValue * coefficient;
+            }
+        }
+        return 0;
     };
 
     const renderQuestion = (q: Question) => {
@@ -178,13 +239,6 @@ export default function QuestionaryForm() {
         );
     };
 
-    const filteredQuestions = questions.filter(
-        (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
-    );
-
-    if (loading) return <Skeleton className="h-10 w-full" />;
-    if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
-
     return (
         <div className="space-y-8">
             {totalCarbonFootprint > 0 && (
@@ -206,49 +260,45 @@ export default function QuestionaryForm() {
                 </Card>
             )}
 
-            {categories.length > 0 ? (
-                <Tabs value={activeCategory} onValueChange={setActiveCategory}>
-                    <TabsList className="flex flex-wrap gap-2">
-                        {categories.map((cat) => (
-                            <TabsTrigger key={`cat-${cat.idCategory}`} value={cat.name}>
-                                {cat.name}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
+            <Tabs value={activeCategory || validCategories[0]?.name || ""} onValueChange={setActiveCategory}>
+                <TabsList className="flex flex-wrap gap-2">
+                    {validCategories.map((cat) => (
+                        <TabsTrigger key={cat.idCategory} value={cat.name}>
+                            {cat.name}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
 
-                    <TabsContent value={activeCategory}>
-                        <form onSubmit={handleSubmit} className="space-y-6 mt-6">
-                            {filteredQuestions
-                                .filter((q) => !q.questiondependency?.length)
-                                .map((parent) => (
-                                    <div key={parent.idQuestion} className="space-y-4">
-                                        {renderQuestion(parent)}
-                                        {questions
-                                            .filter((child) =>
-                                                child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion)
-                                            )
-                                            .filter(isQuestionVisible)
-                                            .map((child) => (
-                                                <div className="ml-6" key={child.idQuestion}>
-                                                    {renderQuestion(child)}
-                                                </div>
-                                            ))}
-                                    </div>
-                                ))}
-                            <Button type="submit" className="w-full" disabled={sending}>
-                                {sending ? "Envoi en cours..." : "Envoyer"}
-                            </Button>
-                        </form>
-                        {sendError && (
-                            <Alert variant="destructive" className="mt-4">
-                                ❌ Erreur lors de l'envoi : {sendError}
-                            </Alert>
-                        )}
-                    </TabsContent>
-                </Tabs>
-            ) : (
-                <Skeleton className="h-12 w-full" />
-            )}
+                <TabsContent value={activeCategory}>
+                    <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+                        {filteredQuestions
+                            .filter((q) => !q.questiondependency?.length)
+                            .map((parent) => (
+                                <div key={parent.idQuestion} className="space-y-4">
+                                    {renderQuestion(parent)}
+                                    {questions
+                                        .filter((child) =>
+                                            child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion)
+                                        )
+                                        .filter(isQuestionVisible)
+                                        .map((child) => (
+                                            <div className="ml-6" key={child.idQuestion}>
+                                                {renderQuestion(child)}
+                                            </div>
+                                        ))}
+                                </div>
+                            ))}
+                        <Button type="submit" className="w-full" disabled={sending}>
+                            {sending ? "Envoi en cours..." : "Envoyer"}
+                        </Button>
+                    </form>
+                    {sendError && (
+                        <Alert variant="destructive" className="mt-4">
+                            ❌ Erreur lors de l'envoi : {sendError}
+                        </Alert>
+                    )}
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
