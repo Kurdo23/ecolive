@@ -29,31 +29,23 @@ export default function QuestionaryForm() {
     const [activeCategory, setActiveCategory] = useState<string>("");
     const [answers, setAnswers] = useState<Record<number, { value: string | number; isMultipleChoice: boolean }>>({});
 
-    // 🔧 TOUS LES HOOKS DOIVENT ÊTRE ICI, AVANT LES RETOURS CONDITIONNELS
-
-    // Filtrer les catégories valides et éviter les doublons
     const validCategories = useMemo(() => {
-        // Les catégories peuvent être des strings ou des objets
         return categories
             .map((cat, index) => {
-                // Si c'est déjà un string, le transformer en objet
                 if (typeof cat === 'string') {
                     return { idCategory: index, name: cat };
                 }
-                // Si c'est un objet, le garder tel quel
                 return cat;
             })
             .filter((cat) => cat && cat.name);
     }, [categories]);
 
-    // Filtrer les questions par catégorie active
     const filteredQuestions = useMemo(() => {
         return questions.filter(
             (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
         );
     }, [questions, activeCategory]);
 
-    // Calculer l'empreinte carbone totale
     const totalCarbonFootprint = useMemo(() => {
         let total = 0;
         Object.entries(answers).forEach(([questionId, answer]) => {
@@ -76,40 +68,34 @@ export default function QuestionaryForm() {
         return total;
     }, [answers, questions]);
 
-    // Reset store et réponses à chaque montage
     useEffect(() => {
         resetQuestionaryStore();
         resetSuccess();
         setAnswers({});
     }, [resetQuestionaryStore, resetSuccess]);
 
-    // Charger les questions
     useEffect(() => {
         fetchQuestions();
     }, [fetchQuestions]);
 
-    // Charger les dernières réponses de l'utilisateur
     useEffect(() => {
         if (session?.user?.id) {
             fetchLastAnswers(session.user.id);
         }
     }, [session, fetchLastAnswers]);
 
-    // Appliquer les dernières réponses une fois chargées
     useEffect(() => {
         if (Object.keys(lastAnswers).length > 0) {
             setAnswers(lastAnswers);
         }
     }, [lastAnswers]);
 
-    // Pré-sélectionner la première catégorie valide
     useEffect(() => {
         if (validCategories.length > 0 && !activeCategory) {
             setActiveCategory(validCategories[0].name);
         }
     }, [validCategories, activeCategory]);
 
-    // 🔧 MAINTENANT ON PEUT FAIRE LES RETOURS CONDITIONNELS
 
     if (initializing) return <Skeleton className="h-12 w-full" />;
 
@@ -133,7 +119,6 @@ export default function QuestionaryForm() {
         );
     }
 
-    // 🔧 FONCTIONS (pas des hooks, peuvent être après les conditions)
 
     const handleAnswerChange = (idQuestion: number, value: string | number, isMultipleChoice: boolean) => {
         setAnswers(prev => ({ ...prev, [idQuestion]: { value, isMultipleChoice } }));

@@ -61,5 +61,5 @@ export const useCarbonStore = create<CarbonStore>((set, get) => ({
     /**
      * Réinitialise le store à son état initial
      */
-    reset: () => set({ categories: [], loading: false, error: null }),
+    reset: () => set({ categories: [], loading: false, error: null, lastParams: null }),
 }));

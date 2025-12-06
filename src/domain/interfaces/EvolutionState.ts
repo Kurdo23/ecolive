@@ -6,4 +6,5 @@ export interface EvolutionState {
     error: string | null;
     lastParams: { userId: string; includeSimulation: boolean } | null;
     fetchEvolutionData: (userId: string, includeSimulation?: boolean) => Promise<void>;
+    reset: () => void;
 }

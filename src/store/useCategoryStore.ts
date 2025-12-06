@@ -64,5 +64,5 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
     /**
      * Réinitialise le store à son état initial
      */
-    reset: () => set({ data: [], loading: false, error: null }),
+    reset: () => set({ data: [], loading: false, error: null, lastParams: null }),
 }));

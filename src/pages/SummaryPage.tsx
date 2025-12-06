@@ -48,22 +48,20 @@ import CategoryChart from "@/components/Dashboard/CategoryChart";
 import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
+import { resetDashboardStores } from "@/utils/resetDashboardStores";
 
 export default function SummaryPage() {
-    // ✅ 1. TOUS LES HOOKS EN PREMIER
     const { session, initializing } = useAuthStore();
     const { data, fetchComparisonData } = useComparisonStore();
     const { validating, validateQuestionary, reset } = useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
 
-    // ✅ 2. TOUS LES useEffect AVANT LES CONDITIONS DE RETOUR
     useEffect(() => {
         reset();
     }, [reset]);
 
     useEffect(() => {
-        // Ne rien faire si pas de session
         if (!session?.user?.id) return;
 
         const userId = session.user.id;
@@ -97,7 +95,6 @@ export default function SummaryPage() {
         fetchQuestionaryId();
     }, [session, fetchComparisonData]);
 
-    // ✅ 3. MAINTENANT on peut faire les retours conditionnels
     if (initializing) return <p>Chargement...</p>;
     if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
 
@@ -108,6 +105,7 @@ export default function SummaryPage() {
         if (!questionaryId) return;
         try {
             await validateQuestionary(questionaryId);
+            resetDashboardStores();
             navigate("/dashboard");
         } catch (err) {
             console.error("Erreur lors de la validation :", err);

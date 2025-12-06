@@ -21,8 +21,6 @@
 import QuestionaryForm from "@/components/Question/QuestionaryForm";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
-//TODO : système de cache
-//TODO : récupérer les réponses de l'utilisateur quand il refait un nouveau questionnaire
 //TODO : corriger les entrées dans la db et ajouter plus de dépendences
 export default function QuestionaryPage() {
     return (
