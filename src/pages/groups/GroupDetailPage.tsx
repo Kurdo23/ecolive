@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useGroupDetails } from "@/hooks/useGroups";
+import { useGroupDetails, usePendingRequests, useModerationActions } from "@/hooks/useGroups";
 import { JoinButton } from "@/components/groups/JoinButton";
 import { useAuthStore } from "@/store/useAuthContextStore";
 import { useLeaveGroupActions } from "@/hooks/useGroups";
@@ -47,6 +47,10 @@ export default function GroupDetailPage() {
     const { leave, loading: leaving } = useLeaveGroupActions();
     const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
 
+    // Moderation hooks
+    const { requests, loading: loadingRequests, reload: reloadRequests } = usePendingRequests(idGroup);
+    const { approve, reject, kick, toggleModerator, loading: moderating } = useModerationActions();
+
     const handleLeaveGroup = async (newModeratorId?: string) => {
         if (!idGroup) return;
 
@@ -64,6 +68,64 @@ export default function GroupDetailPage() {
 
             toast.error(message);
             console.error(err);
+        }
+    };
+
+    const handleApproveRequest = async (userId: string) => {
+        if (!idGroup) return;
+
+        try {
+            await approve(idGroup, userId);
+            toast.success("Demande approuvée avec succès");
+            reloadRequests();
+            reload(); // Rafraîchir la liste des membres
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Erreur lors de l'approbation";
+            toast.error(message);
+        }
+    };
+
+    const handleRejectRequest = async (userId: string) => {
+        if (!idGroup) return;
+
+        try {
+            await reject(idGroup, userId);
+            toast.success("Demande rejetée");
+            reloadRequests();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Erreur lors du rejet";
+            toast.error(message);
+        }
+    };
+
+    const handleKickMember = async (userId: string, userName: string) => {
+        if (!idGroup) return;
+
+        try {
+            await kick(idGroup, userId);
+            toast.success(`${userName} a été retiré du groupe`);
+            reload();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Erreur lors de l'expulsion";
+            toast.error(message);
+        }
+    };
+
+    const handleToggleModerator = async (
+        userId: string,
+        userName: string,
+        currentIsModerator: boolean
+    ) => {
+        if (!idGroup) return;
+
+        try {
+            await toggleModerator(idGroup, userId, !currentIsModerator);
+            const action = !currentIsModerator ? "promu modérateur" : "rétrogradé";
+            toast.success(`${userName} a été ${action}`);
+            reload();
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Erreur lors du changement de rôle";
+            toast.error(message);
         }
     };
 
@@ -436,7 +498,7 @@ export default function GroupDetailPage() {
                 )}
             </Card>
 
-            {/* TABS : Membres / Défis */}
+            {/* TABS : Membres / Défis / Modération */}
             <Tabs defaultValue="members">
                 <TabsList>
                     <TabsTrigger value="members" className="flex items-center gap-1">
@@ -447,6 +509,17 @@ export default function GroupDetailPage() {
                         <Trophy className="w-4 h-4" />
                         Défis ({challenges.length})
                     </TabsTrigger>
+                    {isAdmin && (
+                        <TabsTrigger value="moderation" className="flex items-center gap-1">
+                            <ShieldCheck className="w-4 h-4" />
+                            Modération
+                            {requests.length > 0 && (
+                                <Badge className="ml-1 bg-[#77DD77] text-[#112A46]">
+                                    {requests.length}
+                                </Badge>
+                            )}
+                        </TabsTrigger>
+                    )}
                 </TabsList>
 
                 <TabsContent value="members" className="mt-4">
@@ -456,36 +529,136 @@ export default function GroupDetailPage() {
                         </p>
                     ) : (
                         <div className="space-y-2">
-                            {members.map((m) => (
-                                <div
-                                    key={m.idUser}
-                                    className="flex items-center justify-between p-3 rounded-lg border border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="h-8 w-8">
-                                            <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
-                                                {(m.name?.[0] ?? m.username?.[0] ?? "?").toUpperCase()}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <p className="text-sm font-medium">
-                                                {m.name} {m.lastname}
-                                            </p>
-                                            {m.username && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    @{m.username}
+                            {members.map((m) => {
+                                const isCurrentUser = m.idUser === currentUserId;
+                                const memberName = `${m.name} ${m.lastname}`;
+
+                                return (
+                                    <div
+                                        key={m.idUser}
+                                        className="flex items-center justify-between p-3 rounded-lg border border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
+                                                    {(m.name?.[0] ?? m.username?.[0] ?? "?").toUpperCase()}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <p className="text-sm font-medium">
+                                                    {memberName}
+                                                    {isCurrentUser && (
+                                                        <span className="ml-2 text-xs text-muted-foreground">
+                                                            (vous)
+                                                        </span>
+                                                    )}
                                                 </p>
+                                                {m.username && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        @{m.username}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                            {m.isModerator && (
+                                                <Badge className="bg-[#77DD77] text-[#112A46]">
+                                                    Admin
+                                                </Badge>
+                                            )}
+
+                                            {/* Actions de modération (visible uniquement pour les admins) */}
+                                            {isAdmin && !isCurrentUser && (
+                                                <div className="flex gap-1">
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="h-8 px-2"
+                                                                title={
+                                                                    m.isModerator
+                                                                        ? "Rétrograder"
+                                                                        : "Promouvoir modérateur"
+                                                                }
+                                                            >
+                                                                <ShieldIcon className="w-3 h-3" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>
+                                                                    {m.isModerator
+                                                                        ? "Rétrograder ce membre ?"
+                                                                        : "Promouvoir ce membre ?"}
+                                                                </AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    {m.isModerator
+                                                                        ? `${memberName} ne sera plus modérateur de cette communauté.`
+                                                                        : `${memberName} deviendra modérateur de cette communauté et pourra gérer les demandes et les membres.`}
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <AlertDialogAction
+                                                                    onClick={() =>
+                                                                        handleToggleModerator(
+                                                                            m.idUser,
+                                                                            memberName,
+                                                                            m.isModerator ?? false
+                                                                        )
+                                                                    }
+                                                                    disabled={moderating}
+                                                                >
+                                                                    Confirmer
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="h-8 px-2 border-red-300 text-red-700 hover:bg-red-50"
+                                                                title="Retirer du groupe"
+                                                            >
+                                                                <UserX className="w-3 h-3" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>
+                                                                    Retirer ce membre ?
+                                                                </AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    {memberName} sera retiré de la communauté et ne
+                                                                    pourra plus voir son contenu. Cette action est
+                                                                    irréversible.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <AlertDialogAction
+                                                                    className="bg-red-600 hover:bg-red-700"
+                                                                    onClick={() =>
+                                                                        handleKickMember(m.idUser, memberName)
+                                                                    }
+                                                                    disabled={moderating}
+                                                                >
+                                                                    Retirer
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </div>
                                             )}
                                         </div>
                                     </div>
-
-                                    {m.isModerator && (
-                                        <Badge className="bg-[#77DD77] text-[#112A46]">
-                                            Admin
-                                        </Badge>
-                                    )}
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </TabsContent>
@@ -516,6 +689,115 @@ export default function GroupDetailPage() {
                         </div>
                     )}
                 </TabsContent>
+
+                {/* Onglet Modération (visible uniquement pour les admins) */}
+                {isAdmin && (
+                    <TabsContent value="moderation" className="mt-4">
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-lg font-semibold">Demandes d'adhésion</h3>
+                                {!loadingRequests && (
+                                    <Badge variant="outline">
+                                        {requests.length} demande{requests.length > 1 ? "s" : ""}
+                                    </Badge>
+                                )}
+                            </div>
+
+                            {loadingRequests ? (
+                                <div className="space-y-2">
+                                    {[...Array(2)].map((_, i) => (
+                                        <Card key={i} className="border-[#b8e6c2] bg-white/80">
+                                            <CardContent className="p-3">
+                                                <div className="flex items-center gap-3">
+                                                    <Skeleton className="h-10 w-10 rounded-full" />
+                                                    <div className="flex-1 space-y-2">
+                                                        <Skeleton className="h-4 w-40" />
+                                                        <Skeleton className="h-3 w-32" />
+                                                    </div>
+                                                    <div className="flex gap-2">
+                                                        <Skeleton className="h-9 w-24" />
+                                                        <Skeleton className="h-9 w-24" />
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            ) : requests.length === 0 ? (
+                                <Card className="border-[#b8e6c2] bg-white/80">
+                                    <CardContent className="p-6 text-center">
+                                        <p className="text-sm text-muted-foreground">
+                                            Aucune demande en attente.
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            ) : (
+                                <div className="space-y-2">
+                                    {requests.map((request) => (
+                                        <Card
+                                            key={request.idUser}
+                                            className="border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"
+                                        >
+                                            <CardContent className="p-4">
+                                                <div className="flex items-center justify-between gap-4">
+                                                    <div className="flex items-center gap-3 flex-1">
+                                                        <Avatar className="h-10 w-10">
+                                                            <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
+                                                                {(
+                                                                    request.name?.[0] ??
+                                                                    request.username?.[0] ??
+                                                                    "?"
+                                                                ).toUpperCase()}
+                                                            </AvatarFallback>
+                                                        </Avatar>
+                                                        <div className="flex-1">
+                                                            <p className="text-sm font-medium">
+                                                                {request.name} {request.lastname}
+                                                            </p>
+                                                            {request.username && (
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    @{request.username}
+                                                                </p>
+                                                            )}
+                                                            <p className="text-xs text-muted-foreground mt-1">
+                                                                Demandé le{" "}
+                                                                {new Date(request.requestedAt).toLocaleDateString(
+                                                                    "fr-FR"
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex gap-2">
+                                                        <Button
+                                                            size="sm"
+                                                            className="bg-[#77DD77] text-[#112A46] hover:bg-[#77DD77]/90"
+                                                            onClick={() => handleApproveRequest(request.idUser)}
+                                                            disabled={moderating}
+                                                        >
+                                                            <UserCheck className="w-4 h-4 mr-1" />
+                                                            Approuver
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="border-red-300 text-red-700 hover:bg-red-50"
+                                                            onClick={() => handleRejectRequest(request.idUser)}
+                                                            disabled={moderating}
+                                                        >
+                                                            <UserX className="w-4 h-4 mr-1" />
+                                                            Rejeter
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
+                )}
             </Tabs>
         </div>
     );

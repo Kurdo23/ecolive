@@ -5,14 +5,6 @@ import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
-/**
- * HomePageParallax (stabilized + rotating Earth)
- * Fixes:
- *  - Only 3 awareness cards on Chromium: remove empty items, memoize data, add `isolate` wrapper,
- *    keep parallax layers non-interactive & below content (z-index), min-height on cards.
- *  - Flicker on scroll: avoid empty items, stable keys, add `will-change` on moving layers.
- *  - Wrong keys causing runtime error (e is not defined) fixed.
- */
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
     const [, setMounted] = useState(false);
