@@ -17,7 +17,7 @@ import type { Question } from "@/domain/types/Question.ts";
 export default function QuestionaryForm() {
     const navigate = useNavigate();
     const { session, initializing } = useAuthStore();
-    const { questions, categories, loading, error, fetchQuestions } = useQuestionStore();
+    const { questions, categories, loading, error, fetchQuestions, lastAnswers, fetchLastAnswers} = useQuestionStore();
     const {
         submitQuestionary,
         loading: sending,
@@ -88,16 +88,19 @@ export default function QuestionaryForm() {
         fetchQuestions();
     }, [fetchQuestions]);
 
-    // Debug logs
+    // Charger les dernières réponses de l'utilisateur
     useEffect(() => {
-        console.log('🔍 Questions:', questions);
-        console.log('🔍 Categories brutes:', categories);
-        console.log('🔍 Valid Categories:', validCategories);
-        console.log('🔍 Active Category:', activeCategory);
-        console.log('🔍 Filtered Questions:', filteredQuestions);
-        console.log('🔍 Loading:', loading);
-        console.log('🔍 Error:', error);
-    }, [questions, categories, validCategories, activeCategory, filteredQuestions, loading, error]);
+        if (session?.user?.id) {
+            fetchLastAnswers(session.user.id);
+        }
+    }, [session, fetchLastAnswers]);
+
+    // Appliquer les dernières réponses une fois chargées
+    useEffect(() => {
+        if (Object.keys(lastAnswers).length > 0) {
+            setAnswers(lastAnswers);
+        }
+    }, [lastAnswers]);
 
     // Pré-sélectionner la première catégorie valide
     useEffect(() => {
@@ -241,6 +244,7 @@ export default function QuestionaryForm() {
 
     return (
         <div className="space-y-8">
+
             {totalCarbonFootprint > 0 && (
                 <Card className="bg-primary/10 border-primary">
                     <CardContent className="pt-6">

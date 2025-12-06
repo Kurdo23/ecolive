@@ -1,5 +1,5 @@
 import { supabase } from "@/api/supabaseClient.ts";
-import type {AnswerToQuestion} from "@/domain/interfaces/AnswerToQuestion.ts";
+import type { AnswerToQuestion } from "@/domain/interfaces/AnswerToQuestion.ts";
 
 /**
  * Récupère la liste des questions et des catégories depuis Supabase.
@@ -28,4 +28,29 @@ export async function getQuestions(): Promise<AnswerToQuestion> {
     }
 
     return data!;
+}
+
+/**
+ * Récupère les dernières réponses validées d'un utilisateur.
+ *
+ * @param userId - L'ID de l'utilisateur
+ * @returns Un objet avec les réponses au format { [idQuestion]: { value, isMultipleChoice } }
+ *
+ * @example
+ * ```ts
+ * const answers = await getLastAnswers("user-uuid");
+ * console.log(answers);
+ * ```
+ */
+export async function getLastAnswers(userId: string): Promise<Record<number, { value: string | number; isMultipleChoice: boolean }>> {
+    const { data, error } = await supabase.functions.invoke("getLastAnswers", {
+        body: { userId }
+    });
+
+    if (error) {
+        console.error("Erreur lors de la récupération des dernières réponses:", error);
+        return {};
+    }
+
+    return data?.answers || {};
 }

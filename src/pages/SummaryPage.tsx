@@ -50,22 +50,24 @@ import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
 
 export default function SummaryPage() {
+    // ✅ 1. TOUS LES HOOKS EN PREMIER
     const { session, initializing } = useAuthStore();
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, success, validateQuestionary, reset } = useValidateQuestionaryStore();
+    const { validating, validateQuestionary, reset } = useValidateQuestionaryStore();
     const [questionaryId, setQuestionaryId] = useState<number | null>(null);
     const navigate = useNavigate();
 
-    if (initializing) return <p>Chargement...</p>;
-    if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
-
-    const userId = session.user.id;
-
+    // ✅ 2. TOUS LES useEffect AVANT LES CONDITIONS DE RETOUR
     useEffect(() => {
         reset();
     }, [reset]);
 
     useEffect(() => {
+        // Ne rien faire si pas de session
+        if (!session?.user?.id) return;
+
+        const userId = session.user.id;
+
         fetchComparisonData(userId);
 
         const fetchQuestionaryId = async () => {
@@ -93,8 +95,13 @@ export default function SummaryPage() {
         };
 
         fetchQuestionaryId();
-    }, [userId, fetchComparisonData]);
+    }, [session, fetchComparisonData]);
 
+    // ✅ 3. MAINTENANT on peut faire les retours conditionnels
+    if (initializing) return <p>Chargement...</p>;
+    if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
+
+    const userId = session.user.id;
     const hasComparison = data.length > 0;
 
     const handleValidate = async () => {
@@ -122,13 +129,21 @@ export default function SummaryPage() {
                         </TabsTrigger>
                     </TabsList>
 
-                    <button
-                        onClick={handleValidate}
-                        className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-                        disabled={validating || !questionaryId}
-                    >
-                        {validating ? "Validation en cours..." : "Valider le questionnaire"}
-                    </button>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => navigate("/dashboard")}
+                            className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+                        >
+                            Quitter
+                        </button>
+                        <button
+                            onClick={handleValidate}
+                            className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                            disabled={validating || !questionaryId}
+                        >
+                            {validating ? "Validation en cours..." : "Valider le questionnaire"}
+                        </button>
+                    </div>
                 </div>
 
                 <TabsContent value="summary">
