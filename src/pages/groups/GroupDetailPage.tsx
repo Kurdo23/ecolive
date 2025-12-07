@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { useGroupDetails, usePendingRequests, useModerationActions } from "@/hooks/useGroups";
+import { useGroupsStore } from "@/store/useGroupsStore";
+import { useModerationStore } from "@/store/useModerationStore";
 import { JoinButton } from "@/components/groups/JoinButton";
 import { useAuthStore } from "@/store/useAuthContextStore";
-import { useLeaveGroupActions } from "@/hooks/useGroups";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { MembershipStatus } from "@/domain/types/MembershipStatus.ts";
@@ -40,22 +40,36 @@ import {
 export default function GroupDetailPage() {
     const { id } = useParams();
     const idGroup = id ? Number(id) : undefined;
-    const { group, loading, error, reload } = useGroupDetails(idGroup);
+    const { currentGroup, isLoadingDetails, detailsError, isLoadingAction, fetchGroupById, leaveGroup } = useGroupsStore();
+    const { pendingRequests, isLoadingRequests, isLoadingAction: moderating, fetchPendingRequests, approveMember, rejectMember, kickMember, toggleModerator } = useModerationStore();
     const session = useAuthStore((s) => s.session);
     const currentUserId = session?.user?.id ?? "";
     const navigate = useNavigate();
-    const { leave, loading: leaving } = useLeaveGroupActions();
     const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
 
-    // Moderation hooks
-    const { requests, loading: loadingRequests, reload: reloadRequests } = usePendingRequests(idGroup);
-    const { approve, reject, kick, toggleModerator, loading: moderating } = useModerationActions();
+    // Charger les détails du groupe au montage
+    useEffect(() => {
+        if (idGroup) {
+            fetchGroupById(idGroup);
+        }
+    }, [idGroup, fetchGroupById]);
+
+    // Charger les demandes en attente si admin
+    useEffect(() => {
+        if (idGroup && currentGroup) {
+            const members = currentGroup.members;
+            const current = members.find((m) => m.idUser === currentUserId);
+            if (current?.isModerator) {
+                fetchPendingRequests(idGroup);
+            }
+        }
+    }, [idGroup, currentGroup, currentUserId, fetchPendingRequests]);
 
     const handleLeaveGroup = async (newModeratorId?: string) => {
         if (!idGroup) return;
 
         try {
-            await leave(idGroup, newModeratorId);
+            await leaveGroup(idGroup, newModeratorId);
 
             // Navigate avec un état pour afficher le toast sur la page suivante
             navigate("/groups", {
@@ -75,10 +89,9 @@ export default function GroupDetailPage() {
         if (!idGroup) return;
 
         try {
-            await approve(idGroup, userId);
+            await approveMember(idGroup, userId);
             toast.success("Demande approuvée avec succès");
-            reloadRequests();
-            reload(); // Rafraîchir la liste des membres
+            fetchGroupById(idGroup); // Rafraîchir la liste des membres
         } catch (err) {
             const message = err instanceof Error ? err.message : "Erreur lors de l'approbation";
             toast.error(message);
@@ -89,9 +102,8 @@ export default function GroupDetailPage() {
         if (!idGroup) return;
 
         try {
-            await reject(idGroup, userId);
+            await rejectMember(idGroup, userId);
             toast.success("Demande rejetée");
-            reloadRequests();
         } catch (err) {
             const message = err instanceof Error ? err.message : "Erreur lors du rejet";
             toast.error(message);
@@ -102,9 +114,9 @@ export default function GroupDetailPage() {
         if (!idGroup) return;
 
         try {
-            await kick(idGroup, userId);
+            await kickMember(idGroup, userId);
             toast.success(`${userName} a été retiré du groupe`);
-            reload();
+            fetchGroupById(idGroup);
         } catch (err) {
             const message = err instanceof Error ? err.message : "Erreur lors de l'expulsion";
             toast.error(message);
@@ -122,7 +134,7 @@ export default function GroupDetailPage() {
             await toggleModerator(idGroup, userId, !currentIsModerator);
             const action = !currentIsModerator ? "promu modérateur" : "rétrogradé";
             toast.success(`${userName} a été ${action}`);
-            reload();
+            fetchGroupById(idGroup);
         } catch (err) {
             const message = err instanceof Error ? err.message : "Erreur lors du changement de rôle";
             toast.error(message);
@@ -130,7 +142,7 @@ export default function GroupDetailPage() {
     };
 
     const membership = useMemo(() => {
-        if (!group || !currentUserId) {
+        if (!currentGroup || !currentUserId) {
             return {
                 status: "none" as MembershipStatus,
                 isAdmin: false,
@@ -138,7 +150,7 @@ export default function GroupDetailPage() {
             };
         }
 
-        const members = group.members;
+        const members = currentGroup.members;
         const current = members.find((m) => m.idUser === currentUserId);
 
         if (!current) {
@@ -159,14 +171,14 @@ export default function GroupDetailPage() {
             isAdmin,
             hasOtherAdmin: otherAdmins.length > 0,
         };
-    }, [group, currentUserId]);
+    }, [currentGroup, currentUserId]);
 
     const { status, isAdmin, hasOtherAdmin } = membership;
     const [overrideStatus, setOverrideStatus] =
         useState<MembershipStatus | null>(null);
     const effectiveStatus = overrideStatus ?? status;
 
-    if (loading) {
+    if (isLoadingDetails) {
         return (
             <div className="space-y-6">
                 {/* Header skeleton */}
@@ -223,7 +235,7 @@ export default function GroupDetailPage() {
         );
     }
 
-    if (error || !group) {
+    if (detailsError || !currentGroup) {
         return (
             <div className="flex justify-center items-center h-full">
                 <p className="text-destructive">
@@ -234,11 +246,11 @@ export default function GroupDetailPage() {
     }
 
     const initials =
-        (group.name?.[0]?.toUpperCase() ?? "C") +
-        (group.name?.split(" ")[1]?.[0]?.toUpperCase() ?? "");
+        (currentGroup.name?.[0]?.toUpperCase() ?? "C") +
+        (currentGroup.name?.split(" ")[1]?.[0]?.toUpperCase() ?? "");
 
-    const members = group.members;
-    const challenges = group.challenges;
+    const members = currentGroup.members;
+    const challenges = currentGroup.challenges;
 
     // Vérifier si on est le seul membre du groupe
     const isSoleMember = effectiveStatus === "member" && members.length === 1;
@@ -262,10 +274,10 @@ export default function GroupDetailPage() {
                         </Avatar>
 
                         <div>
-                            <CardTitle className="text-xl">{group.name}</CardTitle>
+                            <CardTitle className="text-xl">{currentGroup.name}</CardTitle>
                             <div className="flex flex-wrap gap-2 mt-1">
                                 <Badge variant="outline" className="flex items-center gap-1">
-                                    {group.isPublic ? (
+                                    {currentGroup.isPublic ? (
                                         <>
                                             <Globe2 className="w-3 h-3" />
                                             Public
@@ -278,7 +290,7 @@ export default function GroupDetailPage() {
                                     )}
                                 </Badge>
 
-                                {group.isCertified && (
+                                {currentGroup.isCertified && (
                                     <Badge className="flex items-center gap-1 bg-[#77DD77] text-[#112A46]">
                                         <ShieldCheck className="w-3 h-3" />
                                         Certifiée
@@ -337,12 +349,12 @@ export default function GroupDetailPage() {
                         {/* Bouton Rejoindre (seulement si non membre) */}
                         {effectiveStatus === "none" && (
                             <JoinButton
-                                group={{ idGroup: group.idGroup, isPublic: group.isPublic }}
+                                group={{ idGroup: currentGroup.idGroup, isPublic: currentGroup.isPublic }}
                                 status={effectiveStatus}
                                 onStatusChange={(newStatus) => {
                                     setOverrideStatus(newStatus);
                                     // 👇 on rafraîchit les données du groupe (members, admin, etc.)
-                                    reload();
+                                    if (idGroup) fetchGroupById(idGroup);
                                 }}
                             />
                         )}
@@ -423,7 +435,7 @@ export default function GroupDetailPage() {
                                                     </p>
                                                     <p>
                                                         En quittant, la communauté{" "}
-                                                        <span className="font-semibold">{group.name}</span> sera
+                                                        <span className="font-semibold">{currentGroup.name}</span> sera
                                                         supprimée définitivement.
                                                     </p>
                                                 </>
@@ -432,7 +444,7 @@ export default function GroupDetailPage() {
                                                     <p>
                                                         Vous êtes sur le point de quitter la communauté{" "}
                                                         <span className="font-semibold">
-                              {group.name}
+                              {currentGroup.name}
                             </span>
                                                         .
                                                     </p>
@@ -461,7 +473,7 @@ export default function GroupDetailPage() {
                                                         setSelectedNewModerator(null);
                                                     }
                                                 }}
-                                                disabled={!selectedNewModerator || leaving}
+                                                disabled={!selectedNewModerator || isLoadingAction}
                                             >
                                                 Transférer et quitter
                                             </AlertDialogAction>
@@ -469,7 +481,7 @@ export default function GroupDetailPage() {
                                             <AlertDialogAction
                                                 className="bg-red-600 hover:bg-red-700 text-white"
                                                 onClick={() => handleLeaveGroup()}
-                                                disabled={leaving}
+                                                disabled={isLoadingAction}
                                             >
                                                 Oui, supprimer
                                             </AlertDialogAction>
@@ -477,7 +489,7 @@ export default function GroupDetailPage() {
                                             <AlertDialogAction
                                                 className="bg-red-600 hover:bg-red-700 text-white"
                                                 onClick={() => handleLeaveGroup()}
-                                                disabled={leaving}
+                                                disabled={isLoadingAction}
                                             >
                                                 Oui, quitter
                                             </AlertDialogAction>
@@ -489,10 +501,10 @@ export default function GroupDetailPage() {
                     </div>
                 </CardHeader>
 
-                {group.description && (
+                {currentGroup.description && (
                     <CardContent>
                         <p className="text-sm text-muted-foreground">
-                            {group.description}
+                            {currentGroup.description}
                         </p>
                     </CardContent>
                 )}
@@ -513,9 +525,9 @@ export default function GroupDetailPage() {
                         <TabsTrigger value="moderation" className="flex items-center gap-1">
                             <ShieldCheck className="w-4 h-4" />
                             Modération
-                            {requests.length > 0 && (
+                            {pendingRequests.length > 0 && (
                                 <Badge className="ml-1 bg-[#77DD77] text-[#112A46]">
-                                    {requests.length}
+                                    {pendingRequests.length}
                                 </Badge>
                             )}
                         </TabsTrigger>
@@ -696,14 +708,14 @@ export default function GroupDetailPage() {
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-lg font-semibold">Demandes d'adhésion</h3>
-                                {!loadingRequests && (
+                                {!isLoadingRequests && (
                                     <Badge variant="outline">
-                                        {requests.length} demande{requests.length > 1 ? "s" : ""}
+                                        {pendingRequests.length} demande{pendingRequests.length > 1 ? "s" : ""}
                                     </Badge>
                                 )}
                             </div>
 
-                            {loadingRequests ? (
+                            {isLoadingRequests ? (
                                 <div className="space-y-2">
                                     {[...Array(2)].map((_, i) => (
                                         <Card key={i} className="border-[#b8e6c2] bg-white/80">
@@ -723,7 +735,7 @@ export default function GroupDetailPage() {
                                         </Card>
                                     ))}
                                 </div>
-                            ) : requests.length === 0 ? (
+                            ) : pendingRequests.length === 0 ? (
                                 <Card className="border-[#b8e6c2] bg-white/80">
                                     <CardContent className="p-6 text-center">
                                         <p className="text-sm text-muted-foreground">
@@ -733,7 +745,7 @@ export default function GroupDetailPage() {
                                 </Card>
                             ) : (
                                 <div className="space-y-2">
-                                    {requests.map((request) => (
+                                    {pendingRequests.map((request) => (
                                         <Card
                                             key={request.idUser}
                                             className="border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"

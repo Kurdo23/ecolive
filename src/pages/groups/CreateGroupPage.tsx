@@ -1,6 +1,6 @@
 import {type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCreateGroup } from "@/hooks/useGroups";
+import { useGroupsStore } from "@/store/useGroupsStore";
 import {
     Card,
     CardHeader,
@@ -13,7 +13,7 @@ import { Loader2, Users } from "lucide-react";
 
 export default function CreateGroupPage() {
     const navigate = useNavigate();
-    const { createGroup, loading, error } = useCreateGroup();
+    const { createGroup, isLoadingAction, actionError } = useGroupsStore();
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
@@ -184,7 +184,7 @@ export default function CreateGroupPage() {
                         {formError && (
                             <p className="text-sm text-red-500">{formError}</p>
                         )}
-                        {error && (
+                        {actionError && (
                             <p className="text-sm text-red-500">
                                 Erreur lors de la création de la communauté.
                             </p>
@@ -201,10 +201,10 @@ export default function CreateGroupPage() {
                         </Button>
                         <Button
                             type="submit"
-                            disabled={loading}
+                            disabled={isLoadingAction}
                             className="bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105"
                         >
-                            {loading && (
+                            {isLoadingAction && (
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                             )}
                             Créer la communauté

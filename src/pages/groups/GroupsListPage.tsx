@@ -1,7 +1,7 @@
 // src/pages/groups/GroupsListPage.tsx
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useGroupsList } from "@/hooks/useGroups";
+import { useGroupsStore } from "@/store/useGroupsStore";
 import { toast } from "sonner";
 import {
     Card,
@@ -49,7 +49,7 @@ function GroupCardSkeleton() {
 }
 
 export default function GroupsListPage() {
-    const { groups, loading, error, reload } = useGroupsList();
+    const { groups, isLoadingList, listError, fetchGroups } = useGroupsStore();
     const location = useLocation();
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<FilterType>("all");
@@ -58,17 +58,22 @@ export default function GroupsListPage() {
     const loaderRef = useRef<HTMLDivElement>(null);
     const toastShownRef = useRef(false);
 
+    // Charger les groupes au montage
+    useEffect(() => {
+        fetchGroups();
+    }, [fetchGroups]);
+
     // Afficher le toast si on revient après avoir quitté un groupe
     useEffect(() => {
         const state = location.state as { leftGroup?: boolean } | null;
         if (state?.leftGroup && !toastShownRef.current) {
             toastShownRef.current = true;
             toast.success("Vous avez quitté la communauté avec succès.");
-            reload(); // Rafraîchir la liste des groupes
+            fetchGroups(); // Rafraîchir la liste des groupes
             // Nettoyer l'état pour éviter de réafficher le toast
             window.history.replaceState({}, document.title);
         }
-    }, [location.state, reload]);
+    }, [location.state, fetchGroups]);
 
     const filteredGroups = useMemo(() => {
         let filtered = groups;
@@ -153,7 +158,7 @@ export default function GroupsListPage() {
         return () => observer.disconnect();
     }, [hasMore, isLoadingMore]);
 
-    if (loading) {
+    if (isLoadingList) {
         return (
             <div className="space-y-6">
                 {/* Header skeleton */}
@@ -179,7 +184,7 @@ export default function GroupsListPage() {
         );
     }
 
-    if (error) {
+    if (listError) {
         return (
             <div className="flex flex-col justify-center items-center h-full gap-4">
                 <div className="text-destructive text-6xl">⚠️</div>
