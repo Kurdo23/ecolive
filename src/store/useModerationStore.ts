@@ -5,15 +5,20 @@ import {
     rejectMember as apiRejectMember,
     kickMember as apiKickMember,
     toggleModerator as apiToggleModerator,
+    searchUsers as apiSearchUsers,
+    inviteUserToGroup as apiInviteUser,
 } from "@/api/moderation";
 import type { ModerationState } from "@/domain/interfaces/ModerationState.ts";
 
 const initialState = {
     pendingRequests: [],
+    searchResults: [],
     currentGroupId: null,
     isLoadingRequests: false,
+    isLoadingSearch: false,
     isLoadingAction: false,
     requestsError: null,
+    searchError: null,
     actionError: null,
 };
 
@@ -114,9 +119,49 @@ export const useModerationStore = create<ModerationState>((set) => ({
         }
     },
 
+    // Rechercher des utilisateurs
+    searchUsers: async (idGroup: number, query: string) => {
+        set({ isLoadingSearch: true, searchError: null });
+        try {
+            const results = await apiSearchUsers(idGroup, query);
+            set({ searchResults: results, isLoadingSearch: false });
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : "Erreur lors de la recherche";
+            console.error(error);
+            set({ searchError: message, isLoadingSearch: false });
+        }
+    },
+
+    // Inviter un utilisateur
+    inviteUser: async (idGroup: number, userId: string) => {
+        set({ isLoadingAction: true, actionError: null });
+        try {
+            await apiInviteUser(idGroup, userId);
+            // Retirer l'utilisateur des résultats de recherche
+            set((state) => ({
+                searchResults: state.searchResults.filter(u => u.idUser !== userId),
+                isLoadingAction: false,
+            }));
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : "Erreur lors de l'invitation";
+            console.error(error);
+            set({ actionError: message, isLoadingAction: false });
+            throw error;
+        }
+    },
+
+    // Vider les résultats de recherche
+    clearSearchResults: () => {
+        set({ searchResults: [] });
+    },
+
     // Réinitialiser les erreurs
     clearErrors: () => {
-        set({ requestsError: null, actionError: null });
+        set({ requestsError: null, searchError: null, actionError: null });
     },
 
     // Réinitialiser le store

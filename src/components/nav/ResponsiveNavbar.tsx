@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { NotificationBell } from "@/components/notifications";
 
 const NAV_PUBLIC = [
     { to: "/", label: "Accueil", icon: Home },
@@ -81,6 +82,7 @@ export default function ResponsiveNavbar() {
 
                         {session ? (
                             <>
+                                <NotificationBell />
                                 <NavLink to="/profil" className={hoverPill}>
                                     <User2 className="w-5 h-5" /> Profil
                                 </NavLink>
@@ -143,15 +145,28 @@ export default function ResponsiveNavbar() {
                             <div className="h-px bg-gray-200 my-2" />
 
                             {session ? (
-                                <button
-                                    onClick={() => {
-                                        logOut();
-                                        setIsExpanded(false);
-                                    }}
-                                    className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
-                                >
-                                    <LogIn className="w-5 h-5" /> Se déconnecter
-                                </button>
+                                <>
+                                    <NavLink
+                                        to="/profil"
+                                        onClick={() => setIsExpanded(false)}
+                                        className={({ isActive }) =>
+                                            isActive
+                                                ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
+                                                : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-[#77DD77] hover:text-[#112A46]"
+                                        }
+                                    >
+                                        <User2 className="w-5 h-5" /> Profil
+                                    </NavLink>
+                                    <button
+                                        onClick={() => {
+                                            logOut();
+                                            setIsExpanded(false);
+                                        }}
+                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                                    >
+                                        <LogIn className="w-5 h-5" /> Se déconnecter
+                                    </button>
+                                </>
                             ) : (
                                 <>
                                     <NavLink

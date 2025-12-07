@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useGroupsStore } from "@/store/useGroupsStore";
 import { useModerationStore } from "@/store/useModerationStore";
 import { JoinButton } from "@/components/groups/JoinButton";
+import { InviteMembersTab } from "@/components/groups/InviteMembersTab";
 import { useAuthStore } from "@/store/useAuthContextStore";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ import {
     ShieldCheck as ShieldIcon,
     UserCheck,
     UserX,
+    UserPlus,
 } from "lucide-react";
 
 export default function GroupDetailPage() {
@@ -522,15 +524,21 @@ export default function GroupDetailPage() {
                         Défis ({challenges.length})
                     </TabsTrigger>
                     {isAdmin && (
-                        <TabsTrigger value="moderation" className="flex items-center gap-1">
-                            <ShieldCheck className="w-4 h-4" />
-                            Modération
-                            {pendingRequests.length > 0 && (
-                                <Badge className="ml-1 bg-[#77DD77] text-[#112A46]">
-                                    {pendingRequests.length}
-                                </Badge>
-                            )}
-                        </TabsTrigger>
+                        <>
+                            <TabsTrigger value="moderation" className="flex items-center gap-1">
+                                <ShieldCheck className="w-4 h-4" />
+                                Modération
+                                {pendingRequests.length > 0 && (
+                                    <Badge className="ml-1 bg-[#77DD77] text-[#112A46]">
+                                        {pendingRequests.length}
+                                    </Badge>
+                                )}
+                            </TabsTrigger>
+                            <TabsTrigger value="invite" className="flex items-center gap-1">
+                                <UserPlus className="w-4 h-4" />
+                                Inviter
+                            </TabsTrigger>
+                        </>
                     )}
                 </TabsList>
 
@@ -808,6 +816,13 @@ export default function GroupDetailPage() {
                                 </div>
                             )}
                         </div>
+                    </TabsContent>
+                )}
+
+                {/* Onglet Inviter (visible uniquement pour les admins) */}
+                {isAdmin && idGroup && (
+                    <TabsContent value="invite" className="mt-4">
+                        <InviteMembersTab idGroup={idGroup} />
                     </TabsContent>
                 )}
             </Tabs>
