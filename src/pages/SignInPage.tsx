@@ -4,12 +4,14 @@ import {LogIn} from "lucide-react";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import {useUserStore} from "@/store/useUserRepoStore.ts";
+import {toast} from "sonner";
 
 function SignInPage() {
-    const error = useAuthStore((state) => state.error);
-
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
+    const fetchUser = useUserStore((state) => state.fetchUser);
+    const accountCompletedSetter = useUserStore((state) => state.setAccountCompleted)
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -21,15 +23,47 @@ function SignInPage() {
      *
      * @param e l'évènement du formulaire (pour éviter le refresh en cas d'erreur)
      */
-    const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const handleLoginOrSignupForm = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault(); // Empêche le refresh du form
+        // Connexion
         await signIn(email, password);
 
-        const currentError = useAuthStore.getState().error;
-        if (!currentError) {
-            navigate("/");
+        // Récupère l'état actuel du store
+        const { session, error, emailConfirmed } = useAuthStore.getState();
+
+        // Cas 1 : email non confirmé
+        if (!emailConfirmed) {
+            toast.error("Veuillez valider votre compte via le lien envoyé par email avant de vous connecter.");
+            return;
         }
+
+        // Cas 2 : mauvaise combinaison email / mot de passe ou autre erreur côté auth
+        if (error) {
+            toast.error("Erreur lors de la connexion. Vérifiez vos identifiants.");
+            return;
+        }
+
+        // Cas 3 : session non existante (devrait normalement être couvert par les deux précédents)
+        if (!session || !session.user) {
+            toast.error("Erreur lors de la connexion.");
+            return;
+        }
+
+        // Cas 4 : session valide, récupère le profil utilisateur
+        await fetchUser(session.user.id, session.access_token!);
+        const userError = useUserStore.getState().error;
+
+        if (userError) {
+            navigate("/setUpProfil");
+            return;
+        }
+
+        // Pas d'erreur -> redirection home
+        accountCompletedSetter(true)
+        navigate("/");
     };
+
+
 
     /**
      * Gère une connexion via Google
@@ -51,7 +85,7 @@ function SignInPage() {
                     Se connecter 🔐
                 </p>
 
-                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleSignIn}>
+                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleLoginOrSignupForm}>
                     <InputSignInUp
                         typeInput="email"
                         placeholderInput="Email"
@@ -72,12 +106,6 @@ function SignInPage() {
 
                     <ButtonEvent textButton="Se connecter" typeButton="submit"/>
                 </form>
-
-                {error && (
-                    <p className="mt-4 text-red-600 font-semibold text-center">
-                        {error}
-                    </p>
-                )}
 
                 <div className="w-full flex items-center gap-4 my-6">
                     <div className="h-px flex-1 bg-gray-300"/>

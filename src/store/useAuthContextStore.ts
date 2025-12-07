@@ -5,6 +5,7 @@ import { authService } from "@/store/AuthService.ts";
 interface AuthState {
     error: string | null;
     session: Session | null;
+    emailConfirmed: boolean,
     initializing: boolean;
     initialize: () => Promise<() => void>;
     signIn: (email: string, password: string) => Promise<void>;
@@ -17,6 +18,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
     error: null,
     session: null,
+    emailConfirmed: false,
     initializing: true,
 
     /** Méthode utilisée dans le AuthProvider pour initialiser la session */
@@ -30,7 +32,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     signIn: async (email, password) => {
         const result = await authService.signIn(email, password);
         if (result.error) return set({ error: result.error });
-        set({ session: result.session, error: null });
+        set({ session: result.session, error: null, emailConfirmed: true });
     },
 
     signUp: async (email, password) => {
@@ -57,7 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
                 return set({ error: result.error });
             }
         }
-        set({ session: null, error: null });
+        set({ session: null, error: null, emailConfirmed: false });
     },
 
     updatePassword: async (newPassword: string) => {

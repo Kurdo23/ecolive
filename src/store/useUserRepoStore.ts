@@ -7,13 +7,15 @@ interface UserState {
     users: UserProfil[] | null;
     error: string | null;
     avatarUrl: string | undefined;
+    accountCompleted: boolean;
 
-    fetchUser: (id: string, token: string) => void;
+    fetchUser: (id: string, token: string) => Promise<UserProfil>;
     fetchAll: (token: string) => void;
     addUser: (user: UserProfil, token: string) => Promise<boolean>;
     updateUser: (user: UserProfil, token: string) => void;
     uploadAvatar: (user: UserProfil, file : File, token: string) => void;
     getAvatarUrl: (userAvatarUrl: string) => void;
+    setAccountCompleted: (completed: boolean) => void;
 }
 
 export const useUserStore = create<UserState>((set) => ({
@@ -21,13 +23,17 @@ export const useUserStore = create<UserState>((set) => ({
     users: null,
     error: null,
     avatarUrl: undefined,
+    accountCompleted: false,
 
     fetchUser: async (id, token) => {
-        const user = await UserApi.fetchUser(id, token);
-        if (!user) set({ error: "Impossible de récupérer l'utilisateur" });
-        else set({ currentUser: user, error: null });
+        const result = await UserApi.fetchUser(id, token);
+        if (result.error) {
+            set({error: result.error, currentUser: null});
+            return null;
+        }
+        set({currentUser: result, error: null});
+        return result;
     },
-
     fetchAll: async (token: string) => {
         const allUsers = await UserApi.fetchAll(token);
         if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
@@ -68,4 +74,7 @@ export const useUserStore = create<UserState>((set) => ({
             set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: undefined });
         }
     },
+    setAccountCompleted: (completed: boolean) => {
+        set({ accountCompleted: completed });
+    }
 }));
