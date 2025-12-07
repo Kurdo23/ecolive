@@ -4,6 +4,7 @@ export type CreateGroupPayload = {
     logo?: string;
     isPublic: boolean;
     isCertified: boolean;
+    isVisible: boolean;
     isSoftDelete:boolean;
     timestamp:string;
 };

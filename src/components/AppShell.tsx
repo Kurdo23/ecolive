@@ -9,7 +9,7 @@ export default function AppShell() {
                 <Outlet />
             </main>
             <footer className="border-t py-6 text-sm text-muted-foreground text-center">
-                © {new Date().getFullYear()} EcoLive
+                © {new Date().getFullYear()} EcoLive ASBL - Ensemble pour un futur durable
             </footer>
         </div>
     );
