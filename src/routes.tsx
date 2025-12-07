@@ -14,6 +14,11 @@ import GroupDetailPage from "@/pages/groups/GroupDetailPage.tsx";
 import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
 import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 import ProfilUserData from "@/pages/ProfilUserData.tsx";
+import SetUpProfil from "@/pages/SetUpProfil.tsx";
+import AdminChallengeManagement from "@/pages/AdminCreateChallengePage.tsx";
+import AdminStatsDashboard from "@/pages/AdminDashboardPage.tsx";
+import AdminGroupManagement from "@/pages/AdminGroupManagementPage.tsx";
+import AdminUserManagement from "@/pages/AdminUserManagementPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -37,7 +42,13 @@ export const router = createBrowserRouter([
             { path : "profilData", element: <ProfilUserData />},
             { path : "groups", element : <GroupsListPage />},
             { path : "groups/:id", element : <GroupDetailPage />},
-            { path : "groups/create", element : <CreateGroupPage />}
+            { path : "groups/create", element : <CreateGroupPage />},
+            { path : "setUpProfil", element : <SetUpProfil />},
+            { path : "adminChallenge", element : <AdminChallengeManagement />},
+            { path : "adminDashboard", element : <AdminStatsDashboard />},
+            { path : "adminGroup", element : <AdminGroupManagement />},
+            { path : "adminUser", element : <AdminUserManagement />}
+
         ],
     },
 ]);

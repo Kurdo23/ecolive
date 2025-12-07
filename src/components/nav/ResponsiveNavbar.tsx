@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import {useUserStore} from "@/store/useUserRepoStore.ts";
 
 const NAV_PUBLIC = [
     { to: "/", label: "Accueil", icon: Home },
@@ -28,12 +29,13 @@ const NAV_AUTH = [
 export default function ResponsiveNavbar() {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
+    const [displayNewNav, setDisplayNewNav] = useState(false);
 
     const session = useAuthStore((state) => state.session);
+    const user = useUserStore((state) => state.currentUser)
+    const fetchUser = useUserStore((state) => state.fetchUser);
     const logOut = useAuthStore((state) => state.logOut);
-
-    const navItems = session ? NAV_AUTH : NAV_PUBLIC;
-
+    const navItems = session && user ? NAV_AUTH : NAV_PUBLIC;
 
     useEffect(() => {
         const onScroll = () => {
@@ -44,6 +46,20 @@ export default function ResponsiveNavbar() {
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
+
+    useEffect(() => {
+        if (!session) return
+
+        (async () => {
+            const user = await fetchUser(session.user.id, session.access_token);
+            if(user == null) return;
+            if (user && !user.first_login) {
+                setDisplayNewNav(true);
+            } else {
+                setDisplayNewNav(false);
+            }
+        })();
+    }, [fetchUser, session]);
 
     const shellBase =
         "fixed top-4 z-50 transition-all duration-300 ease-in-out";
@@ -80,7 +96,7 @@ export default function ResponsiveNavbar() {
 
                         <div className="h-5 w-px bg-gray-200" />
 
-                        {session ? (
+                        {session && displayNewNav ? (
                             <>
                                 <NavLink to="/profil" className={hoverPill}>
                                     <User2 className="w-5 h-5" /> Profil
