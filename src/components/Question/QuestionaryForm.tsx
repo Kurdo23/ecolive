@@ -147,10 +147,23 @@ export default function QuestionaryForm() {
         if (!q.questiondependency?.length) return true;
         return q.questiondependency.every(dep => {
             const parentAnswer = answers[dep.idparentquestion]?.value;
-            if (dep.freetextcondition?.length)
-                return String(parentAnswer) === String(dep.freetextcondition[0].expectedValue);
-            if (dep.multiplechoicecondition?.length)
+
+            if (parentAnswer === undefined || parentAnswer === null || parentAnswer === '') {
+                return false;
+            }
+
+            if (dep.freetextcondition?.length) {
+                const numericParent = Number(parentAnswer);
+                const expectedValue = Number(dep.freetextcondition[0].expectedValue);
+
+                if (isNaN(numericParent) || isNaN(expectedValue)) return false;
+                return numericParent >= expectedValue;
+            }
+
+            if (dep.multiplechoicecondition?.length) {
                 return Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
+            }
+
             return false;
         });
     };
