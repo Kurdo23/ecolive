@@ -15,38 +15,52 @@ export function NotificationList({ onClose }: NotificationListProps) {
   const hasUnread = notifications.some(n => !n.isRead);
 
   return (
-    <div className="flex flex-col max-h-[500px]">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b">
-        <h3 className="font-semibold">Notifications</h3>
+    <div className="flex flex-col max-h-[600px]">
+      {/* Header avec gradient subtil */}
+      <div className="flex items-center justify-between px-5 py-4 border-b-2 border-gray-100 bg-gradient-to-r from-[#112A46]/5 to-blue-50/30">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 rounded-full bg-[#112A46] flex items-center justify-center">
+            <Bell className="w-4 h-4 text-white" />
+          </div>
+          <h3 className="font-bold text-lg text-[#112A46]">Notifications</h3>
+        </div>
+
         {hasUnread && (
           <Button
             variant="ghost"
             size="sm"
             onClick={markAllAsRead}
-            className="text-xs"
+            className="text-xs hover:bg-white/80 transition-all border border-transparent hover:border-gray-200"
           >
-            <CheckCheck className="w-4 h-4 mr-1" />
-            Tout marquer comme lu
+            <CheckCheck className="w-4 h-4 mr-1.5" />
+            Tout lire
           </Button>
         )}
       </div>
 
-      {/* Liste */}
-      <div className="overflow-y-auto flex-1">
+      {/* Liste avec scroll personnalisé */}
+      <div className="overflow-y-auto flex-1 scroll-smooth scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
         {notifications.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            <Bell className="w-12 h-12 mx-auto mb-2 opacity-20" />
-            <p className="text-sm">Aucune notification</p>
+          <div className="p-12 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+              <Bell className="w-8 h-8 text-gray-300" />
+            </div>
+            <p className="text-sm font-medium text-gray-500">Aucune notification</p>
+            <p className="text-xs text-gray-400 mt-1">Vous êtes à jour !</p>
           </div>
         ) : (
-          <div className="divide-y">
-            {notifications.map((notification) => (
-              <NotificationItem
+          <div>
+            {notifications.map((notification, index) => (
+              <div
                 key={notification.id}
-                notification={notification}
-                onClose={onClose}
-              />
+                style={{ animationDelay: `${index * 30}ms` }}
+                className="animate-in fade-in slide-in-from-right-2 duration-300"
+              >
+                <NotificationItem
+                  notification={notification}
+                  onClose={onClose}
+                />
+              </div>
             ))}
           </div>
         )}

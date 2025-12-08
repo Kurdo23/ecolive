@@ -52,157 +52,170 @@ export default function CreateGroupPage() {
     };
 
     return (
-        <div className="max-w-2xl mx-auto">
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Users className="w-5 h-5 text-[#77DD77]" />
-                        <CardTitle>Créer une communauté</CardTitle>
+        <div className="max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <Card className="border-2 border-gray-200 shadow-lg">
+                <CardHeader className="space-y-3 pb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#112A46] text-white">
+                            <Users className="w-5 h-5" />
+                        </div>
+                        <CardTitle className="text-2xl text-[#112A46]">Créer une communauté</CardTitle>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2">
+                    <p className="text-sm text-gray-600 leading-relaxed">
                         Créez une communauté (publique ou privée) pour fédérer des membres
-                        autour de la réduction de l’empreinte carbone.
+                        autour de la réduction de l'empreinte carbone.
                     </p>
                 </CardHeader>
 
                 <form onSubmit={handleSubmit}>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-5">
                         {/* Nom */}
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-[#112A46]">
                                 Nom de la communauté <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#77DD77]"
+                                className="w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all"
                                 placeholder="Ex: Équipe Développement, Green Team, etc."
                             />
                         </div>
 
                         {/* Description */}
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Description</label>
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-[#112A46]">Description</label>
                             <textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#77DD77]"
+                                className="w-full min-h-[100px] rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all resize-none"
                                 placeholder="Expliquez le but de la communauté, les règles, etc."
                             />
                         </div>
 
-                        {/* Logo (URL simple pour l’instant) */}
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">
-                                Logo (URL d’image, optionnel)
+                        {/* Logo (URL simple pour l'instant) */}
+                        <div className="space-y-2">
+                            <label className="text-sm font-semibold text-[#112A46]">
+                                Logo (URL d'image, optionnel)
                             </label>
                             <input
                                 type="text"
                                 value={logo}
                                 onChange={(e) => setLogo(e.target.value)}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#77DD77]"
+                                className="w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all"
                                 placeholder="https://exemple.com/mon-logo.png"
                             />
                         </div>
 
-                        {/* pile : Public / privé */}
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Visibilité</label>
-                            <div className="flex flex-col gap-2 text-sm">
-                                <label className="flex items-center gap-2">
+                        {/* Séparateur visuel */}
+                        <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent my-2" />
+
+                        {/* Public / privé */}
+                        <div className="space-y-3">
+                            <label className="text-sm font-semibold text-[#112A46]">Visibilité</label>
+                            <div className="flex flex-col gap-3 text-sm">
+                                <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-[#112A46] has-[:checked]:bg-blue-50/30">
                                     <input
                                         type="radio"
                                         name="visibility"
                                         checked={isPublic}
                                         onChange={() => setIsPublic(true)}
+                                        className="mt-0.5"
                                     />
-                                    <span>
-                    <span className="font-medium">Publique</span>{" "}
-                                        <span className="text-muted-foreground">
-                      (tout le monde peut rejoindre directement)
-                    </span>
-                  </span>
+                                    <div>
+                                        <span className="font-semibold text-[#112A46]">Publique</span>
+                                        <p className="text-xs text-gray-600 mt-0.5">
+                                            Tout le monde peut rejoindre directement
+                                        </p>
+                                    </div>
                                 </label>
 
-                                <label className="flex items-center gap-2">
+                                <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-[#112A46] has-[:checked]:bg-blue-50/30">
                                     <input
                                         type="radio"
                                         name="visibility"
                                         checked={!isPublic}
                                         onChange={() => setIsPublic(false)}
+                                        className="mt-0.5"
                                     />
-                                    <span>
-                    <span className="font-medium">Privée</span>{" "}
-                                        <span className="text-muted-foreground">
-                      (adhésion sur demande, validée par un modérateur)
-                    </span>
-                  </span>
+                                    <div>
+                                        <span className="font-semibold text-[#112A46]">Privée</span>
+                                        <p className="text-xs text-gray-600 mt-0.5">
+                                            Adhésion sur demande, validée par un modérateur
+                                        </p>
+                                    </div>
                                 </label>
                             </div>
                         </div>
 
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">
-                                Communauté certifiée ?
+                        {/* Communauté certifiée */}
+                        <div className="space-y-3">
+                            <label className="text-sm font-semibold text-[#112A46]">
+                                Options avancées
                             </label>
-                            <label className="flex items-center gap-2 text-sm">
+                            <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/30">
                                 <input
                                     type="checkbox"
                                     checked={isCertified}
                                     onChange={(e) => setIsCertified(e.target.checked)}
+                                    className="mt-0.5"
                                 />
-                                <span>
-                  <span className="font-medium">Oui</span>{" "}
-                                    <span className="text-muted-foreground">
-                    (par exemple : entreprise ou organisation officielle)
-                  </span>
-                </span>
+                                <div className="flex-1">
+                                    <span className="font-semibold text-[#112A46]">Communauté certifiée</span>
+                                    <p className="text-xs text-gray-600 mt-0.5">
+                                        Pour les entreprises ou organisations officielles
+                                    </p>
+                                </div>
                             </label>
                         </div>
 
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">
-                                Visibilité dans la liste
-                            </label>
-                            <label className="flex items-center gap-2 text-sm">
+                        {/* Visibilité dans la liste */}
+                        <div className="space-y-3">
+                            <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-[#112A46] has-[:checked]:bg-blue-50/30">
                                 <input
                                     type="checkbox"
                                     checked={isVisible}
                                     onChange={(e) => setIsVisible(e.target.checked)}
+                                    className="mt-0.5"
                                 />
-                                <span>
-                  <span className="font-medium">Visible dans la liste des communautés</span>{" "}
-                                    <span className="text-muted-foreground">
-                    (si décoché, seules les invitations par pseudo permettront de rejoindre)
-                  </span>
-                </span>
+                                <div className="flex-1">
+                                    <span className="font-semibold text-[#112A46]">Visible dans la liste des communautés</span>
+                                    <p className="text-xs text-gray-600 mt-0.5">
+                                        Si décoché, seules les invitations directes permettront de rejoindre
+                                    </p>
+                                </div>
                             </label>
                         </div>
 
                         {/* Erreurs */}
                         {formError && (
-                            <p className="text-sm text-red-500">{formError}</p>
+                            <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                                <p className="text-sm text-red-700 font-medium">{formError}</p>
+                            </div>
                         )}
                         {actionError && (
-                            <p className="text-sm text-red-500">
-                                Erreur lors de la création de la communauté.
-                            </p>
+                            <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                                <p className="text-sm text-red-700 font-medium">
+                                    Erreur lors de la création de la communauté.
+                                </p>
+                            </div>
                         )}
                     </CardContent>
 
-                    <CardFooter className="flex justify-end gap-2">
+                    <CardFooter className="flex justify-end gap-3 pt-6 border-t border-gray-200">
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => navigate("/groups")}
+                            className="border-gray-300 hover:bg-gray-50"
                         >
                             Annuler
                         </Button>
                         <Button
                             type="submit"
                             disabled={isLoadingAction}
-                            className="bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105"
+                            className="bg-[#112A46] text-white hover:bg-[#1a3f5e] shadow-md hover:shadow-lg transition-all"
                         >
                             {isLoadingAction && (
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

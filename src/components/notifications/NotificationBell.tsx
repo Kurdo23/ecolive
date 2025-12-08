@@ -51,13 +51,19 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className={`relative transition-all hover:bg-gray-100 ${
+            isOpen ? "bg-gray-100" : ""
+          }`}
           onClick={() => setIsOpen(!isOpen)}
         >
-          <Bell className="h-5 w-5" />
+          <Bell
+            className={`h-5 w-5 transition-all ${
+              unreadCount > 0 ? "text-[#112A46] animate-wiggle" : "text-gray-600"
+            }`}
+          />
           {unreadCount > 0 && (
             <Badge
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 bg-red-500"
+              className="absolute -top-1 -right-1 h-5 min-w-[20px] flex items-center justify-center p-0 px-1 bg-red-500 text-white border-2 border-white shadow-lg animate-in zoom-in duration-300 font-semibold text-xs"
               variant="destructive"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -67,12 +73,21 @@ export function NotificationBell() {
       </div>
 
       {isOpen && (
-        <div
-          ref={panelRef}
-          className="absolute right-0 top-full mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-[9999]"
-        >
-          <NotificationList onClose={() => setIsOpen(false)} />
-        </div>
+        <>
+          {/* Backdrop avec blur léger */}
+          <div
+            className="fixed inset-0 bg-black/5 backdrop-blur-[2px] z-[9998]"
+            onClick={() => setIsOpen(false)}
+          />
+
+          {/* Panel de notifications */}
+          <div
+            ref={panelRef}
+            className="absolute right-0 top-full mt-3 w-[420px] bg-white rounded-xl shadow-2xl border-2 border-gray-200 z-[9999] animate-in slide-in-from-top-2 fade-in duration-200 overflow-hidden"
+          >
+            <NotificationList onClose={() => setIsOpen(false)} />
+          </div>
+        </>
       )}
     </div>
   );

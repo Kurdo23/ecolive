@@ -68,14 +68,19 @@ export default function ResponsiveNavbar() {
         "left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-sm shadow-lg rounded-full px-4 py-2 w-auto";
 
     const hoverPill =
-        "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full text-black transition-colors hover:bg-[#77DD77] hover:text-[#112A46]";
+        "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full text-gray-700 transition-colors hover:bg-gray-100";
 
     return (
         <>
             <nav className={`${shellBase} ${isScrolled && !isExpanded ? pill : full}`}>
-                <div className="flex items-center justify-between">
-                    <Link to="/" className="font-semibold text-black">
-                        EcoLive
+                <div className="flex items-center justify-between gap-4">
+                    <Link to="/" className="flex items-center gap-2 font-bold text-[#112A46] hover:opacity-80 transition-opacity group">
+                        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                            <span className="text-white text-lg">🌱</span>
+                        </div>
+                        <span className="text-lg tracking-tight">
+                            Eco<span className="text-emerald-600">Live</span>
+                        </span>
                     </Link>
 
                     {/* Desktop nav */}
@@ -87,7 +92,7 @@ export default function ResponsiveNavbar() {
                                 to={to}
                                 className={({ isActive }) =>
                                     isActive
-                                        ? "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
+                                        ? "flex items-center gap-2 text-sm px-3 py-1.5 rounded-full bg-[#112A46] text-white font-semibold transition-colors shadow-sm"
                                         : hoverPill
                                 }
                             >
@@ -119,9 +124,9 @@ export default function ResponsiveNavbar() {
 
                                 <NavLink
                                     to="/signup"
-                                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#77DD77] text-white hover:text-[#112A46] transition-colors"
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#112A46] text-white hover:bg-[#1a3f5e] transition-colors shadow-sm"
                                 >
-                                    <UserPlus className="w-5 h-5" /> S’inscrire
+                                    <UserPlus className="w-5 h-5" /> S'inscrire
                                 </NavLink>
                             </>
                         )}
@@ -152,8 +157,8 @@ export default function ResponsiveNavbar() {
                                     onClick={() => setIsExpanded(false)}
                                     className={({ isActive }) =>
                                         isActive
-                                            ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
-                                            : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-[#77DD77] hover:text-[#112A46]"
+                                            ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#112A46] text-white font-semibold transition-colors"
+                                            : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-gray-100"
                                     }
                                 >
                                     <Icon className="w-5 h-5" /> {label}
@@ -164,13 +169,23 @@ export default function ResponsiveNavbar() {
 
                             {session ? (
                                 <>
+                                    {/* Notifications en mobile */}
+                                    <div className="px-3 py-2">
+                                        <div className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+                                            <span>Notifications</span>
+                                        </div>
+                                        <NotificationBell />
+                                    </div>
+
+                                    <div className="h-px bg-gray-200 my-2" />
+
                                     <NavLink
                                         to="/profil"
                                         onClick={() => setIsExpanded(false)}
                                         className={({ isActive }) =>
                                             isActive
-                                                ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#77DD77] text-[#112A46] font-semibold transition-colors"
-                                                : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-[#77DD77] hover:text-[#112A46]"
+                                                ? "flex items-center gap-2 px-3 py-2 rounded-lg bg-[#112A46] text-white font-semibold transition-colors"
+                                                : "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-black hover:bg-gray-100"
                                         }
                                     >
                                         <User2 className="w-5 h-5" /> Profil
@@ -180,7 +195,7 @@ export default function ResponsiveNavbar() {
                                             logOut();
                                             setIsExpanded(false);
                                         }}
-                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-gray-100 transition-colors w-full text-left"
                                     >
                                         <LogIn className="w-5 h-5" /> Se déconnecter
                                     </button>
@@ -190,7 +205,7 @@ export default function ResponsiveNavbar() {
                                     <NavLink
                                         to="/signin"
                                         onClick={() => setIsExpanded(false)}
-                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-[#77DD77] hover:text-[#112A46] transition-colors"
+                                        className="px-3 py-2 rounded-lg flex items-center gap-2 text-black hover:bg-gray-100 transition-colors"
                                     >
                                         <LogIn className="w-5 h-5" /> Se connecter
                                     </NavLink>
@@ -198,9 +213,9 @@ export default function ResponsiveNavbar() {
                                     <NavLink
                                         to="/signup"
                                         onClick={() => setIsExpanded(false)}
-                                        className="px-3 py-2 rounded-lg bg-[#77DD77] text-white hover:text-[#112A46] flex items-center gap-2 justify-center transition-colors"
+                                        className="px-3 py-2 rounded-lg bg-[#112A46] text-white hover:bg-[#1a3f5e] flex items-center gap-2 justify-center transition-colors shadow-sm"
                                     >
-                                        <UserPlus className="w-5 h-5" /> S’inscrire
+                                        <UserPlus className="w-5 h-5" /> S'inscrire
                                     </NavLink>
                                 </>
                             )}
