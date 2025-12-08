@@ -269,16 +269,16 @@ export default function GroupDetailPage() {
                 <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     {/* Infos de base (gauche) */}
                     <div className="flex items-center gap-4">
-                        <Avatar className="h-12 w-12">
-                            <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
+                        <Avatar className="h-14 w-14 border-2 border-gray-200">
+                            <AvatarFallback className="bg-blue-50 text-[#112A46] font-semibold text-lg">
                                 {initials}
                             </AvatarFallback>
                         </Avatar>
 
                         <div>
-                            <CardTitle className="text-xl">{currentGroup.name}</CardTitle>
-                            <div className="flex flex-wrap gap-2 mt-1">
-                                <Badge variant="outline" className="flex items-center gap-1">
+                            <CardTitle className="text-2xl text-[#112A46]">{currentGroup.name}</CardTitle>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                <Badge variant="outline" className="flex items-center gap-1 border-gray-300 bg-white/80">
                                     {currentGroup.isPublic ? (
                                         <>
                                             <Globe2 className="w-3 h-3" />
@@ -293,13 +293,13 @@ export default function GroupDetailPage() {
                                 </Badge>
 
                                 {currentGroup.isCertified && (
-                                    <Badge className="flex items-center gap-1 bg-[#77DD77] text-[#112A46]">
+                                    <Badge className="flex items-center gap-1 bg-amber-100 text-amber-800 border-0">
                                         <ShieldCheck className="w-3 h-3" />
                                         Certifiée
                                     </Badge>
                                 )}
 
-                                <Badge variant="secondary" className="flex items-center gap-1">
+                                <Badge variant="secondary" className="flex items-center gap-1 bg-[#112A46]/10 text-[#112A46] border-0">
                                     <Users className="w-3 h-3" />
                                     {members.length} membre{members.length > 1 ? "s" : ""}
                                 </Badge>
@@ -312,21 +312,21 @@ export default function GroupDetailPage() {
                         {/* Statut visuel */}
                         <div className="flex items-center gap-2">
                             {effectiveStatus === "member" && isAdmin && (
-                                <Badge className="flex items-center gap-1 bg-[#1c7c54] text-white">
+                                <Badge className="flex items-center gap-1 bg-[#112A46] text-white shadow-sm">
                                     <ShieldIcon className="w-3 h-3" />
                                     Admin
                                 </Badge>
                             )}
 
                             {effectiveStatus === "member" && !isAdmin && (
-                                <Badge className="flex items-center gap-1 bg-[#77DD77] text-[#112A46]">
+                                <Badge className="flex items-center gap-1 bg-blue-100 text-blue-800 border-0">
                                     <UserCheck className="w-3 h-3" />
                                     Membre
                                 </Badge>
                             )}
 
                             {effectiveStatus === "none" && (
-                                <Badge variant="outline" className="flex items-center gap-1">
+                                <Badge variant="outline" className="flex items-center gap-1 border-gray-300">
                                     <UserX className="w-3 h-3" />
                                     Non membre
                                 </Badge>
@@ -514,27 +514,39 @@ export default function GroupDetailPage() {
 
             {/* TABS : Membres / Défis / Modération */}
             <Tabs defaultValue="members">
-                <TabsList>
-                    <TabsTrigger value="members" className="flex items-center gap-1">
+                <TabsList className="bg-white/80 backdrop-blur-sm border border-gray-200 shadow-sm">
+                    <TabsTrigger
+                        value="members"
+                        className="flex items-center gap-1.5 data-[state=active]:bg-[#112A46] data-[state=active]:text-white"
+                    >
                         <Users className="w-4 h-4" />
                         Membres ({members.length})
                     </TabsTrigger>
-                    <TabsTrigger value="challenges" className="flex items-center gap-1">
+                    <TabsTrigger
+                        value="challenges"
+                        className="flex items-center gap-1.5 data-[state=active]:bg-[#112A46] data-[state=active]:text-white"
+                    >
                         <Trophy className="w-4 h-4" />
                         Défis ({challenges.length})
                     </TabsTrigger>
                     {isAdmin && (
                         <>
-                            <TabsTrigger value="moderation" className="flex items-center gap-1">
+                            <TabsTrigger
+                                value="moderation"
+                                className="flex items-center gap-1.5 data-[state=active]:bg-[#112A46] data-[state=active]:text-white"
+                            >
                                 <ShieldCheck className="w-4 h-4" />
                                 Modération
                                 {pendingRequests.length > 0 && (
-                                    <Badge className="ml-1 bg-[#77DD77] text-[#112A46]">
+                                    <Badge className="ml-1 bg-red-100 text-red-700 border-0 shadow-sm">
                                         {pendingRequests.length}
                                     </Badge>
                                 )}
                             </TabsTrigger>
-                            <TabsTrigger value="invite" className="flex items-center gap-1">
+                            <TabsTrigger
+                                value="invite"
+                                className="flex items-center gap-1.5 data-[state=active]:bg-[#112A46] data-[state=active]:text-white"
+                            >
                                 <UserPlus className="w-4 h-4" />
                                 Inviter
                             </TabsTrigger>
@@ -556,25 +568,25 @@ export default function GroupDetailPage() {
                                 return (
                                     <div
                                         key={m.idUser}
-                                        className="flex items-center justify-between p-3 rounded-lg border border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"
+                                        className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50/50 shadow-sm bg-white transition-all"
                                     >
                                         <div className="flex items-center gap-3">
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
+                                            <Avatar className="h-10 w-10 border-2 border-gray-100">
+                                                <AvatarFallback className="bg-blue-50 text-[#112A46] font-medium">
                                                     {(m.name?.[0] ?? m.username?.[0] ?? "?").toUpperCase()}
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div>
-                                                <p className="text-sm font-medium">
+                                                <p className="text-sm font-semibold text-[#112A46]">
                                                     {memberName}
                                                     {isCurrentUser && (
-                                                        <span className="ml-2 text-xs text-muted-foreground">
+                                                        <span className="ml-2 text-xs text-gray-500 font-normal">
                                                             (vous)
                                                         </span>
                                                     )}
                                                 </p>
                                                 {m.username && (
-                                                    <p className="text-xs text-muted-foreground">
+                                                    <p className="text-xs text-gray-500">
                                                         @{m.username}
                                                     </p>
                                                 )}
@@ -583,7 +595,7 @@ export default function GroupDetailPage() {
 
                                         <div className="flex items-center gap-2">
                                             {m.isModerator && (
-                                                <Badge className="bg-[#77DD77] text-[#112A46]">
+                                                <Badge className="bg-[#112A46] text-white shadow-sm">
                                                     Admin
                                                 </Badge>
                                             )}
@@ -756,13 +768,13 @@ export default function GroupDetailPage() {
                                     {pendingRequests.map((request) => (
                                         <Card
                                             key={request.idUser}
-                                            className="border-[#b8e6c2] hover:bg-white/30 shadow-sm bg-white/80 transition-all"
+                                            className="border-2 border-gray-200 hover:bg-gray-50/50 shadow-sm bg-white transition-all"
                                         >
                                             <CardContent className="p-4">
                                                 <div className="flex items-center justify-between gap-4">
                                                     <div className="flex items-center gap-3 flex-1">
-                                                        <Avatar className="h-10 w-10">
-                                                            <AvatarFallback className="bg-[#77DD77]/20 text-[#112A46]">
+                                                        <Avatar className="h-12 w-12 border-2 border-gray-100">
+                                                            <AvatarFallback className="bg-blue-50 text-[#112A46] font-medium">
                                                                 {(
                                                                     request.name?.[0] ??
                                                                     request.username?.[0] ??
@@ -771,15 +783,15 @@ export default function GroupDetailPage() {
                                                             </AvatarFallback>
                                                         </Avatar>
                                                         <div className="flex-1">
-                                                            <p className="text-sm font-medium">
+                                                            <p className="text-sm font-semibold text-[#112A46]">
                                                                 {request.name} {request.lastname}
                                                             </p>
                                                             {request.username && (
-                                                                <p className="text-xs text-muted-foreground">
+                                                                <p className="text-xs text-gray-500">
                                                                     @{request.username}
                                                                 </p>
                                                             )}
-                                                            <p className="text-xs text-muted-foreground mt-1">
+                                                            <p className="text-xs text-gray-500 mt-1">
                                                                 Demandé le{" "}
                                                                 {new Date(request.requestedAt).toLocaleDateString(
                                                                     "fr-FR"
@@ -791,7 +803,7 @@ export default function GroupDetailPage() {
                                                     <div className="flex gap-2">
                                                         <Button
                                                             size="sm"
-                                                            className="bg-[#77DD77] text-[#112A46] hover:bg-[#77DD77]/90"
+                                                            className="bg-green-600 text-white hover:bg-green-700 shadow-sm"
                                                             onClick={() => handleApproveRequest(request.idUser)}
                                                             disabled={moderating}
                                                         >
