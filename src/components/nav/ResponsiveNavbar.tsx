@@ -1,5 +1,4 @@
 ﻿import { useEffect, useState } from "react";
-
 import {
     Home,
     BarChart3,
@@ -13,6 +12,7 @@ import {
 import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { NotificationBell } from "@/components/notifications";
+import {useUserStore} from "@/store/useUserRepoStore.ts";
 
 const NAV_PUBLIC = [
     { to: "/", label: "Accueil", icon: Home },
