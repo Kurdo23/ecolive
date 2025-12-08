@@ -86,43 +86,75 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
     }
   };
 
-  // Déterminer l'icône selon le type de notification
-  const getIcon = () => {
+  // Déterminer l'icône et la couleur selon le type de notification
+  const getIconConfig = () => {
     switch (notification.type) {
       case "group_invitation":
-        return <Users className="w-5 h-5 text-[#112A46]" />;
+        return {
+          icon: <Users className="w-5 h-5" />,
+          bgColor: "bg-blue-100",
+          iconColor: "text-blue-600",
+          accentColor: "border-blue-200"
+        };
       case "promoted_to_moderator":
-        return <ShieldCheck className="w-5 h-5 text-[#112A46]" />;
+        return {
+          icon: <ShieldCheck className="w-5 h-5" />,
+          bgColor: "bg-amber-100",
+          iconColor: "text-amber-700",
+          accentColor: "border-amber-200"
+        };
       default:
-        return <Users className="w-5 h-5 text-[#112A46]" />;
+        return {
+          icon: <Users className="w-5 h-5" />,
+          bgColor: "bg-gray-100",
+          iconColor: "text-gray-600",
+          accentColor: "border-gray-200"
+        };
     }
   };
+
+  const iconConfig = getIconConfig();
 
   return (
     <>
       <div
         onClick={handleClick}
-        className={`p-4 hover:bg-gray-50 transition-colors cursor-pointer ${
-          !notification.isRead ? "bg-blue-50" : ""
+        className={`group relative px-5 py-4 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50/30 transition-all cursor-pointer border-l-4 ${
+          !notification.isRead
+            ? `bg-gradient-to-r from-blue-50/50 to-transparent ${iconConfig.accentColor}`
+            : "border-transparent hover:border-gray-200"
         }`}
       >
-        <div className="flex items-start gap-3">
-          {/* Icône */}
-          <div className="flex-shrink-0 mt-1">
-            <div className="h-10 w-10 rounded-full bg-[#77DD77]/20 flex items-center justify-center">
-              {getIcon()}
+        <div className="flex items-start gap-4">
+          {/* Icône avec animation */}
+          <div className="flex-shrink-0 mt-0.5">
+            <div className={`h-11 w-11 rounded-xl ${iconConfig.bgColor} ${iconConfig.iconColor} flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-3 shadow-sm`}>
+              {iconConfig.icon}
             </div>
           </div>
 
           {/* Contenu */}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900">
-              {notification.title}
-            </p>
-            <p className="text-sm text-gray-600 mt-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className={`text-sm font-semibold ${
+                !notification.isRead ? "text-[#112A46]" : "text-gray-700"
+              }`}>
+                {notification.title}
+              </p>
+
+              {/* Badge non lu */}
+              {!notification.isRead && (
+                <div className="flex-shrink-0 mt-1">
+                  <div className="h-2.5 w-2.5 rounded-full bg-blue-500 shadow-sm animate-pulse" />
+                </div>
+              )}
+            </div>
+
+            <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">
               {notification.message}
             </p>
-            <p className="text-xs text-gray-400 mt-1">
+
+            <p className="text-xs text-gray-400 mt-2 font-medium">
               {new Date(notification.createdAt).toLocaleDateString("fr-FR", {
                 day: "numeric",
                 month: "short",
@@ -133,7 +165,7 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
 
             {/* Actions pour les invitations */}
             {notification.type === "group_invitation" && (
-              <div className="flex gap-2 mt-3">
+              <div className="flex gap-2 mt-4">
                 <Button
                   size="sm"
                   onClick={(e) => {
@@ -141,9 +173,9 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
                     handleAccept();
                   }}
                   disabled={isLoading}
-                  className="bg-[#77DD77] text-[#112A46] hover:bg-[#77DD77]/90"
+                  className="bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md transition-all"
                 >
-                  <CheckCircle className="w-4 h-4 mr-1" />
+                  <CheckCircle className="w-4 h-4 mr-1.5" />
                   Accepter
                 </Button>
                 <Button
@@ -154,22 +186,18 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
                     setShowDeclineDialog(true);
                   }}
                   disabled={isLoading}
-                  className="border-red-300 text-red-700 hover:bg-red-50"
+                  className="border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all"
                 >
-                  <XCircle className="w-4 h-4 mr-1" />
+                  <XCircle className="w-4 h-4 mr-1.5" />
                   Refuser
                 </Button>
               </div>
             )}
           </div>
-
-          {/* Badge non lu */}
-          {!notification.isRead && (
-            <div className="flex-shrink-0">
-              <div className="h-2 w-2 rounded-full bg-blue-500" />
-            </div>
-          )}
         </div>
+
+        {/* Séparateur subtil */}
+        <div className="absolute bottom-0 left-5 right-5 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
       </div>
 
       {/* Dialog de confirmation pour refuser */}

@@ -12,11 +12,11 @@ export default function HomePageParallax() {
     // Awareness interactive slider (t CO2/an)
     const [slider, setSlider] = useState(9);
     const sliderToLabel = (v: number) => {
-        if (v <= 2.2) return "Objectif 2050";
-        if (v <= 4) return "Sobre et transports doux";
-        if (v <= 6) return "Quelques efforts réguliers";
-        if (v <= 8) return "Situation courante en baisse";
-        return "Moyenne actuelle";
+        if (v <= 2.2) return "🎯 Cible climatique 2050 (Accord de Paris)";
+        if (v <= 4) return "♻️ Mode de vie sobre (transports doux, alimentation végétale)";
+        if (v <= 6) return "🌱 Efforts réguliers visibles";
+        if (v <= 8) return "📉 En transition, réduction en cours";
+        return "📊 Empreinte moyenne actuelle (Europe)";
     };
 
     // Section anchors
@@ -249,15 +249,17 @@ export default function HomePageParallax() {
                             Aujourd'hui, l'empreinte moyenne est d'environ <strong>9&nbsp;t CO₂/an</strong> par personne en Europe. Pour respecter l'Accord de Paris, la cible est <strong>≈ 2&nbsp;t CO₂/an</strong>.
                         </motion.p>
 
-                        {/* Option 1: Barres de progression (moyenne vs objectif) */}
-                        <div className="mx-auto w-full max-w-3xl text-left">
-                            <div className="flex items-center justify-between text-sm opacity-90">
-                                <span>Empreinte moyenne</span>
-                                <span>9 t</span>
+                        {/* Barres de comparaison (situation actuelle vs objectif) */}
+                        <div className="mx-auto w-full max-w-3xl text-left bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                            <div className="flex items-center justify-between text-sm font-medium mb-2">
+                                <span className="flex items-center gap-2">
+                                    📊 Situation actuelle (moyenne Europe)
+                                </span>
+                                <span className="text-lg font-bold">9 t CO₂/an</span>
                             </div>
-                            <div className="relative h-4 bg-white/20 rounded-full overflow-hidden mt-1">
+                            <div className="relative h-5 bg-white/20 rounded-full overflow-hidden mt-2 shadow-inner">
                                 <motion.div
-                                    className="absolute inset-y-0 left-0 bg-red-400"
+                                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-red-500 to-orange-500 shadow-lg"
                                     initial={{ scaleX: 0 }}
                                     whileInView={{ scaleX: 1 }}
                                     viewport={{ once: true, amount: 0.6 }}
@@ -265,13 +267,16 @@ export default function HomePageParallax() {
                                     style={{ transformOrigin: "left", width: "100%" }}
                                 />
                             </div>
-                            <div className="flex items-center justify-between text-sm opacity-90 mt-4">
-                                <span>Objectif soutenable</span>
-                                <span>2 t</span>
+
+                            <div className="flex items-center justify-between text-sm font-medium mb-2 mt-6">
+                                <span className="flex items-center gap-2">
+                                    🎯 Cible 2050 (compatible climat)
+                                </span>
+                                <span className="text-lg font-bold">2 t CO₂/an</span>
                             </div>
-                            <div className="relative h-4 bg-white/20 rounded-full overflow-hidden mt-1">
+                            <div className="relative h-5 bg-white/20 rounded-full overflow-hidden mt-2 shadow-inner">
                                 <motion.div
-                                    className="absolute inset-y-0 left-0 bg-emerald-400/90"
+                                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-400 to-green-500 shadow-lg"
                                     initial={{ scaleX: 0 }}
                                     whileInView={{ scaleX: 0.22 }}
                                     viewport={{ once: true, amount: 0.6 }}
@@ -279,12 +284,16 @@ export default function HomePageParallax() {
                                     style={{ transformOrigin: "left", width: "100%" }}
                                 />
                             </div>
+
+                            <p className="text-xs mt-4 opacity-80 text-center">
+                                💡 Il faut réduire de <strong>~78%</strong> pour atteindre l'objectif climatique
+                            </p>
                         </div>
 
-                        {/* Option 3: Avant/Après interactif (slider) */}
-                        <div className="mt-10 text-left mx-auto max-w-3xl">
-                            <label htmlFor="footprint" className="block text-sm opacity-90 mb-2">
-                                Ajustez votre scénario personnel (estimation illustrée)
+                        {/* Simulateur interactif de scénario personnel */}
+                        <div className="mt-10 text-left mx-auto max-w-3xl bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                            <label htmlFor="footprint" className="block text-base font-semibold mb-3 flex items-center gap-2">
+                                🧮 Simulez votre profil d'empreinte carbone
                             </label>
                             <input
                                 id="footprint"
@@ -294,17 +303,19 @@ export default function HomePageParallax() {
                                 step={0.1}
                                 value={slider}
                                 onChange={(e) => setSlider(parseFloat(e.target.value))}
-                                className="w-full accent-emerald-400"
+                                className="w-full h-3 accent-emerald-400 cursor-pointer"
                             />
-                            <div className="mt-3 flex items-center justify-between text-sm">
-                                <span className="opacity-90">Empreinte estimée</span>
-                                <span className="font-semibold">{slider.toFixed(1)} t CO₂/an</span>
+                            <div className="mt-4 flex items-center justify-between">
+                                <span className="text-sm font-medium opacity-90">Votre estimation</span>
+                                <span className="text-2xl font-bold bg-white/20 px-4 py-1 rounded-full">
+                                    {slider.toFixed(1)} t CO₂/an
+                                </span>
                             </div>
                             <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
+                                initial={{ opacity: 0, y: -5 }}
+                                animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.3 }}
-                                className="mt-2 text-sm opacity-90"
+                                className="mt-3 text-sm font-medium p-3 bg-white/15 rounded-lg border border-white/20"
                             >
                                 {sliderToLabel(slider)}
                             </motion.div>
