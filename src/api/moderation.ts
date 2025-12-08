@@ -1,6 +1,8 @@
-import type{ PendingRequest } from "@/domain/types/PendingRequest.ts";
-import { supabase } from "@/api/supabaseClient.ts";
-import type { ApiErrorResponse } from "@/errors/ApiErrorResponse.ts";
+import type {PendingRequest} from "@/domain/types/PendingRequest.ts";
+import type {UserSearchResult} from "@/domain/types/UserSearchResult.ts";
+import {supabase} from "@/api/supabaseClient.ts";
+import type {ApiErrorResponse} from "@/errors/ApiErrorResponse.ts";
+
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 const API_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
 
@@ -115,5 +117,32 @@ export async function toggleModerator(
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/toggle-moderator`, {
         method: "POST",
         body: JSON.stringify({ userId, isModerator, moderatorId }),
+    });
+}
+
+/**
+ * GET /moderation/groups/:id/search-users?q=username
+ * Recherche des utilisateurs qui ne sont pas déjà membres du groupe
+ */
+export async function searchUsers(idGroup: number, query: string): Promise<UserSearchResult[]> {
+    if (!query.trim()) {
+        return [];
+    }
+
+    return await apiFetch<UserSearchResult[]>(
+        `/moderation/groups/${idGroup}/search-users?q=${encodeURIComponent(query)}`
+    );
+}
+
+/**
+ * POST /moderation/groups/:id/invite-user
+ * Invite un utilisateur à rejoindre le groupe
+ */
+export async function inviteUserToGroup(idGroup: number, userId: string): Promise<void> {
+    const invitedBy = await getCurrentUserId();
+
+    await apiFetch<unknown>(`/moderation/groups/${idGroup}/invite-user`, {
+        method: "POST",
+        body: JSON.stringify({ userId, invitedBy }),
     });
 }

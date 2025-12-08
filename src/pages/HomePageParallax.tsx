@@ -64,8 +64,6 @@ export default function HomePageParallax() {
         safeScrollIntoView(el);
     };
 
-    // === Data ==============================================================
-    // Freeze base data once; DO NOT include empty objects here.
     useMemo(
         () => [
             { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
@@ -75,8 +73,6 @@ export default function HomePageParallax() {
         ],
         []
     );
-// (awareness now uses text/rotator; no grid filter needed)
-
 
     const ACTIONS = useMemo(
         () => [
@@ -415,12 +411,12 @@ export default function HomePageParallax() {
                         {/* Simple accordions (native <details>) for cross-browser stability */}
                         <div className="space-y-4">
                             {ACTIONS.map((a) => (
-                                <details key={a.key} className="group border border-purple-300/60 bg-white/80 rounded-xl p-4 open:shadow">
-                                    <summary className="cursor-pointer list-none flex items-center justify-between">
+                                <details key={a.key} className="group border border-purple-300/60 bg-white/80 rounded-xl open:shadow">
+                                    <summary className="cursor-pointer list-none flex items-center justify-between p-4 hover:bg-purple-50/50 transition-colors rounded-xl">
                                         <span className="font-semibold text-purple-800">{a.label}</span>
                                         <span className="text-sm text-purple-600 group-open:rotate-180 transition">▾</span>
                                     </summary>
-                                    <ul className="mt-4 grid gap-3">
+                                    <ul className="mt-2 px-4 pb-4 grid gap-3">
                                         {a.tips.map((t, i) => (
                                             <li key={`${a.key}-${t.level}-${i}`} className="p-3 rounded-lg border bg-white/90">
                                                 <div className="font-semibold">{t.level}</div>

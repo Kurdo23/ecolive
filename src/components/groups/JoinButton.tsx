@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Button} from "@/components/ui/button";
 import {Loader2, Users} from "lucide-react";
-import {useJoinGroupActions} from "@/hooks/useGroups";
+import {useGroupsStore} from "@/store/useGroupsStore";
 import type {MembershipStatus} from "@/domain/types/MembershipStatus.ts";
 import {toast} from "sonner";
 
@@ -15,7 +15,7 @@ type JoinButtonProps = {
 };
 
 export function JoinButton({ group, status, onStatusChange }: JoinButtonProps) {
-    const { join, loading } = useJoinGroupActions();
+    const { joinGroup, isLoadingAction } = useGroupsStore();
     const [localStatus, setLocalStatus] = useState<MembershipStatus>(status);
 
     const effectiveStatus = localStatus;
@@ -25,7 +25,7 @@ export function JoinButton({ group, status, onStatusChange }: JoinButtonProps) {
 
         try {
             // Même union que MembershipStatus, donc cast direct
-            const mappedStatus: MembershipStatus = await join(group.idGroup); // status "member" | "pending"
+            const mappedStatus: MembershipStatus = await joinGroup(group.idGroup); // status "member" | "pending"
             setLocalStatus(mappedStatus);
             onStatusChange?.(mappedStatus);
 
@@ -42,7 +42,7 @@ export function JoinButton({ group, status, onStatusChange }: JoinButtonProps) {
     };
 
     let label: string;
-    let disabled = loading;
+    let disabled = isLoadingAction;
 
     if (effectiveStatus === "member") {
         label = "Vous êtes membre";
@@ -61,7 +61,7 @@ return (
             disabled={disabled}
             className="inline-flex items-center gap-2 bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105 disabled:opacity-70"
         >
-            {loading ? (
+            {isLoadingAction ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
                 <Users className="h-4 w-4" />
