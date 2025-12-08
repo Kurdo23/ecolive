@@ -1,12 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { NotificationList } from "./NotificationList";
 
@@ -17,6 +12,8 @@ import { NotificationList } from "./NotificationList";
 export function NotificationBell() {
   const { unreadCount, fetchNotifications } = useNotificationStore();
   const [isOpen, setIsOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
 
   // Charger les notifications au montage et toutes les 30 secondes
   useEffect(() => {
@@ -26,10 +23,37 @@ export function NotificationBell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // On ne met pas fetchNotifications dans les deps pour éviter les appels infinis
 
+  // Fermer quand on clique à l'extérieur
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        panelRef.current &&
+        !panelRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
+
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+    <div className="relative">
+      <div ref={buttonRef}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
+          onClick={() => setIsOpen(!isOpen)}
+        >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <Badge
@@ -40,10 +64,16 @@ export function NotificationBell() {
             </Badge>
           )}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-96 p-0" align="end">
-        <NotificationList onClose={() => setIsOpen(false)} />
-      </PopoverContent>
-    </Popover>
+      </div>
+
+      {isOpen && (
+        <div
+          ref={panelRef}
+          className="absolute right-0 top-full mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-[9999]"
+        >
+          <NotificationList onClose={() => setIsOpen(false)} />
+        </div>
+      )}
+    </div>
   );
 }
