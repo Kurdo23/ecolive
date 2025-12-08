@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { useAuthStore } from "@/store/useAuthContextStore";
 
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
     const [, setMounted] = useState(false);
+    const session = useAuthStore((state) => state.session);
 
     // Awareness interactive slider (t CO2/an)
     const [slider, setSlider] = useState(9);
@@ -250,7 +252,7 @@ export default function HomePageParallax() {
                         </motion.p>
 
                         {/* Barres de comparaison (situation actuelle vs objectif) */}
-                        <div className="mx-auto w-full max-w-3xl text-left bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                        <div className="mx-auto w-full max-w-3xl text-left bg-white/20 rounded-2xl p-6 border border-white/30 shadow-xl">
                             <div className="flex items-center justify-between text-sm font-medium mb-2">
                                 <span className="flex items-center gap-2">
                                     📊 Situation actuelle (moyenne Europe)
@@ -261,8 +263,7 @@ export default function HomePageParallax() {
                                 <motion.div
                                     className="absolute inset-y-0 left-0 bg-gradient-to-r from-red-500 to-orange-500 shadow-lg"
                                     initial={{ scaleX: 0 }}
-                                    whileInView={{ scaleX: 1 }}
-                                    viewport={{ once: true, amount: 0.6 }}
+                                    animate={{ scaleX: 1 }}
                                     transition={{ duration: 1.2, ease: "easeOut" }}
                                     style={{ transformOrigin: "left", width: "100%" }}
                                 />
@@ -278,8 +279,7 @@ export default function HomePageParallax() {
                                 <motion.div
                                     className="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-400 to-green-500 shadow-lg"
                                     initial={{ scaleX: 0 }}
-                                    whileInView={{ scaleX: 0.22 }}
-                                    viewport={{ once: true, amount: 0.6 }}
+                                    animate={{ scaleX: 0.22 }}
                                     transition={{ duration: 1.2, ease: "easeOut", delay: 0.2 }}
                                     style={{ transformOrigin: "left", width: "100%" }}
                                 />
@@ -291,7 +291,7 @@ export default function HomePageParallax() {
                         </div>
 
                         {/* Simulateur interactif de scénario personnel */}
-                        <div className="mt-10 text-left mx-auto max-w-3xl bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                        <div className="mt-10 text-left mx-auto max-w-3xl bg-white/20 rounded-2xl p-6 border border-white/30 shadow-xl">
                             <label htmlFor="footprint" className="block text-base font-semibold mb-3 flex items-center gap-2">
                                 🧮 Simulez votre profil d'empreinte carbone
                             </label>
@@ -311,14 +311,9 @@ export default function HomePageParallax() {
                                     {slider.toFixed(1)} t CO₂/an
                                 </span>
                             </div>
-                            <motion.div
-                                initial={{ opacity: 0, y: -5 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.3 }}
-                                className="mt-3 text-sm font-medium p-3 bg-white/15 rounded-lg border border-white/20"
-                            >
+                            <div className="mt-3 text-sm font-medium p-3 bg-white/15 rounded-lg border border-white/20 min-h-[52px] flex items-center">
                                 {sliderToLabel(slider)}
-                            </motion.div>
+                            </div>
                             <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                                 <div className="bg-white/15 rounded-xl p-3 border border-white/10">
                                     <div className="font-semibold mb-1">Transport</div>
@@ -336,64 +331,134 @@ export default function HomePageParallax() {
                         </div>
 
                         {/* Flèche animée pour indiquer le scroll */}
-                        <motion.div
+                        <div
                             className="mt-16 flex justify-center cursor-pointer"
-                            animate={{
-                                y: [0, 12, 0],
-                            }}
-                            transition={{
-                                duration: 1.5,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                            }}
                             onClick={() => {
                                 window.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" });
                             }}
                         >
-                            <div className="flex flex-col items-center gap-2">
-                                <span className="text-xl text-white font-medium">
+                            <div className="flex flex-col items-center gap-2 animate-bounce">
+                                <span className="text-xl text-white font-medium drop-shadow-lg">
                                     Découvrez plus
                                 </span>
-                                <div className="p-2 rounded-full bg-white/20 backdrop-blur-sm border border-white/30">
+                                <div className="p-2 rounded-full bg-white/30 border border-white/40 shadow-lg">
                                     <ChevronDown className="w-6 h-6 text-white" />
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     </div>
                 </section>
 
                 {/* Cards → anchors */}
                 <section className="py-14 px-4">
                     <div className="grid md:grid-cols-4 gap-6 max-w-6xl mx-auto">
-                        <Card role="button" aria-label="Aller à Sensibilisation" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(awarenessRef)}>
-                            <h3 className="font-semibold text-lg mb-2">Sensibilisation</h3>
-                            <p className="text-sm text-muted-foreground">Voir les équivalents concrets de CO₂.</p>
-                            <div className="mt-4 text-sm underline">Aller à la section</div>
-                        </Card>
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.4, delay: 0 }}
+                        >
+                            <Card
+                                role="button"
+                                aria-label="Aller à Sensibilisation"
+                                className="group p-6 hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-purple-300 hover:scale-105 bg-gradient-to-br from-purple-50 to-pink-50 h-full"
+                                onClick={scrollTo(awarenessRef)}
+                            >
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">
+                                        💡
+                                    </div>
+                                    <h3 className="font-bold text-lg text-purple-900">Sensibilisation</h3>
+                                </div>
+                                <p className="text-sm text-gray-700 leading-relaxed">
+                                    Découvrez les équivalents concrets de CO₂ dans votre quotidien.
+                                </p>
+                                <div className="mt-4 text-sm font-medium text-purple-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                                    Découvrir →
+                                </div>
+                            </Card>
+                        </motion.div>
 
-                        <Card role="button" aria-label="Aller à Comprendre" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(comprendreRef)}>
-                            <h3 className="font-semibold text-lg mb-2">Comprendre</h3>
-                            <p className="text-sm text-muted-foreground">
-                                Un questionnaire initial estime votre empreinte (transport, logement, alimentation, …).
-                            </p>
-                            <div className="mt-4 text-sm underline">Aller à la section</div>
-                        </Card>
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.4, delay: 0.1 }}
+                        >
+                            <Card
+                                role="button"
+                                aria-label="Aller à Comprendre"
+                                className="group p-6 hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-blue-300 hover:scale-105 bg-gradient-to-br from-blue-50 to-cyan-50 h-full"
+                                onClick={scrollTo(comprendreRef)}
+                            >
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">
+                                        📊
+                                    </div>
+                                    <h3 className="font-bold text-lg text-blue-900">Comprendre</h3>
+                                </div>
+                                <p className="text-sm text-gray-700 leading-relaxed">
+                                    Estimez votre empreinte avec un questionnaire personnalisé.
+                                </p>
+                                <div className="mt-4 text-sm font-medium text-blue-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                                    Commencer →
+                                </div>
+                            </Card>
+                        </motion.div>
 
-                        <Card role="button" aria-label="Aller à Agir" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(agirRef)}>
-                            <h3 className="font-semibold text-lg mb-2">Agir</h3>
-                            <p className="text-sm text-muted-foreground">
-                                Des conseils classés par impact et effort pour prioriser vos actions.
-                            </p>
-                            <div className="mt-4 text-sm underline">Aller à la section</div>
-                        </Card>
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.4, delay: 0.2 }}
+                        >
+                            <Card
+                                role="button"
+                                aria-label="Aller à Agir"
+                                className="group p-6 hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-green-300 hover:scale-105 bg-gradient-to-br from-green-50 to-emerald-50 h-full"
+                                onClick={scrollTo(agirRef)}
+                            >
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">
+                                        🎯
+                                    </div>
+                                    <h3 className="font-bold text-lg text-green-900">Agir</h3>
+                                </div>
+                                <p className="text-sm text-gray-700 leading-relaxed">
+                                    Actions concrètes classées par impact et niveau d'effort.
+                                </p>
+                                <div className="mt-4 text-sm font-medium text-green-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                                    Explorer →
+                                </div>
+                            </Card>
+                        </motion.div>
 
-                        <Card role="button" aria-label="Aller à Se motiver" className="p-6 hover:shadow-xl transition cursor-pointer" onClick={scrollTo(motiverRef)}>
-                            <h3 className="font-semibold text-lg mb-2">Se motiver</h3>
-                            <p className="text-sm text-muted-foreground">
-                                Défis, badges et classement pour rester engagé dans la durée.
-                            </p>
-                            <div className="mt-4 text-sm underline">Aller à la section</div>
-                        </Card>
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.4, delay: 0.3 }}
+                        >
+                            <Card
+                                role="button"
+                                aria-label="Aller à Se motiver"
+                                className="group p-6 hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-amber-300 hover:scale-105 bg-gradient-to-br from-amber-50 to-yellow-50 h-full"
+                                onClick={scrollTo(motiverRef)}
+                            >
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-500 flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">
+                                        🏆
+                                    </div>
+                                    <h3 className="font-bold text-lg text-amber-900">Se motiver</h3>
+                                </div>
+                                <p className="text-sm text-gray-700 leading-relaxed">
+                                    Défis, badges et classement pour rester engagé.
+                                </p>
+                                <div className="mt-4 text-sm font-medium text-amber-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                                    Participer →
+                                </div>
+                            </Card>
+                        </motion.div>
                     </div>
                 </section>
 
@@ -459,10 +524,60 @@ export default function HomePageParallax() {
                 <div className="sticky top-0 h-40 bg-gray-900 z-[6] pointer-events-none" />
 
                 {/* Footer */}
-                <footer className="relative bg-gray-900 text-white py-16 px-4 z-10">
-                    <div className="max-w-6xl mx-auto text-center">
-                        <h3 className="text-2xl md:text-3xl font-bold mb-3">Fin du voyage</h3>
-                        <p className="text-base md:text-lg opacity-80">Merci d'avoir exploré cette page, nous vous invitons à rejoindre notre communauté tout simplement en vous inscrivant grâce au bouton vert ↑.</p>
+                <footer className="relative bg-gradient-to-b from-gray-900 via-[#112A46] to-[#0a1929] text-white py-20 px-4 z-10">
+                    <div className="max-w-4xl mx-auto text-center">
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.6 }}
+                        >
+                            <h3 className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">
+                                Prêt à réduire votre empreinte carbone ?
+                            </h3>
+                            <p className="text-base md:text-lg text-gray-300 leading-relaxed mb-8 max-w-2xl mx-auto">
+                                Rejoignez notre communauté et commencez votre transition écologique dès maintenant.
+                                Suivez vos progrès, relevez des défis et partagez vos réussites !
+                            </p>
+
+                            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                                {session ? (
+                                    <>
+                                        <Button asChild size="lg" className="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white shadow-xl hover:shadow-2xl transition-all text-base px-8 py-6">
+                                            <Link to="/dashboard">
+                                                📊 Mon tableau de bord
+                                            </Link>
+                                        </Button>
+
+                                        <Button asChild size="lg" variant="outline" className="border-2 border-white/30 text-white hover:bg-white/10 hover:border-white/50 transition-all text-base px-8 py-6">
+                                            <Link to="/groups">
+                                                👥 Rejoindre une communauté
+                                            </Link>
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Button asChild size="lg" className="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white shadow-xl hover:shadow-2xl transition-all text-base px-8 py-6">
+                                            <Link to="/signup">
+                                                🚀 Commencer maintenant
+                                            </Link>
+                                        </Button>
+
+                                        <Button asChild size="lg" variant="outline" className="border-2 border-white/30 text-white hover:bg-white/10 hover:border-white/50 transition-all text-base px-8 py-6">
+                                            <Link to="/ranking">
+                                                🏆 Voir le classement
+                                            </Link>
+                                        </Button>
+                                    </>
+                                )}
+                            </div>
+
+                            <div className="mt-12 pt-8 border-t border-white/10">
+                                <p className="text-sm text-gray-400">
+                                    EcoLive - Ensemble pour un avenir durable 🌱
+                                </p>
+                            </div>
+                        </motion.div>
                     </div>
                 </footer>
             </div>

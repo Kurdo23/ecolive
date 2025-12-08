@@ -431,16 +431,32 @@ export default function GroupsListPage() {
             {/* GRILLE DE CARTES ou ÉTAT VIDE                          */}
             {/* ─────────────────────────────────────────────────────── */}
             {filteredGroups.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-5 animate-in fade-in zoom-in duration-500">
-                    <div className="text-7xl opacity-50">🔍</div>
-                    <div className="text-center space-y-2">
-                        <p className="text-base font-medium text-muted-foreground">
-                            Aucune communauté ne correspond à votre recherche
+                <div className="flex flex-col items-center justify-center py-20 gap-6 animate-in fade-in zoom-in duration-500">
+                    <div className="relative">
+                        <div className="text-8xl opacity-40">🔍</div>
+                        <div className="absolute -top-2 -right-2 text-4xl animate-bounce">❓</div>
+                    </div>
+                    <div className="text-center space-y-3 max-w-md">
+                        <p className="text-xl font-bold text-[#112A46]">
+                            Aucune communauté trouvée
                         </p>
-                        <p className="text-sm text-muted-foreground/70">
-                            Essayez avec d'autres mots-clés ou créez votre propre communauté
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            {search.trim()
+                                ? `Aucun résultat pour "${search.trim()}". Essayez d'autres mots-clés ou créez la communauté de vos rêves !`
+                                : "Il n'y a pas encore de communauté dans cette catégorie. Soyez le premier à en créer une !"
+                            }
                         </p>
                     </div>
+                    <Button
+                        asChild
+                        size="lg"
+                        className="bg-[#112A46] hover:bg-[#1a3f5e] text-white shadow-lg hover:shadow-xl transition-all gap-2 mt-2"
+                    >
+                        <Link to="/groups/create">
+                            <Users className="w-5 h-5" />
+                            Créer ma communauté
+                        </Link>
+                    </Button>
                 </div>
             ) : (
                 <>
@@ -489,6 +505,12 @@ export default function GroupsListPage() {
                                                     <span className="truncate">{group.name}</span>
                                                     {group.isCertified && (
                                                         <ShieldCheck className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                                                    )}
+                                                    {/* Badge "Nouveau" si créé il y a moins de 7 jours */}
+                                                    {group.timestamp && new Date().getTime() - new Date(group.timestamp).getTime() < 7 * 24 * 60 * 60 * 1000 && (
+                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-r from-emerald-500 to-green-500 text-white shadow-sm flex-shrink-0">
+                                                            NEW
+                                                        </span>
                                                     )}
                                                 </CardTitle>
 

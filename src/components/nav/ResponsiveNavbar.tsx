@@ -56,9 +56,14 @@ export default function ResponsiveNavbar() {
     return (
         <>
             <nav className={`${shellBase} ${isScrolled && !isExpanded ? pill : full}`}>
-                <div className="flex items-center justify-between">
-                    <Link to="/" className="font-semibold text-black">
-                        EcoLive
+                <div className="flex items-center justify-between gap-4">
+                    <Link to="/" className="flex items-center gap-2 font-bold text-[#112A46] hover:opacity-80 transition-opacity group">
+                        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                            <span className="text-white text-lg">🌱</span>
+                        </div>
+                        <span className="text-lg tracking-tight">
+                            Eco<span className="text-emerald-600">Live</span>
+                        </span>
                     </Link>
 
                     {/* Desktop nav */}
