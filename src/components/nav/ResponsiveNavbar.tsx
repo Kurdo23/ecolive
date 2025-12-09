@@ -32,10 +32,10 @@ export default function ResponsiveNavbar() {
     const [displayNewNav, setDisplayNewNav] = useState(false);
 
     const session = useAuthStore((state) => state.session);
-    const accountCompleted = useUserStore((state) => state.accountCompleted)
+    const user = useUserStore((state) => state.currentUser)
     const fetchUser = useUserStore((state) => state.fetchUser);
     const logOut = useAuthStore((state) => state.logOut);
-    const navItems = session ? NAV_AUTH : NAV_PUBLIC;
+    const navItems = session && user ? NAV_AUTH : NAV_PUBLIC;
 
     useEffect(() => {
         const onScroll = () => {
@@ -48,18 +48,18 @@ export default function ResponsiveNavbar() {
     }, []);
 
     useEffect(() => {
-        if(!accountCompleted) return;
         if (!session) return
 
         (async () => {
             const user = await fetchUser(session.user.id, session.access_token);
+            if(user == null) return;
             if (user && !user.first_login) {
                 setDisplayNewNav(true);
             } else {
                 setDisplayNewNav(false);
             }
         })();
-    }, [accountCompleted, fetchUser, session]);
+    }, [fetchUser, session]);
 
     const shellBase =
         "fixed top-4 z-50 transition-all duration-300 ease-in-out";

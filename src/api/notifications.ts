@@ -1,16 +1,8 @@
 import type { Notification } from "@/domain/types/Notification";
 import type { ApiErrorResponse } from "@/errors/ApiErrorResponse.ts";
-import { supabase } from "@/api/supabaseClient.ts";
+import {getAuthToken} from "@/api/AuthToken.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
-
-async function getAuthToken(): Promise<string> {
-    const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session?.access_token) {
-        return "";
-    }
-    return data.session.access_token;
-}
 
 async function apiFetch<T>(
     path: string,

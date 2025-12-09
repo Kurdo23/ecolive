@@ -2,27 +2,22 @@ import type{ Group } from "@/domain/interfaces/Group.ts";
 import type{ GroupWithRelations } from "@/domain/interfaces/GroupWithRelations.ts";
 import type{ CreateGroupPayload } from "@/domain/types/CreateGroupPayload.ts";
 import type{ JoinStatus } from "@/domain/types/JoinStatus.ts";
-import {supabase} from "@/api/supabaseClient.ts";
+import {getAuthToken} from "@/api/AuthToken.ts";
+import {getCurrentUserId} from "@/api/CurrentUser.ts";
+import type {ApiErrorResponse} from "@/errors/ApiErrorResponse.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
-const API_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
-
-async function getCurrentUserId(): Promise<string> {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-        throw new Error("Utilisateur non authentifié");
-    }
-    return data.user.id;
-}
 
 async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
+    const token = await getAuthToken();
+
     const res = await fetch(`${API_BASE_URL}${path}`, {
         method : "GET",
         headers: {
-            Authorization: `Bearer ${API_ANON_KEY}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
         },
         ...options,
@@ -38,7 +33,7 @@ async function apiFetch<T>(
     if (!res.ok) {
         const message =
             body && typeof body === "object" && "error" in body
-                ? (body as any).error
+                ? (body as ApiErrorResponse).error
                 : `Erreur API ${res.status}`;
         throw new Error(message);
     }

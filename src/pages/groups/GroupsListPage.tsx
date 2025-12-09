@@ -580,9 +580,6 @@ export default function GroupsListPage() {
                         })}
                     </div>
 
-                    {/* ─────────────────────────────────────────────────── */}
-                    {/* SCROLL INFINI : Loader                             */}
-                    {/* ─────────────────────────────────────────────────── */}
                     {hasMore && (
                         <div
                             ref={loaderRef}
@@ -603,9 +600,6 @@ export default function GroupsListPage() {
                         </div>
                     )}
 
-                    {/* ─────────────────────────────────────────────────── */}
-                    {/* FIN DE LISTE : Message de fin                      */}
-                    {/* ─────────────────────────────────────────────────── */}
                     {!hasMore && displayedGroups.length > 0 && (
                         <div className="flex flex-col items-center gap-3 py-10 animate-in fade-in duration-500">
                             <div className="h-px w-32 bg-gradient-to-r from-transparent via-border to-transparent" />
