@@ -13,6 +13,7 @@
  * Hooks utilisés :
  * - `useComparisonStore` : récupère les données de comparaison entre questionnaires.
  * - `useValidateQuestionaryStore` : gère la validation du questionnaire.
+ * - `useLastQuestionaryStore` : récupère l'ID du dernier questionnaire.
  * - `useAuthStore` : récupère l'utilisateur connecté.
  *
  * Composants utilisés :
@@ -37,11 +38,12 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useComparisonStore } from "@/store/useComparisonStore.ts";
 import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
+import { useLastQuestionaryStore } from "@/store/useLastQuestionaryStore";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
@@ -53,13 +55,14 @@ import { resetDashboardStores } from "@/utils/resetDashboardStores";
 export default function SummaryPage() {
     const { session, initializing } = useAuthStore();
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, validateQuestionary, reset } = useValidateQuestionaryStore();
-    const [questionaryId, setQuestionaryId] = useState<number | null>(null);
+    const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
+    const { questionaryId, loading: loadingQuestionary, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
     const navigate = useNavigate();
 
     useEffect(() => {
-        reset();
-    }, [reset]);
+        resetValidation();
+        resetQuestionary();
+    }, [resetValidation, resetQuestionary]);
 
     useEffect(() => {
         if (!session?.user?.id) return;
@@ -67,35 +70,10 @@ export default function SummaryPage() {
         const userId = session.user.id;
 
         fetchComparisonData(userId);
+        fetchLastQuestionaryId(userId);
+    }, [session, fetchComparisonData, fetchLastQuestionaryId]);
 
-        const fetchQuestionaryId = async () => {
-            try {
-                const response = await fetch(
-                    `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                        },
-                        body: JSON.stringify({ userId }),
-                    }
-                );
-
-                if (!response.ok) throw new Error("Impossible de récupérer le dernier questionnaire");
-
-                const result = await response.json();
-                setQuestionaryId(result.idQuestionary);
-            } catch (err) {
-                console.error("Erreur fetchQuestionaryId:", err);
-                setQuestionaryId(null);
-            }
-        };
-
-        fetchQuestionaryId();
-    }, [session, fetchComparisonData]);
-
-    if (initializing) return <p>Chargement...</p>;
+    if (initializing || loadingQuestionary) return <p>Chargement...</p>;
     if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
 
     const userId = session.user.id;

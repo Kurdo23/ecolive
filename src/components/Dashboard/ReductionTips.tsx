@@ -16,7 +16,6 @@ export default function ReductionTips() {
         }
     }, [userId, fetchAdvices]);
 
-    // Trier les conseils par difficulté (faible en premier) et prendre les 3 premiers
     const topThreeAdvices = useMemo(() => {
         return [...advices]
             .sort((a, b) => (a.difficulty ?? 999) - (b.difficulty ?? 999))
