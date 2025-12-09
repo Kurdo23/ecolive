@@ -44,7 +44,7 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
       toast.success(`Vous avez rejoint la communauté ${data.groupName} !`);
       onClose();
       navigate(`/groups/${data.idGroup}`);
-    } catch (error) {
+    } catch {
       toast.error("Erreur lors de l'acceptation de l'invitation");
     } finally {
       setIsLoading(false);
@@ -63,7 +63,7 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
       toast.info(`Vous avez refusé l'invitation à ${data.groupName}`);
       setShowDeclineDialog(false);
       onClose();
-    } catch (error) {
+    } catch {
       toast.error("Erreur lors du refus de l'invitation");
     } finally {
       setIsLoading(false);

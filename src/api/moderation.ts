@@ -10,7 +10,7 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
-    const token = getAuthToken;
+    const token = await getAuthToken();
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         method : "GET",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Search, UserPlus, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,18 @@ export function InviteMembersTab({ idGroup }: InviteMembersTabProps) {
 
   const [searchQuery, setSearchQuery] = useState("");
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery.trim()) {
+        searchUsers(idGroup, searchQuery);
+      } else {
+        clearSearchResults();
+      }
+    }, 500); // Relance la recherche après 0.5s
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, idGroup, searchUsers, clearSearchResults]);
+
   const handleSearch = async () => {
     if (!searchQuery.trim()) {
       clearSearchResults();
@@ -40,7 +52,7 @@ export function InviteMembersTab({ idGroup }: InviteMembersTabProps) {
     try {
       await inviteUser(idGroup, userId);
       toast.success(`Invitation envoyée à ${userName}`);
-    } catch (error) {
+    } catch {
       toast.error("Erreur lors de l'invitation");
     }
   };
