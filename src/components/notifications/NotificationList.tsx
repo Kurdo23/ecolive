@@ -15,9 +15,9 @@ export function NotificationList({ onClose }: NotificationListProps) {
   const hasUnread = notifications.some(n => !n.isRead);
 
   return (
-    <div className="flex flex-col max-h-[600px]">
+    <div className="flex flex-col h-full">
       {/* Header avec gradient subtil */}
-      <div className="flex items-center justify-between px-5 py-4 border-b-2 border-gray-100 bg-gradient-to-r from-[#112A46]/5 to-blue-50/30">
+      <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-gray-100 bg-gradient-to-r from-[#112A46]/5 to-blue-50/30">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-full bg-[#112A46] flex items-center justify-center">
             <Bell className="w-4 h-4 text-white" />
@@ -39,7 +39,7 @@ export function NotificationList({ onClose }: NotificationListProps) {
       </div>
 
       {/* Liste avec scroll personnalisé */}
-      <div className="overflow-y-auto flex-1 scroll-smooth scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+      <div className="overflow-y-auto flex-1 scroll-smooth scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent overscroll-contain">
         {notifications.length === 0 ? (
           <div className="p-12 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">

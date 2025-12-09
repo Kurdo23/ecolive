@@ -75,11 +75,19 @@ export default function ResponsiveNavbar() {
             <nav className={`${shellBase} ${isScrolled && !isExpanded ? pill : full}`}>
                 <div className="flex items-center justify-between gap-4">
                     <Link to="/" className="flex items-center gap-2 font-bold text-[#112A46] hover:opacity-80 transition-opacity group">
-                        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                            <span className="text-white text-lg">🌱</span>
-                        </div>
-                        <span className="text-lg tracking-tight">
-                            Eco<span className="text-emerald-600">Live</span>
+                        <img
+                            src="/src/assets/logo.png"
+                            alt="EcoLive Logo"
+                            className={`rounded-lg shadow-md group-hover:scale-105 transition-all duration-300 object-contain bg-white p-1 flex-shrink-0 ${
+                                isScrolled && !isExpanded ? 'h-8 w-8' : 'h-12 w-12'
+                            }`}
+                        />
+                        <span className={`tracking-tight whitespace-nowrap transition-all duration-300 ${
+                            isScrolled && !isExpanded ? 'text-base' : 'text-xl'
+                        }`}>
+                            Eco<span className={`text-emerald-600 transition-all duration-300 ${
+                                isScrolled && !isExpanded ? 'inline-block w-0 overflow-hidden opacity-0' : 'inline-block w-auto opacity-100'
+                            }`}>Live</span>
                         </span>
                     </Link>
 
@@ -110,8 +118,8 @@ export default function ResponsiveNavbar() {
                                     <User2 className="w-5 h-5" /> Profil
                                 </NavLink>
                                 <NavLink to="/"
-                                    onClick={logOut}
-                                    className={`${hoverPill} flex items-center gap-2`}
+                                         onClick={logOut}
+                                         className={`${hoverPill} flex items-center gap-2`}
                                 >
                                     <LogIn className="w-5 h-5" /> Se déconnecter
                                 </NavLink>
