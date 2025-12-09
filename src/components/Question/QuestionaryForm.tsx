@@ -11,7 +11,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import type { Question } from "@/domain/types/Question.ts";
 
 export default function QuestionaryForm() {
@@ -147,44 +146,32 @@ export default function QuestionaryForm() {
         if (!q.questiondependency?.length) return true;
         return q.questiondependency.every(dep => {
             const parentAnswer = answers[dep.idparentquestion]?.value;
-            if (dep.freetextcondition?.length)
-                return String(parentAnswer) === String(dep.freetextcondition[0].expectedValue);
-            if (dep.multiplechoicecondition?.length)
+
+            if (parentAnswer === undefined || parentAnswer === null || parentAnswer === '') {
+                return false;
+            }
+
+            if (dep.freetextcondition?.length) {
+                const numericParent = Number(parentAnswer);
+                const expectedValue = Number(dep.freetextcondition[0].expectedValue);
+
+                if (isNaN(numericParent) || isNaN(expectedValue)) return false;
+                return numericParent >= expectedValue;
+            }
+
+            if (dep.multiplechoicecondition?.length) {
                 return Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
+            }
+
             return false;
         });
     };
 
-    const calculateQuestionCO2 = (question: Question, answer: { value: string | number; isMultipleChoice: boolean } | undefined): number => {
-        if (!answer) return 0;
-        if (answer.isMultipleChoice) {
-            const selectedChoice = question.MultipleChoicesAnswer?.find(
-                choice => choice.idMultipleChoicesAnswer === Number(answer.value)
-            );
-            return selectedChoice?.value ?? 0;
-        } else {
-            const numericValue = Number(answer.value);
-            if (!isNaN(numericValue) && question.Coeficient.length > 0) {
-                const coefficient = question.Coeficient[0].value ?? 1;
-                return numericValue * coefficient;
-            }
-        }
-        return 0;
-    };
-
     const renderQuestion = (q: Question) => {
-        const questionCO2 = calculateQuestionCO2(q, answers[q.idQuestion]);
         return (
             <Card key={q.idQuestion} className="p-4 space-y-4">
                 <CardHeader>
-                    <div className="flex justify-between items-start">
-                        <CardTitle>{q.description}</CardTitle>
-                        {questionCO2 > 0 && (
-                            <Badge variant="secondary" className="ml-2">
-                                {questionCO2.toFixed(2)} kg CO₂
-                            </Badge>
-                        )}
-                    </div>
+                    <CardTitle>{q.description}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {q.MultipleChoicesAnswer?.length ? (
@@ -193,34 +180,19 @@ export default function QuestionaryForm() {
                             value={String(answers[q.idQuestion]?.value ?? "")}
                         >
                             {q.MultipleChoicesAnswer.map((choice) => (
-                                <div key={choice.idMultipleChoicesAnswer} className="flex items-center justify-between space-x-2">
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value={String(choice.idMultipleChoicesAnswer)} />
-                                        <label>{choice.name}</label>
-                                    </div>
-                                    {choice.value && (
-                                        <span className="text-sm text-muted-foreground">
-                                            {choice.value} kg CO₂
-                                        </span>
-                                    )}
+                                <div key={choice.idMultipleChoicesAnswer} className="flex items-center space-x-2">
+                                    <RadioGroupItem value={String(choice.idMultipleChoicesAnswer)} />
+                                    <label>{choice.name}</label>
                                 </div>
                             ))}
                         </RadioGroup>
                     ) : (
-                        <div className="space-y-2">
-                            <Input
-                                type="number"
-                                placeholder="Votre réponse"
-                                value={answers[q.idQuestion]?.value ?? ""}
-                                onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value, false)}
-                            />
-                            {q.Coeficient.length > 0 && q.Coeficient[0].value && (
-                                <p className="text-sm text-muted-foreground">
-                                    Coefficient : {q.Coeficient[0].value}
-                                    {q.Coeficient[0].name && ` (${q.Coeficient[0].name})`}
-                                </p>
-                            )}
-                        </div>
+                        <Input
+                            type="number"
+                            placeholder="Votre réponse"
+                            value={answers[q.idQuestion]?.value ?? ""}
+                            onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value, false)}
+                        />
                     )}
                 </CardContent>
             </Card>
@@ -283,7 +255,7 @@ export default function QuestionaryForm() {
                     </form>
                     {sendError && (
                         <Alert variant="destructive" className="mt-4">
-                            ❌ Erreur lors de l'envoi : {sendError}
+                            ⚠ Erreur lors de l'envoi : {sendError}
                         </Alert>
                     )}
                 </TabsContent>
