@@ -1,12 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useUserStore } from "@/store/useUserRepoStore.ts";
 import {useEffect} from "react";
 import { useBadgeStore } from "@/store/useBadgeStore.ts";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { useUserId, useAccessToken } from "@/hooks/useAuth.ts";
 
 function ProfilPage() {
-    const session = useAuthStore((state) => state.session);
+    const userId = useUserId();
+    const accessToken = useAccessToken();
     const fetchUser = useUserStore((state) => state.fetchUser);
     const fetchUserAvatar = useUserStore((state) => state.getAvatarUrl);
     const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges);
@@ -20,16 +21,16 @@ function ProfilPage() {
     const user = useUserStore((state) => state.currentUser);
 
     useEffect(() => {
-        if (session?.user?.id) {
-            fetchUser(session.user.id, session.access_token);
+        if (userId) {
+            fetchUser();
         }
-    }, [session?.user.id, fetchUser, session?.access_token]);
+    }, [userId, fetchUser]);
 
     useEffect(() => {
-        if (session?.user?.id) {
-            fetchBadgeUser(session.user.id, session.access_token);
+        if (userId && accessToken) {
+            fetchBadgeUser(userId, accessToken);
         }
-    }, [session?.user.id, fetchBadgeUser, session?.access_token]);
+    }, [userId, fetchBadgeUser, accessToken]);
 
     useEffect(() => {
         if (user?.avatar) {
@@ -39,9 +40,9 @@ function ProfilPage() {
 
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (!file || !user || !session?.access_token) return;
+        if (!file || !user || !accessToken) return;
 
-        uploadAvatar(user, file, session.access_token);
+        uploadAvatar(user, file);
     };
 
     return (
