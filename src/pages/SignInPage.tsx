@@ -11,7 +11,6 @@ function SignInPage() {
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
     const fetchUser = useUserStore((state) => state.fetchUser);
-    const accountCompletedSetter = useUserStore((state) => state.setAccountCompleted)
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -58,8 +57,6 @@ function SignInPage() {
             return;
         }
 
-        // Pas d'erreur -> redirection home
-        accountCompletedSetter(true)
         navigate("/");
     };
 

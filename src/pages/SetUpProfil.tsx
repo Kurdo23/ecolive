@@ -15,7 +15,6 @@ function SetUpProfil() {
 
     const addUser = useUserStore((state) => state.addUser);
     const session = useAuthStore((state) => state.session);
-    const accountCompletedSetter = useUserStore((state) => state.setAccountCompleted)
 
     const navigate = useNavigate();
 
@@ -54,7 +53,6 @@ function SetUpProfil() {
         try {
             const success = await addUser(userProfil, session!.access_token);
             if (success) {
-                accountCompletedSetter(true);
                 toast.success("Profil créé avec succès !");
                 navigate("/");
             } else {
