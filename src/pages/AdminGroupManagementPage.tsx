@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     Dialog,
     DialogContent,
@@ -235,6 +236,79 @@ const AdminGroupManagement: React.FC = () => {
     const getInitials = (name: string) => {
         return name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
     };
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-slate-50 p-6">
+                <div className="max-w-7xl mx-auto space-y-6">
+                    {/* En-tête skeleton */}
+                    <div className="space-y-2">
+                        <Skeleton className="h-9 w-64" />
+                        <Skeleton className="h-5 w-96" />
+                    </div>
+
+                    {/* Statistiques skeleton */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        {[...Array(2)].map((_, i) => (
+                            <Card key={i}>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <Skeleton className="h-4 w-24" />
+                                    <Skeleton className="h-4 w-4 rounded" />
+                                </CardHeader>
+                                <CardContent>
+                                    <Skeleton className="h-8 w-16" />
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+
+                    {/* Recherche skeleton */}
+                    <Card>
+                        <CardContent className="pt-6">
+                            <Skeleton className="h-10 w-full" />
+                        </CardContent>
+                    </Card>
+
+                    {/* Liste skeleton */}
+                    <Card>
+                        <CardHeader>
+                            <Skeleton className="h-6 w-32" />
+                            <Skeleton className="h-4 w-64 mt-2" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="space-y-2">
+                                {[...Array(5)].map((_, i) => (
+                                    <div
+                                        key={i}
+                                        className="flex items-center justify-between p-4 border rounded-lg"
+                                    >
+                                        <div className="flex items-center gap-4 flex-1">
+                                            <Skeleton className="h-12 w-12 rounded-full" />
+                                            <div className="flex-1 space-y-2">
+                                                <div className="flex items-center gap-2">
+                                                    <Skeleton className="h-5 w-48" />
+                                                    <Skeleton className="h-5 w-16" />
+                                                    <Skeleton className="h-5 w-20" />
+                                                </div>
+                                                <div className="flex gap-4">
+                                                    <Skeleton className="h-4 w-24" />
+                                                    <Skeleton className="h-4 w-32" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Skeleton className="h-9 w-24" />
+                                            <Skeleton className="h-9 w-9" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-slate-50 p-6">

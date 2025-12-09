@@ -3,15 +3,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 
-/**
- * HomePageParallax (stabilized + rotating Earth)
- * Fixes:
- *  - Only 3 awareness cards on Chromium: remove empty items, memoize data, add `isolate` wrapper,
- *    keep parallax layers non-interactive & below content (z-index), min-height on cards.
- *  - Flicker on scroll: avoid empty items, stable keys, add `will-change` on moving layers.
- *  - Wrong keys causing runtime error (e is not defined) fixed.
- */
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
     const [, setMounted] = useState(false);
@@ -71,8 +64,6 @@ export default function HomePageParallax() {
         safeScrollIntoView(el);
     };
 
-    // === Data ==============================================================
-    // Freeze base data once; DO NOT include empty objects here.
     useMemo(
         () => [
             { amount: "1 kg CO₂", eq: "≈ 5 km en voiture" },
@@ -82,8 +73,6 @@ export default function HomePageParallax() {
         ],
         []
     );
-// (awareness now uses text/rotator; no grid filter needed)
-
 
     const ACTIONS = useMemo(
         () => [
@@ -334,6 +323,31 @@ export default function HomePageParallax() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Flèche animée pour indiquer le scroll */}
+                        <motion.div
+                            className="mt-16 flex justify-center cursor-pointer"
+                            animate={{
+                                y: [0, 12, 0],
+                            }}
+                            transition={{
+                                duration: 1.5,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                            }}
+                            onClick={() => {
+                                window.scrollBy({ top: window.innerHeight * 0.8, behavior: "smooth" });
+                            }}
+                        >
+                            <div className="flex flex-col items-center gap-2">
+                                <span className="text-xl text-white font-medium">
+                                    Découvrez plus
+                                </span>
+                                <div className="p-2 rounded-full bg-white/20 backdrop-blur-sm border border-white/30">
+                                    <ChevronDown className="w-6 h-6 text-white" />
+                                </div>
+                            </div>
+                        </motion.div>
                     </div>
                 </section>
 
@@ -397,12 +411,12 @@ export default function HomePageParallax() {
                         {/* Simple accordions (native <details>) for cross-browser stability */}
                         <div className="space-y-4">
                             {ACTIONS.map((a) => (
-                                <details key={a.key} className="group border border-purple-300/60 bg-white/80 rounded-xl p-4 open:shadow">
-                                    <summary className="cursor-pointer list-none flex items-center justify-between">
+                                <details key={a.key} className="group border border-purple-300/60 bg-white/80 rounded-xl open:shadow">
+                                    <summary className="cursor-pointer list-none flex items-center justify-between p-4 hover:bg-purple-50/50 transition-colors rounded-xl">
                                         <span className="font-semibold text-purple-800">{a.label}</span>
                                         <span className="text-sm text-purple-600 group-open:rotate-180 transition">▾</span>
                                     </summary>
-                                    <ul className="mt-4 grid gap-3">
+                                    <ul className="mt-2 px-4 pb-4 grid gap-3">
                                         {a.tips.map((t, i) => (
                                             <li key={`${a.key}-${t.level}-${i}`} className="p-3 rounded-lg border bg-white/90">
                                                 <div className="font-semibold">{t.level}</div>

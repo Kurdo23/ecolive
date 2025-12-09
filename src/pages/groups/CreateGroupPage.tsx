@@ -1,6 +1,6 @@
 import {type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCreateGroup } from "@/hooks/useGroups";
+import { useGroupsStore } from "@/store/useGroupsStore";
 import {
     Card,
     CardHeader,
@@ -13,13 +13,14 @@ import { Loader2, Users } from "lucide-react";
 
 export default function CreateGroupPage() {
     const navigate = useNavigate();
-    const { createGroup, loading, error } = useCreateGroup();
+    const { createGroup, isLoadingAction, actionError } = useGroupsStore();
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [logo, setLogo] = useState("");
     const [isPublic, setIsPublic] = useState(true);
     const [isCertified, setIsCertified] = useState(false);
+    const [isVisible, setIsVisible] = useState(true);
     const [formError, setFormError] = useState<string | null>(null);
 
     const handleSubmit = async (e: FormEvent) => {
@@ -38,6 +39,7 @@ export default function CreateGroupPage() {
                 logo: logo.trim() || undefined,
                 isPublic: isPublic,
                 isCertified: isCertified,
+                isVisible: isVisible,
                 isSoftDelete: false,
                 timestamp:new Date().toISOString()
             });
@@ -159,11 +161,30 @@ export default function CreateGroupPage() {
                             </label>
                         </div>
 
+                        <div className="space-y-1">
+                            <label className="text-sm font-medium">
+                                Visibilité dans la liste
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={isVisible}
+                                    onChange={(e) => setIsVisible(e.target.checked)}
+                                />
+                                <span>
+                  <span className="font-medium">Visible dans la liste des communautés</span>{" "}
+                                    <span className="text-muted-foreground">
+                    (si décoché, seules les invitations par pseudo permettront de rejoindre)
+                  </span>
+                </span>
+                            </label>
+                        </div>
+
                         {/* Erreurs */}
                         {formError && (
                             <p className="text-sm text-red-500">{formError}</p>
                         )}
-                        {error && (
+                        {actionError && (
                             <p className="text-sm text-red-500">
                                 Erreur lors de la création de la communauté.
                             </p>
@@ -180,10 +201,10 @@ export default function CreateGroupPage() {
                         </Button>
                         <Button
                             type="submit"
-                            disabled={loading}
+                            disabled={isLoadingAction}
                             className="bg-[#77DD77] text-black hover:text-purple-400 hover:brightness-105"
                         >
-                            {loading && (
+                            {isLoadingAction && (
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                             )}
                             Créer la communauté

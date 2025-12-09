@@ -4,6 +4,8 @@ import type { Session } from "@supabase/supabase-js";
 
 class AuthService {
 
+
+
     /** Initialise la session + retourne le cleanup du listener lors du désabonnement (F5 ou logout) */
     async initializeSession(): Promise<{
         session: Session | null;

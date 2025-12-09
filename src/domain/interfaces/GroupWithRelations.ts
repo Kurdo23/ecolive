@@ -1,4 +1,4 @@
-import type {Group} from "@/domain/groups/Group.ts";
+import type {Group} from "@/domain/interfaces/Group.ts";
 
 export interface GroupWithRelations extends Group {
     members: {
