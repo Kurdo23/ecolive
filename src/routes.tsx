@@ -47,7 +47,7 @@ export const router = createBrowserRouter([
             { path : "adminChallenge", element : <AdminChallengeManagement />},
             { path : "adminDashboard", element : <AdminStatsDashboard />},
             { path : "adminGroup", element : <AdminGroupManagement />},
-            { path : "adminUser", element : <AdminUserManagement />}
+            { path : "adminUser", element : <AdminUserManagement />},
 
         ],
     },

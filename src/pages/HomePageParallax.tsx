@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { useAuthStore } from "@/store/useAuthContextStore";
+import { useSession } from "@/hooks/useAuth.ts";
 
 export default function HomePageParallax() {
     const [scrollY, setScrollY] = useState(0);
     const [, setMounted] = useState(false);
-    const session = useAuthStore((state) => state.session);
+    const session = useSession();
 
     // Awareness interactive slider (t CO2/an)
     const [slider, setSlider] = useState(9);

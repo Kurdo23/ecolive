@@ -59,7 +59,9 @@ export default function ResponsiveNavbar() {
             } else {
                 setDisplayNewNav(false);
             }
+
         })();
+
     }, [fetchUser, isAuthenticated]);
 
     const shellBase =

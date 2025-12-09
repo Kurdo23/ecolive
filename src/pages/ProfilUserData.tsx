@@ -6,6 +6,8 @@ import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 import React, {useState, useEffect} from "react";
 import {useUserStore} from "@/store/useUserRepoStore.ts";
 import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import { useUserId, useAccessToken } from "@/hooks/useAuth.ts";
+
 function ProfilUserData() {
 
     const [email, setEmail] = useState("");
@@ -15,18 +17,19 @@ function ProfilUserData() {
     const [mdp, setMdp] = useState("");
     const [mdpConf, setMdpConf] = useState("");
 
+    const userId = useUserId();
+    const accessToken = useAccessToken();
     const updateUser = useUserStore((state) => state.updateUser)
     const updatePassword = useAuthStore((state) => state.updatePassword);
     const fetchUser = useUserStore((state) => state.fetchUser);
     const user = useUserStore((state) => state.currentUser);
-    const session = useAuthStore((state) => state.session)
     const navigate = useNavigate();
 
     useEffect(() => {
-        if(session?.user.id && session.access_token){
-            fetchUser(session.user.id ,session.access_token);
+        if(userId){
+            fetchUser();
         }
-    }, [fetchUser, session?.user.id, session?.access_token]);
+    }, [fetchUser, userId]);
 
     useEffect(() => {
         if (user && email === "" && nom === "" && prenom === "" && pseudo === "") {
@@ -53,7 +56,7 @@ function ProfilUserData() {
         }
 
         if(mdp === mdpConf){
-            if(user?.idUser && session?.access_token ) {
+            if(user?.idUser && accessToken ) {
                 const userProfilUpdated: UserProfil = {
                     idUser: user.idUser,
                     name: nom,
@@ -69,7 +72,7 @@ function ProfilUserData() {
                     avatar: user?.avatar
                 };
 
-                updateUser(userProfilUpdated, session.access_token);
+                updateUser(userProfilUpdated, accessToken);
                 updatePassword(mdp);
 
                 alert("Compte bien modifié")

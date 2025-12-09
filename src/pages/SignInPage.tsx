@@ -30,8 +30,8 @@ function SignInPage() {
 
         // Récupère l'état actuel du store
         const { emailConfirmed } = useAuthStore.getState();
-        const getSessionUser = sessionUser();
 
+        const getSessionUser = sessionUser();
         // Cas 1 : email non confirmé
         if (!emailConfirmed) {
             toast.error("Vérifier vos identifiant ou valider votre compte via le lien envoyé par email avant de vous connecter.");
@@ -45,18 +45,15 @@ function SignInPage() {
         }
 
         // Cas 3 : session valide, récupère le profil utilisateur
-        await fetchUser();
-        const userError = useUserStore.getState().error;
-
-        if (userError) {
+        const user = await fetchUser();
+        const error = useAuthStore.getState().error;
+        if (!user || error) {
             navigate("/setUpProfil");
             return;
         }
 
         navigate("/");
     };
-
-
 
     /**
      * Gère une connexion via Google

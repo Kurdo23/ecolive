@@ -13,7 +13,7 @@
  * ou, si l'utilisateur a déjà rempli un questionnaire, un bouton pour en commencer un nouveau.
  *
  * Elle utilise :
- * - `useAuthStore` pour récupérer la session et l'ID utilisateur.
+ * - `useUserId` pour récupérer l'ID de l'utilisateur connecté.
  * - `useQuestionaryStore` pour vérifier l'existence et l'état du questionnaire.
  * - `useNavigate` de `react-router-dom` pour rediriger vers le questionnaire si nécessaire.
  *
@@ -36,13 +36,12 @@ import EvolutionChart from "../components/Dashboard/EvolutionChart.tsx";
 import ReductionTips from "../components/Dashboard/ReductionTips.tsx";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useNavigate } from "react-router-dom";
+import { useUserId } from "@/hooks/useAuth.ts";
 
 export default function DashboardPage() {
-    const session = useAuthStore((state) => state.session);
-    const userId = session?.user?.id;
+    const userId = useUserId();
 
     const { hasQuestionary, loading, checkQuestionary, success } = useQuestionaryStore();
     const navigate = useNavigate();
