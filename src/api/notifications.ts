@@ -1,6 +1,6 @@
 import type { Notification } from "@/domain/types/Notification";
 import type { ApiErrorResponse } from "@/errors/ApiErrorResponse.ts";
-import {getAuthToken} from "@/api/AuthToken.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
@@ -8,7 +8,11 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
-    const token = await getAuthToken();
+    const token = AuthSessionManager.getAccessToken();
+
+    if (!token) {
+        throw new Error("Token d'authentification non disponible");
+    }
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         ...options,

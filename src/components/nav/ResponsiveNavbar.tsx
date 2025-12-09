@@ -13,6 +13,7 @@ import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { NotificationBell } from "@/components/notifications";
 import {useUserStore} from "@/store/useUserRepoStore.ts";
+import { useIsAuthenticated } from "@/hooks/useAuth.ts";
 
 const NAV_PUBLIC = [
     { to: "/", label: "Accueil", icon: Home },
@@ -31,11 +32,11 @@ export default function ResponsiveNavbar() {
     const [isExpanded, setIsExpanded] = useState(false);
     const [displayNewNav, setDisplayNewNav] = useState(false);
 
-    const session = useAuthStore((state) => state.session);
+    const isAuthenticated = useIsAuthenticated();
     const user = useUserStore((state) => state.currentUser)
     const fetchUser = useUserStore((state) => state.fetchUser);
     const logOut = useAuthStore((state) => state.logOut);
-    const navItems = session && user ? NAV_AUTH : NAV_PUBLIC;
+    const navItems = isAuthenticated && user ? NAV_AUTH : NAV_PUBLIC;
 
     useEffect(() => {
         const onScroll = () => {
@@ -48,10 +49,10 @@ export default function ResponsiveNavbar() {
     }, []);
 
     useEffect(() => {
-        if (!session) return
+        if (!isAuthenticated) return
 
         (async () => {
-            const user = await fetchUser(session.user.id, session.access_token);
+            const user = await fetchUser();
             if(user == null) return;
             if (user && !user.first_login) {
                 setDisplayNewNav(true);
@@ -59,7 +60,7 @@ export default function ResponsiveNavbar() {
                 setDisplayNewNav(false);
             }
         })();
-    }, [fetchUser, session]);
+    }, [fetchUser, isAuthenticated]);
 
     const shellBase =
         "fixed top-4 z-50 transition-all duration-300 ease-in-out";
@@ -111,7 +112,7 @@ export default function ResponsiveNavbar() {
 
                         <div className="h-5 w-px bg-gray-200" />
 
-                        {session && displayNewNav ? (
+                        {isAuthenticated && displayNewNav ? (
                             <>
                                 <NotificationBell />
                                 <NavLink to="/profil" className={hoverPill}>
@@ -175,7 +176,7 @@ export default function ResponsiveNavbar() {
 
                             <div className="h-px bg-gray-200 my-2" />
 
-                            {session ? (
+                            {isAuthenticated ? (
                                 <>
                                     {/* Notifications en mobile */}
                                     <div className="px-3 py-2">

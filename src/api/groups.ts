@@ -2,8 +2,7 @@ import type{ Group } from "@/domain/interfaces/Group.ts";
 import type{ GroupWithRelations } from "@/domain/interfaces/GroupWithRelations.ts";
 import type{ CreateGroupPayload } from "@/domain/types/CreateGroupPayload.ts";
 import type{ JoinStatus } from "@/domain/types/JoinStatus.ts";
-import {getAuthToken} from "@/api/AuthToken.ts";
-import {getCurrentUserId} from "@/api/CurrentUser.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 import type {ApiErrorResponse} from "@/errors/ApiErrorResponse.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
@@ -12,7 +11,11 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
-    const token = await getAuthToken();
+    const token = AuthSessionManager.getAccessToken();
+
+    if (!token) {
+        throw new Error("Token d'authentification non disponible");
+    }
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         method : "GET",
@@ -31,6 +34,11 @@ async function apiFetch<T>(
     }
 
     if (!res.ok) {
+        // Log des erreurs 401 pour déboguer
+        if (res.status === 401) {
+            console.error("[API Groups] Erreur 401 - Token:", token ? "présent" : "absent", "Path:", path);
+        }
+
         const message =
             body && typeof body === "object" && "error" in body
                 ? (body as ApiErrorResponse).error
@@ -64,7 +72,11 @@ export async function fetchGroupById(
 export async function createGroup(
     payload: CreateGroupPayload
 ): Promise<Group> {
-    const userId = await getCurrentUserId();
+    const userId = AuthSessionManager.getUserId();
+
+    if (!userId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     return apiFetch<Group>("/groups", {
         method: "POST",
@@ -81,7 +93,11 @@ export async function createGroup(
  * La fonction edge renvoie { status: "member" | "pending" }
  */
 export async function joinGroup(idGroup: number): Promise<JoinStatus> {
-    const userId = await getCurrentUserId();
+    const userId = AuthSessionManager.getUserId();
+
+    if (!userId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     const result = await apiFetch<{ status: JoinStatus }>(
         `/groups/${idGroup}/join`,
@@ -100,7 +116,11 @@ export async function joinGroup(idGroup: number): Promise<JoinStatus> {
  * + newModeratorId (optionnel) : promouvoir ce membre avant de partir
  */
 export async function leaveGroup(idGroup: number, newModeratorId?: string): Promise<void> {
-    const userId = await getCurrentUserId();
+    const userId = AuthSessionManager.getUserId();
+
+    if (!userId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/groups/${idGroup}/leave`, {
         method: "POST",

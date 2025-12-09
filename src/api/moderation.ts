@@ -1,8 +1,7 @@
 import type {PendingRequest} from "@/domain/types/PendingRequest.ts";
 import type {UserSearchResult} from "@/domain/types/UserSearchResult.ts";
 import type {ApiErrorResponse} from "@/errors/ApiErrorResponse.ts";
-import {getCurrentUserId} from "@/api/CurrentUser.ts";
-import {getAuthToken} from "@/api/AuthToken.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
@@ -10,7 +9,11 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
-    const token = await getAuthToken();
+    const token = AuthSessionManager.getAccessToken();
+
+    if (!token) {
+        throw new Error("Token d'authentification non disponible");
+    }
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         method : "GET",
@@ -60,7 +63,11 @@ export async function fetchPendingRequests(idGroup: number): Promise<PendingRequ
  * + userId dans le body + moderatorId (l'admin qui approuve)
  */
 export async function approveMember(idGroup: number, userId: string): Promise<void> {
-    const moderatorId = await getCurrentUserId();
+    const moderatorId = AuthSessionManager.getUserId();
+
+    if (!moderatorId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/approve-member`, {
         method: "POST",
@@ -74,7 +81,11 @@ export async function approveMember(idGroup: number, userId: string): Promise<vo
  * + userId dans le body + moderatorId (l'admin qui rejette)
  */
 export async function rejectMember(idGroup: number, userId: string): Promise<void> {
-    const moderatorId = await getCurrentUserId();
+    const moderatorId = AuthSessionManager.getUserId();
+
+    if (!moderatorId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/reject-member`, {
         method: "POST",
@@ -88,7 +99,11 @@ export async function rejectMember(idGroup: number, userId: string): Promise<voi
  * + userId dans le body (membre à expulser) + moderatorId (l'admin qui expulse)
  */
 export async function kickMember(idGroup: number, userId: string): Promise<void> {
-    const moderatorId = await getCurrentUserId();
+    const moderatorId = AuthSessionManager.getUserId();
+
+    if (!moderatorId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/kick-member`, {
         method: "POST",
@@ -106,7 +121,11 @@ export async function toggleModerator(
     userId: string,
     isModerator: boolean
 ): Promise<void> {
-    const moderatorId = await getCurrentUserId();
+    const moderatorId = AuthSessionManager.getUserId();
+
+    if (!moderatorId) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/toggle-moderator`, {
         method: "POST",
@@ -133,7 +152,11 @@ export async function searchUsers(idGroup: number, query: string): Promise<UserS
  * Invite un utilisateur à rejoindre le groupe
  */
 export async function inviteUserToGroup(idGroup: number, userId: string): Promise<void> {
-    const invitedBy = await getCurrentUserId();
+    const invitedBy = AuthSessionManager.getUserId();
+
+    if (!invitedBy) {
+        throw new Error("Utilisateur non authentifié");
+    }
 
     await apiFetch<unknown>(`/moderation/groups/${idGroup}/invite-user`, {
         method: "POST",

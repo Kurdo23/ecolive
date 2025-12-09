@@ -4,9 +4,9 @@ import { useGroupsStore } from "@/store/useGroupsStore";
 import { useModerationStore } from "@/store/useModerationStore";
 import { JoinButton } from "@/components/groups/JoinButton";
 import { InviteMembersTab } from "@/components/groups/InviteMembersTab";
-import { useAuthStore } from "@/store/useAuthContextStore";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useUserId } from "@/hooks/useAuth.ts";
 import type { MembershipStatus } from "@/domain/types/MembershipStatus.ts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,7 @@ export default function GroupDetailPage() {
     const idGroup = id ? Number(id) : undefined;
     const { currentGroup, isLoadingDetails, detailsError, isLoadingAction, fetchGroupById, leaveGroup } = useGroupsStore();
     const { pendingRequests, isLoadingRequests, isLoadingAction: moderating, fetchPendingRequests, approveMember, rejectMember, kickMember, toggleModerator } = useModerationStore();
-    const session = useAuthStore((s) => s.session);
-    const currentUserId = session?.user?.id ?? "";
+    const currentUserId = useUserId() ?? "";
     const navigate = useNavigate();
     const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
 
