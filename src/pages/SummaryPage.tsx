@@ -53,7 +53,7 @@ import QuestionarySummary from "@/components/Question/QuestionarySummary";
 import { resetDashboardStores } from "@/utils/resetDashboardStores";
 
 export default function SummaryPage() {
-    const { session, initializing } = useAuthStore();
+    const isSessionExist = useAuthStore((state) => state.checkSessionExist);
     const { data, fetchComparisonData } = useComparisonStore();
     const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
     const { questionaryId, loading: loadingQuestionary, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
@@ -65,7 +65,7 @@ export default function SummaryPage() {
     }, [resetValidation, resetQuestionary]);
 
     useEffect(() => {
-        if (!session?.user?.id) return;
+        if (!isSessionExist) return;
 
         const userId = session.user.id;
 

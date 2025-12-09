@@ -3,9 +3,8 @@ import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import { LogIn } from "lucide-react";
 import type { UserProfil } from "@/domain/interfaces/UserProfil.ts";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useUserStore } from "@/store/useUserRepoStore.ts";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import {toast} from "sonner";
 
 function SetUpProfil() {
@@ -14,17 +13,7 @@ function SetUpProfil() {
     const [pseudo, setPseudo] = useState("");
 
     const addUser = useUserStore((state) => state.addUser);
-    const session = useAuthStore((state) => state.session);
-
     const navigate = useNavigate();
-
-    // Prévenir si pas de session
-    useEffect(() => {
-        if (!session?.user.id || !session?.access_token) {
-            toast.error("Impossible de récupérer la session. Veuillez vous reconnecter.");
-            navigate("/signin");
-        }
-    }, [navigate]);
 
     const handleCreateProfile = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -35,11 +24,11 @@ function SetUpProfil() {
         }
 
         const userProfil: UserProfil = {
-            idUser: session!.user.id,
+            idUser: "",
             name: prenom,
             lastname: nom,
             username: pseudo,
-            email: session!.user.email!,
+            email: "",
             avatar: "",
             isadmin: false,
             dateinscription: new Date(),
@@ -51,7 +40,7 @@ function SetUpProfil() {
         };
 
         try {
-            const success = await addUser(userProfil, session!.access_token);
+            const success = await addUser(userProfil);
             if (success) {
                 toast.success("Profil créé avec succès !");
                 navigate("/");
