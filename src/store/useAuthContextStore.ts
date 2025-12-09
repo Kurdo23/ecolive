@@ -1,12 +1,11 @@
-import { create } from "zustand";
-import type { Session } from "@supabase/supabase-js";
-import { authService } from "@/store/AuthService.ts";
+import {create} from "zustand";
+import * as AuthApi from "@/api/AuthApi.ts"
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 interface AuthState {
     error: string | null;
-    session: Session | null;
     emailConfirmed: boolean,
-    initializing: boolean;
+    checkSessionExist: () => boolean;
     initialize: () => Promise<() => void>;
     signIn: (email: string, password: string) => Promise<void>;
     signUp: (email: string, password: string) => Promise<string | void>;
@@ -17,55 +16,56 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set) => ({
     error: null,
-    session: null,
     emailConfirmed: false,
     initializing: true,
 
+    /**
+     *  Méthode qui vérifie si une session existe
+     */
+    checkSessionExist: () => {
+        const session = AuthSessionManager.getSession();
+        return session != null;
+    },
     /** Méthode utilisée dans le AuthProvider pour initialiser la session */
     initialize: async () => {
-        set({ initializing: true });
-        const { session, unsubscribe } = await authService.initializeSession();
-        set({ session, initializing: false });
-        return unsubscribe;
+        // met directement à jour AuthSessionManager
+        return await AuthApi.initializeSession();
     },
 
     signIn: async (email, password) => {
-        const result = await authService.signIn(email, password);
-        if (result.error) return set({ error: result.error });
-        set({ session: result.session, error: null, emailConfirmed: true });
+        const result = await AuthApi.signIn(email, password);
+        if (result) return set({ error: result.error });
+        set({
+            error: null,
+            emailConfirmed: true
+        });
     },
 
     signUp: async (email, password) => {
-        const result = await authService.signUp(email, password);
+        const result = await AuthApi.signUp(email, password);
         if (result.error) return set({ error: result.error });
-        set({ session: result.session, error: null });
+
+        set({ error: null });
+
         return result.userId;
     },
 
     signInWithGoogle: async () => {
-        const result = await authService.signInWithGoogle();
-        if (result) {
-            if (result.error) {
-                return set({ error: result.error });
-            }
-            set({ error: null });
-        }
+        const result = await AuthApi.signInWithGoogle();
+        if (result?.error) return set({ error: result.error });
+        set({ error: null });
     },
 
     logOut: async () => {
-        const result = await authService.logout();
-        if (result) {
-            if (result.error) {
-                return set({ error: result.error });
-            }
-        }
-        set({ session: null, error: null, emailConfirmed: false });
+        const result = await AuthApi.logout();
+        if (result?.error) return set({ error: result.error });
+
+        set({ error: null, emailConfirmed: false });
     },
 
     updatePassword: async (newPassword: string) => {
-        const result = await authService.updatePassword(newPassword);
-        if (result) {
-            if (result.error) return set({ error: result.error });
-        }
+        const result = await AuthApi.updatePassword(newPassword);
+        if (result?.error) return set({ error: result.error });
     }
+
 }));

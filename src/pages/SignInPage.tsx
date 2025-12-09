@@ -11,6 +11,7 @@ function SignInPage() {
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
     const fetchUser = useUserStore((state) => state.fetchUser);
+    const sessionUser = useAuthStore((state) => state.checkSessionExist);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -28,28 +29,23 @@ function SignInPage() {
         await signIn(email, password);
 
         // Récupère l'état actuel du store
-        const { session, error, emailConfirmed } = useAuthStore.getState();
+        const { emailConfirmed } = useAuthStore.getState();
+        const getSessionUser = sessionUser();
 
         // Cas 1 : email non confirmé
         if (!emailConfirmed) {
-            toast.error("Veuillez valider votre compte via le lien envoyé par email avant de vous connecter.");
+            toast.error("Vérifier vos identifiant ou valider votre compte via le lien envoyé par email avant de vous connecter.");
             return;
         }
 
-        // Cas 2 : mauvaise combinaison email / mot de passe ou autre erreur côté auth
-        if (error) {
-            toast.error("Erreur lors de la connexion. Vérifiez vos identifiants.");
-            return;
-        }
-
-        // Cas 3 : session non existante (devrait normalement être couvert par les deux précédents)
-        if (!session || !session.user) {
+        // Cas 2 : session non existante
+        if (!getSessionUser) {
             toast.error("Erreur lors de la connexion.");
             return;
         }
 
-        // Cas 4 : session valide, récupère le profil utilisateur
-        await fetchUser(session.user.id, session.access_token!);
+        // Cas 3 : session valide, récupère le profil utilisateur
+        await fetchUser();
         const userError = useUserStore.getState().error;
 
         if (userError) {

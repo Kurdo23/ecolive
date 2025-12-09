@@ -1,10 +1,13 @@
 import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 import {supabase} from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
+const token = AuthSessionManager.getAccessToken()
+const currentUserId = AuthSessionManager.getUserId()
 
 export class UserApi {
-    static async fetchUser(id: string, token: string) {
-        const res = await fetch(`${BASE_URL}/${id}`, {
+    static async fetchUser() {
+        const res = await fetch(`${BASE_URL}/${currentUserId}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -13,7 +16,7 @@ export class UserApi {
     }
 
 
-    static async fetchAll(token: string) {
+    static async fetchAll() {
         const res = await fetch(`${BASE_URL}/all`, {
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -22,7 +25,13 @@ export class UserApi {
         return res.json();
     }
 
-    static async addUser(user: UserProfil, token: string): Promise<boolean> {
+    static async addUser(user: UserProfil): Promise<boolean> {
+        const session = AuthSessionManager.getSession();
+        if(session?.user.id && session?.user.email){
+            user.idUser = session.user.id;
+            user.email = session.user.email;
+        }
+
         const res = await fetch(`${BASE_URL}/add`, {
             method: "POST",
             headers: {
@@ -42,7 +51,7 @@ export class UserApi {
         return true;
     }
 
-    static async updateUser(id: string, userUpdated: UserProfil, token: string) {
+    static async updateUser(id: string, userUpdated: UserProfil) {
         const res = await fetch(`${BASE_URL}/update/${id}`, {
             method: "PUT",
             headers: {
@@ -73,7 +82,7 @@ export class UserApi {
         return data.publicUrl;
     }
 
-    static async uploadAvatarImg(user: UserProfil, file: File, token: string) {
+    static async uploadAvatarImg(user: UserProfil, file: File) {
         try {
 
             // URL : <idUser>/<nom de l'image>
@@ -100,7 +109,7 @@ export class UserApi {
             const publicUrl = publicUrlData.publicUrl;
 
             // Mettre à jour l'utiilisateur avec sa nouvelle URL avatar
-            await this.updateUser(user.idUser, { ...user, avatar: filePath }, token);
+            await this.updateUser(user.idUser, { ...user, avatar: filePath });
 
             // Return l'URL pour afficher l'image dans le front (par exemple upload d'une nouvell photo de profil)
             return publicUrl;
