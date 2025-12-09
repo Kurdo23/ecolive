@@ -11,7 +11,7 @@ import RankingTable from "../components/Ranking/RankingTable";
 import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
 import { useRankingStore } from "@/store/useRankingStore.ts";
 import { useCompanyRankingStore } from "@/store/useCompanyRankingStore.ts";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { useUserId } from "@/hooks/useAuth.ts";
 
 export default function RankingPage() {
     const [view, setView] = useState<"users" | "companies">("users");
@@ -19,8 +19,7 @@ export default function RankingPage() {
     const [type, setType] = useState<"co2" | "effort">("co2");
     const [isInitialized, setIsInitialized] = useState(false);
 
-    const session = useAuthStore((state) => state.session);
-    const currentUserId = session?.user?.id ?? null;
+    const currentUserId = useUserId();
 
     const {
         users,
