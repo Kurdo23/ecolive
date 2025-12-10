@@ -8,7 +8,9 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
+    console.log("🔑 apiFetch: Récupération du token pour", path);
     const token = await AuthSessionManager.getAccessTokenAsync();
+    console.log("🔑 apiFetch: Token récupéré, envoi de la requête");
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
@@ -80,7 +82,9 @@ export async function acceptGroupInvitation(idGroup: number): Promise<void> {
  * Refuse une invitation à rejoindre un groupe
  */
 export async function declineGroupInvitation(idGroup: number): Promise<void> {
+    console.log("🌐 API: declineGroupInvitation appelée", { idGroup });
     await apiFetch<void>(`/notification/invitations/${idGroup}/decline`, {
         method: "POST",
     });
+    console.log("🌐 API: Requête de refus réussie");
 }
