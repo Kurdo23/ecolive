@@ -27,14 +27,11 @@ async function apiFetch<T>(
         // 204
     }
 
-    console.log("🔍 [apiFetch] Response status:", res.status, "Body:", body);
-
     if (!res.ok) {
         const message =
             body && typeof body === "object" && "error" in body
                 ? (body as ApiErrorResponse).error
                 : `Erreur API ${res.status}`;
-        console.error("❌ [apiFetch] Erreur:", message);
         throw new Error(message);
     }
 
@@ -46,11 +43,7 @@ async function apiFetch<T>(
  * Récupère la liste des demandes d'adhésion en attente pour un groupe
  */
 export async function fetchPendingRequests(idGroup: number): Promise<PendingRequest[]> {
-    console.log("🔍 [fetchPendingRequests] Appel pour le groupe:", idGroup);
-    console.log("🔍 [fetchPendingRequests] URL:", `${API_BASE_URL}/moderation/groups/${idGroup}/pending-requests`);
-    const result = await apiFetch<PendingRequest[]>(`/moderation/groups/${idGroup}/pending-requests`);
-    console.log("✅ [fetchPendingRequests] Résultat:", result);
-    return result;
+    return await apiFetch<PendingRequest[]>(`/moderation/groups/${idGroup}/pending-requests`);
 }
 
 /**
