@@ -51,12 +51,16 @@ import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
 import { resetDashboardStores } from "@/utils/resetDashboardStores";
+import {useSession, useUserId} from "@/hooks/useAuth.ts";
+
 
 export default function SummaryPage() {
+    const userId = useUserId();
+    const session = useSession();
     const isSessionExist = useAuthStore((state) => state.checkSessionExist);
     const { data, fetchComparisonData } = useComparisonStore();
     const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
-    const { questionaryId, loading: loadingQuestionary, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
+    const { questionaryId, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -67,16 +71,16 @@ export default function SummaryPage() {
     useEffect(() => {
         if (!isSessionExist) return;
 
-        const userId = session.user.id;
-
-        fetchComparisonData(userId);
-        fetchLastQuestionaryId(userId);
+        if (typeof userId === "string") {
+            fetchComparisonData(userId);
+        }
+        if (typeof userId === "string") {
+            fetchLastQuestionaryId(userId);
+        }
     }, [session, fetchComparisonData, fetchLastQuestionaryId]);
 
-    if (initializing || loadingQuestionary) return <p>Chargement...</p>;
     if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
 
-    const userId = session.user.id;
     const hasComparison = data.length > 0;
 
     const handleValidate = async () => {
