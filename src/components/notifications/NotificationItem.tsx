@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Users, CheckCircle, XCircle, ShieldCheck } from "lucide-react";
@@ -32,13 +32,6 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
   const [showDeclineDialog, setShowDeclineDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  console.log("✅ NotificationItem monté - VERSION MODIFIÉE avec Button");
-  console.log("📊 État du dialog:", { showDeclineDialog, isLoading });
-
-  useEffect(() => {
-    console.log("🔄 showDeclineDialog a changé:", showDeclineDialog);
-  }, [showDeclineDialog]);
-
   // Fonction pour accepter l'invitation
   const handleAccept = async () => {
     if (notification.type !== "group_invitation") return;
@@ -60,26 +53,18 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
 
   // Fonction pour confirmer le refus
   const handleDeclineConfirm = async () => {
-    console.log("🔴 handleDeclineConfirm appelée", { notificationType: notification.type });
-
-    if (notification.type !== "group_invitation") {
-      console.log("⚠️ Type de notification incorrect:", notification.type);
-      return;
-    }
+    if (notification.type !== "group_invitation") return;
 
     setIsLoading(true);
     try {
       const data = notification.data as GroupInvitationData;
-      console.log("📤 Envoi de la requête de refus", { idGroup: data.idGroup, notificationId: notification.id });
-
       await declineGroupInvitation(data.idGroup, notification.id);
 
-      console.log("✅ Refus réussi");
       toast.info(`Vous avez refusé l'invitation à ${data.groupName}`);
       setShowDeclineDialog(false);
       onClose();
     } catch (error) {
-      console.error("❌ Erreur lors du refus:", error);
+      console.error("Erreur lors du refus:", error);
       toast.error("Erreur lors du refus de l'invitation");
     } finally {
       setIsLoading(false);
@@ -198,10 +183,8 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
                   size="sm"
                   variant="outline"
                   onClick={(e) => {
-                    console.log("⚠️ Clic sur bouton Refuser - ouverture du dialog");
                     e.stopPropagation();
                     setShowDeclineDialog(true);
-                    console.log("⚠️ Dialog ouvert, showDeclineDialog =", true);
                   }}
                   disabled={isLoading}
                   className="border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all"
@@ -220,7 +203,7 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
 
       {/* Dialog de confirmation pour refuser */}
       <AlertDialog open={showDeclineDialog} onOpenChange={setShowDeclineDialog}>
-        <AlertDialogContent onClick={() => console.log("🎯 CLIC DANS LE DIALOG CONTENT")}>
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Refuser cette invitation ?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -232,28 +215,20 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={isLoading}
-              onClick={() => console.log("❌ Clic sur Annuler")}
-            >
+            <AlertDialogCancel disabled={isLoading}>
               Annuler
             </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={(e) => {
-                console.log("🖱️ CLIC SUR LE BOUTON REFUSER DÉTECTÉ !", e);
-                console.log("🖱️ Event target:", e.target);
-                console.log("🖱️ Current target:", e.currentTarget);
+            <AlertDialogAction
+              disabled={isLoading}
+              className="bg-red-600 text-white hover:bg-red-700"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 handleDeclineConfirm();
               }}
-              onMouseDown={() => console.log("👇 MouseDown sur bouton refuser")}
-              onMouseUp={() => console.log("👆 MouseUp sur bouton refuser")}
-              disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700"
             >
-              {console.log("🎨 Rendu du bouton:", { isLoading })}
               {isLoading ? "Refus en cours..." : "Oui, refuser"}
-            </Button>
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

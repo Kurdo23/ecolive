@@ -90,13 +90,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   // Refuser une invitation de groupe
   declineGroupInvitation: async (idGroup: number, notificationId: string) => {
-    console.log("🏪 Store: declineGroupInvitation appelée", { idGroup, notificationId });
     set({ isLoadingAction: true, error: null });
     try {
-      console.log("🏪 Store: Appel de l'API de refus");
       await apiDeclineInvitation(idGroup);
 
-      console.log("🏪 Store: API réussie, retrait de la notification");
       // Retirer la notification de la liste
       set((state) => ({
         notifications: state.notifications.filter(n => n.id !== notificationId),
@@ -107,7 +104,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const message = error instanceof Error
         ? error.message
         : "Erreur lors du refus";
-      console.error("🏪 Store: Erreur lors du refus:", error);
+      console.error("Erreur lors du refus:", error);
       set({ error: message, isLoadingAction: false });
       throw error;
     }
