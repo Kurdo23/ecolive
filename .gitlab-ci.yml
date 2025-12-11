@@ -1,4 +1,5 @@
 #Nommer les différents stages
+#Ajout de cette ligne pour le push dans main
 stages:
   - build
   - test
