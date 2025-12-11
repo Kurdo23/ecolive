@@ -4,21 +4,15 @@ import { LogIn } from "lucide-react";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
-import { useUserStore } from "@/store/useUserRepoStore.ts";
-import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
-
+import {toast} from "sonner";
 function SignUpPage() {
     const [email, setEmail] = useState("");
-    const [nom, setNom] = useState("");
-    const [prenom, setPrenom] = useState("");
-    const [pseudo, setPseudo] = useState("");
     const [mdp, setMdp] = useState("");
     const [mdpConf, setMdpConf] = useState("");
 
     const signUp = useAuthStore((state) => state.signUp);
-    const signUpUserData = useUserStore((state) => state.addUser);
+    const storeError = useAuthStore((state) => state.error);
     const navigate = useNavigate();
-    const session = useAuthStore((state) => state.session);
 
     /**
      * Permet de gérer l'inscription d'un utilisateur en base de donnée
@@ -29,44 +23,28 @@ function SignUpPage() {
         e.preventDefault();
 
         if (mdp !== mdpConf) {
-            alert("Les mots de passe ne correspondent pas !");
+            toast.error("Les mots de passe ne correspondent pas !");
             return;
         }
 
-        // Permet l'ajout en BD dans la table User (AUTHENTIFICATION) de Supabase
-        const uid = await signUp(email, mdp);
-
-        const userProfil: UserProfil = {
-            idUser: uid!,
-            name: nom,
-            lastname: prenom,
-            email: email,
-            username: pseudo,
-            isadmin: false,
-            dateinscription: new Date(),
-            lastmodified: new Date(),
-            last_sign_in_at: new Date(),
-            isSoftDelete: false,
-            xp: 0,
-            avatar: ""
-        };
-
-        // Permet l'ajout en BD dans NOTRE table User (Stockage des données personnel) dans notre BD Supabase
-        if (!session?.access_token) {
-            alert("Impossible de récupérer la session. Veuillez vous reconnecter.");
+        // Regex pour vérifier mot de passe : min 6 caractères, une majuscule, une minuscule, un chiffre
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/;
+        if (!passwordRegex.test(mdp)) {
+            toast.error("Le mot de passe doit contenir au moins 6 caractères, une majuscule, une minuscule et un chiffre.");
             return;
         }
-        await signUpUserData(userProfil, session.access_token);
 
-        const storeError = useAuthStore.getState().error;
+        // Ajout en BD dans la table Auth de Supabase
+        await signUp(email, mdp);
 
         if (!storeError) {
-            alert("Compte créé avec succès !");
+            toast.success("Compte créé avec succès, veuilliez valider votre compte via mail !");
             navigate("/");
         } else {
-            alert("Une erreur est survenue lors de la création du compte, veuillez recommencer.");
+            toast.error("Une erreur est survenue lors de la création du compte, veuillez recommencer.");
         }
     };
+
 
     return (
         <div className="flex items-center justify-center min-h-screen p-4">
@@ -84,33 +62,6 @@ function SignUpPage() {
                         name="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                    />
-
-                    <InputSignInUp
-                        typeInput="text"
-                        placeholderInput="Nom"
-                        id="nom"
-                        name="nom"
-                        value={nom}
-                        onChange={(e) => setNom(e.target.value)}
-                    />
-
-                    <InputSignInUp
-                        typeInput="text"
-                        placeholderInput="Prénom"
-                        id="prenom"
-                        name="prenom"
-                        value={prenom}
-                        onChange={(e) => setPrenom(e.target.value)}
-                    />
-
-                    <InputSignInUp
-                        typeInput="text"
-                        placeholderInput="Pseudo"
-                        id="pseudo"
-                        name="pseudo"
-                        value={pseudo}
-                        onChange={(e) => setPseudo(e.target.value)}
                     />
 
                     <InputSignInUp

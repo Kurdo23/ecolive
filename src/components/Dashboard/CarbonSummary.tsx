@@ -35,7 +35,7 @@ export default function CarbonSummary({ userId, includeSimulation = false }: Car
     return (
         <div className="flex flex-col items-center justify-center space-y-4">
             <div className="text-3xl font-bold text-green-700 text-center">
-                {total.toFixed(2)} tCO₂/mois
+                {total.toFixed(2)} kgCO₂/mois
             </div>
             <ul className="list-disc list-inside text-center">
                 {categories.map((c) => (

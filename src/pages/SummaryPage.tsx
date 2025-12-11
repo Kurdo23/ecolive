@@ -13,6 +13,7 @@
  * Hooks utilisés :
  * - `useComparisonStore` : récupère les données de comparaison entre questionnaires.
  * - `useValidateQuestionaryStore` : gère la validation du questionnaire.
+ * - `useLastQuestionaryStore` : récupère l'ID du dernier questionnaire.
  * - `useAuthStore` : récupère l'utilisateur connecté.
  *
  * Composants utilisés :
@@ -37,64 +38,48 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useComparisonStore } from "@/store/useComparisonStore.ts";
 import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
+import { useLastQuestionaryStore } from "@/store/useLastQuestionaryStore";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useNavigate } from "react-router-dom";
 import CategoryChart from "@/components/Dashboard/CategoryChart";
 import EvolutionChart from "@/components/Dashboard/EvolutionChart";
 import ComparisonChart from "@/components/Question/ComparisonChart";
 import QuestionarySummary from "@/components/Question/QuestionarySummary";
+import { resetDashboardStores } from "@/utils/resetDashboardStores";
+import {useSession, useUserId} from "@/hooks/useAuth.ts";
+
 
 export default function SummaryPage() {
-    const { session, /*initializing*/ } = useAuthStore();
+    const userId = useUserId();
+    const session = useSession();
+    const isSessionExist = useAuthStore((state) => state.checkSessionExist);
     const { data, fetchComparisonData } = useComparisonStore();
-    const { validating, success, validateQuestionary, reset } = useValidateQuestionaryStore();
-    const [questionaryId, setQuestionaryId] = useState<number | null>(null);
+    const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
+    const { questionaryId, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
     const navigate = useNavigate();
 
-    console.log(success)
-    //if (initializing) return <p>Chargement...</p>;
+    useEffect(() => {
+        resetValidation();
+        resetQuestionary();
+    }, [resetValidation, resetQuestionary]);
+
+    useEffect(() => {
+        if (!isSessionExist) return;
+
+        if (typeof userId === "string") {
+            fetchComparisonData(userId);
+        }
+        if (typeof userId === "string") {
+            fetchLastQuestionaryId(userId);
+        }
+    }, [session, fetchComparisonData, fetchLastQuestionaryId]);
+
     if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
-
-    const userId = session.user.id;
-
-    useEffect(() => {
-        reset();
-    }, [reset]);
-
-    useEffect(() => {
-        fetchComparisonData(userId);
-
-        const fetchQuestionaryId = async () => {
-            try {
-                const response = await fetch(
-                    `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/getLastQuestionaryId`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                        },
-                        body: JSON.stringify({ userId }),
-                    }
-                );
-
-                if (!response.ok) throw new Error("Impossible de récupérer le dernier questionnaire");
-
-                const result = await response.json();
-                setQuestionaryId(result.idQuestionary);
-            } catch (err) {
-                console.error("Erreur fetchQuestionaryId:", err);
-                setQuestionaryId(null);
-            }
-        };
-
-        fetchQuestionaryId();
-    }, [userId, fetchComparisonData]);
 
     const hasComparison = data.length > 0;
 
@@ -102,6 +87,7 @@ export default function SummaryPage() {
         if (!questionaryId) return;
         try {
             await validateQuestionary(questionaryId);
+            resetDashboardStores();
             navigate("/dashboard");
         } catch (err) {
             console.error("Erreur lors de la validation :", err);
@@ -123,13 +109,21 @@ export default function SummaryPage() {
                         </TabsTrigger>
                     </TabsList>
 
-                    <button
-                        onClick={handleValidate}
-                        className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-                        disabled={validating || !questionaryId}
-                    >
-                        {validating ? "Validation en cours..." : "Valider le questionnaire"}
-                    </button>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => navigate("/dashboard")}
+                            className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+                        >
+                            Quitter
+                        </button>
+                        <button
+                            onClick={handleValidate}
+                            className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                            disabled={validating || !questionaryId}
+                        >
+                            {validating ? "Validation en cours..." : "Valider le questionnaire"}
+                        </button>
+                    </div>
                 </div>
 
                 <TabsContent value="summary">

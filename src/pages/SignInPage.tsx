@@ -4,12 +4,14 @@ import {LogIn} from "lucide-react";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import {useUserStore} from "@/store/useUserRepoStore.ts";
+import {toast} from "sonner";
 
 function SignInPage() {
-    const error = useAuthStore((state) => state.error);
-
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
+    const fetchUser = useUserStore((state) => state.fetchUser);
+    const sessionUser = useAuthStore((state) => state.checkSessionExist);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -21,14 +23,36 @@ function SignInPage() {
      *
      * @param e l'évènement du formulaire (pour éviter le refresh en cas d'erreur)
      */
-    const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const handleLoginOrSignupForm = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault(); // Empêche le refresh du form
+        // Connexion
         await signIn(email, password);
 
-        const currentError = useAuthStore.getState().error;
-        if (!currentError) {
-            navigate("/");
+        // Récupère l'état actuel du store
+        const { emailConfirmed } = useAuthStore.getState();
+
+        const getSessionUser = sessionUser();
+        // Cas 1 : email non confirmé
+        if (!emailConfirmed) {
+            toast.error("Vérifier vos identifiant ou valider votre compte via le lien envoyé par email avant de vous connecter.");
+            return;
         }
+
+        // Cas 2 : session non existante
+        if (!getSessionUser) {
+            toast.error("Erreur lors de la connexion.");
+            return;
+        }
+
+        // Cas 3 : session valide, récupère le profil utilisateur
+        const user = await fetchUser();
+        const error = useAuthStore.getState().error;
+        if (!user || error) {
+            navigate("/setUpProfil");
+            return;
+        }
+
+        navigate("/");
     };
 
     /**
@@ -51,7 +75,7 @@ function SignInPage() {
                     Se connecter 🔐
                 </p>
 
-                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleSignIn}>
+                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleLoginOrSignupForm}>
                     <InputSignInUp
                         typeInput="email"
                         placeholderInput="Email"
@@ -72,12 +96,6 @@ function SignInPage() {
 
                     <ButtonEvent textButton="Se connecter" typeButton="submit"/>
                 </form>
-
-                {error && (
-                    <p className="mt-4 text-red-600 font-semibold text-center">
-                        {error}
-                    </p>
-                )}
 
                 <div className="w-full flex items-center gap-4 my-6">
                     <div className="h-px flex-1 bg-gray-300"/>

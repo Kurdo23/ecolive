@@ -1,7 +1,7 @@
 import './App.css'
 import {RouterProvider} from "react-router-dom";
 import {router} from "@/routes.tsx";
-import {AuthProvider} from '@/pages/AuthProvider.tsx';
+import {AuthProvider} from '@/provider/AuthProvider.tsx';
 import { Toaster } from "@/components/ui/sonner";
 
 export default function App() {

@@ -35,5 +35,6 @@ export async function getCarbonSummary(
         throw new Error(error.message);
     }
 
+
     return data!;
 }

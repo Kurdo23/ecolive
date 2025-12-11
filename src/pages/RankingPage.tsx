@@ -1,68 +1,63 @@
 /**
- * Page de classement pour les utilisateurs et les entreprises.
- *
- * Cette page permet :
- * - De basculer entre le classement des utilisateurs et des entreprises.
- * - De rechercher des utilisateurs ou entreprises via la barre de recherche.
- * - De filtrer les utilisateurs par type : "CO₂" ou "Effort".
- * - D'afficher les données sous forme de tableau avec pagination.
- *
- * Fonctionnalités principales :
- * - Pagination avec nombre de lignes fixe (`PAGE_SIZE = 8`).
- * - Tri des utilisateurs selon le type sélectionné.
- * - Tri des entreprises par empreinte carbone totale.
- * - Mise en surbrillance de l'utilisateur connecté dans le classement.
- *
- * Composants utilisés :
- * - `SearchBar` pour filtrer les résultats.
- * - `TypeToggle` pour basculer entre CO₂ et Effort.
- * - `RankingTable` pour afficher les utilisateurs.
- * - `CompanyRankingTable` pour afficher les entreprises.
- * - `Pagination` pour naviguer entre les pages.
- *
- * Hooks utilisés :
- * - `useRankingStore` pour récupérer les utilisateurs classés.
- * - `useCompanyRankingStore` pour récupérer les entreprises classées.
- * - `useAuthStore` pour récupérer l'utilisateur connecté.
- *
- * @returns JSX de la page de classement.
- *
- * @example
- * ```tsx
- * <RankingPage />
- * ```
+ * Page de classement pour les utilisateurs et les entreprises avec scroll infini.
  */
 
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import SearchBar from "../components/Ranking/SearchBar";
 import TypeToggle from "../components/Ranking/TypeToggle";
 import RankingTable from "../components/Ranking/RankingTable";
 import CompanyRankingTable from "../components/Ranking/CompanyRankingTable";
-import Pagination from "../components/Ranking/Pagination";
 import { useRankingStore } from "@/store/useRankingStore.ts";
 import { useCompanyRankingStore } from "@/store/useCompanyRankingStore.ts";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
-
-const PAGE_SIZE = 8;
+import { useUserId } from "@/hooks/useAuth.ts";
 
 export default function RankingPage() {
     const [view, setView] = useState<"users" | "companies">("users");
     const [query, setQuery] = useState("");
     const [type, setType] = useState<"co2" | "effort">("co2");
-    const [page, setPage] = useState(1);
+    const [isInitialized, setIsInitialized] = useState(false);
 
-    const session = useAuthStore((state) => state.session);
-    const currentUserId = session?.user?.id ?? null;
+    const currentUserId = useUserId();
 
-    const { users, loading, error, fetchUserRanks } = useRankingStore();
-    const { companies, loading: companyLoading, error: companyError, fetchCompanies } = useCompanyRankingStore();
+    const {
+        users,
+        loading: userLoading,
+        error: userError,
+        hasMore: userHasMore,
+        fetchMore: fetchMoreUsers,
+        reset: resetUsers,
+        setSortBy
+    } = useRankingStore();
+
+    const {
+        companies,
+        loading: companyLoading,
+        error: companyError,
+        hasMore: companyHasMore,
+        fetchMore: fetchMoreCompanies,
+        reset: resetCompanies
+    } = useCompanyRankingStore();
+
+    const observerRef = useRef<IntersectionObserver | null>(null);
+    const loadMoreRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        fetchUserRanks();
-        fetchCompanies();
-    }, [fetchUserRanks, fetchCompanies]);
+        if (!isInitialized) {
+            resetUsers();
+            resetCompanies();
+            fetchMoreUsers();
+            fetchMoreCompanies();
+            setIsInitialized(true);
+        }
+    }, [isInitialized]);
+
+    useEffect(() => {
+        if (isInitialized) {
+            setSortBy(type);
+        }
+    }, [type, isInitialized]);
 
     const filteredUsers = useMemo(() => {
         return users.filter((u) =>
@@ -70,41 +65,53 @@ export default function RankingPage() {
         );
     }, [users, query]);
 
-    const sortedUsers = useMemo(() => {
-        const copy = [...filteredUsers];
-        if (type === "co2") {
-            copy.sort((a, b) => (a.monthly_avg ?? Infinity) - (b.monthly_avg ?? Infinity));
-        } else {
-            copy.sort((a, b) => (b.effort ?? 0) - (a.effort ?? 0));
-        }
-        return copy;
-    }, [filteredUsers, type]);
-
-    const paginatedUsers = sortedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) =>
             c.name.toLowerCase().includes(query.toLowerCase())
         );
     }, [companies, query]);
 
-    const sortedCompanies = useMemo(() => {
-        return [...filteredCompanies].sort(
-            (a, b) => (a.totalCarbon ?? 0) - (b.totalCarbon ?? 0)
-        );
-    }, [filteredCompanies]);
+    const handleObserver = useCallback((entries: IntersectionObserverEntry[]) => {
+        const [target] = entries;
+        if (target.isIntersecting) {
+            if (view === "users" && userHasMore && !userLoading) {
+                fetchMoreUsers();
+            } else if (view === "companies" && companyHasMore && !companyLoading) {
+                fetchMoreCompanies();
+            }
+        }
+    }, [view, userHasMore, userLoading, companyHasMore, companyLoading, fetchMoreUsers, fetchMoreCompanies]);
 
-    const paginatedCompanies = sortedCompanies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    useEffect(() => {
+        if (observerRef.current) observerRef.current.disconnect();
 
-    const total = view === "users" ? sortedUsers.length : sortedCompanies.length;
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        observerRef.current = new IntersectionObserver(handleObserver, {
+            root: null,
+            rootMargin: "200px",
+            threshold: 0.1,
+        });
 
-    if (loading || companyLoading) return <div>Chargement...</div>;
-    if (error || companyError) return <div className="text-red-500">{error ?? companyError}</div>;
+        if (loadMoreRef.current) {
+            observerRef.current.observe(loadMoreRef.current);
+        }
+
+        return () => {
+            if (observerRef.current) {
+                observerRef.current.disconnect();
+            }
+        };
+    }, [handleObserver]);
+
+    const loading = view === "users" ? userLoading : companyLoading;
+    const error = view === "users" ? userError : companyError;
+    const hasData = view === "users" ? users.length > 0 : companies.length > 0;
+    const isInitialLoad = !isInitialized || (loading && !hasData);
+
+    if (error) return <div className="text-red-500 p-6">{error}</div>;
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
-            {/* ——————— TOGGLE ——————— */}
+            {/* TOGGLE */}
             <div className="flex gap-4 mb-4">
                 <button
                     className={`px-4 py-2 rounded shadow-sm transition-colors ${
@@ -112,10 +119,7 @@ export default function RankingPage() {
                             ? "bg-green-500 text-white hover:bg-green-600"
                             : "bg-gray-200 text-gray-800 hover:bg-gray-300"
                     }`}
-                    onClick={() => {
-                        setView("users");
-                        setPage(1);
-                    }}
+                    onClick={() => setView("users")}
                 >
                     Classement Utilisateurs
                 </button>
@@ -126,34 +130,25 @@ export default function RankingPage() {
                             ? "bg-green-500 text-white hover:bg-green-600"
                             : "bg-gray-200 text-gray-800 hover:bg-gray-300"
                     }`}
-                    onClick={() => {
-                        setView("companies");
-                        setPage(1);
-                    }}
+                    onClick={() => setView("companies")}
                 >
                     Classement Entreprises
                 </button>
             </div>
 
-            {/* ——————— SEARCH + FILTER ——————— */}
+            {/* SEARCH + FILTER */}
             {view === "users" && (
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
                     <div className="flex items-center gap-4 w-full md:w-auto">
                         <SearchBar
                             value={query}
-                            onChange={(v) => {
-                                setQuery(v);
-                                setPage(1);
-                            }}
+                            onChange={setQuery}
                             placeholder="Rechercher un utilisateur"
                         />
 
                         <TypeToggle
                             type={type}
-                            setType={(t) => {
-                                setType(t);
-                                setPage(1);
-                            }}
+                            setType={setType}
                         />
                     </div>
                 </div>
@@ -163,41 +158,43 @@ export default function RankingPage() {
                 <div className="flex mb-4 w-full md:w-80">
                     <SearchBar
                         value={query}
-                        onChange={(v) => {
-                            setQuery(v);
-                            setPage(1);
-                        }}
+                        onChange={setQuery}
                         placeholder="Rechercher une entreprise"
                     />
                 </div>
             )}
 
-            {/* ——————— TABLE ——————— */}
-            <div className="bg-white shadow rounded border">
-                {view === "users" ? (
-                    <RankingTable
-                        rows={paginatedUsers}
-                        offset={(page - 1) * PAGE_SIZE}
-                        currentUserId={currentUserId}
-                    />
-                ) : (
-                    <CompanyRankingTable
-                        rows={paginatedCompanies}
-                        offset={(page - 1) * PAGE_SIZE}
-                    />
-                )}
-            </div>
-
-            {/* ——————— PAGINATION ——————— */}
-            <div className="flex items-center justify-between mt-4">
-                <div className="text-sm text-gray-600">
-                    {Math.min((page - 1) * PAGE_SIZE + 1, total)} -{" "}
-                    {Math.min(page * PAGE_SIZE, total)} de {total}{" "}
-                    {view === "users" ? "utilisateurs" : "entreprises"}
+            {/* TABLE */}
+            {isInitialLoad ? (
+                <div className="bg-white shadow rounded border p-8 flex justify-center items-center">
+                    <div className="text-gray-600">Chargement des données...</div>
                 </div>
+            ) : (
+                <div className="bg-white shadow rounded border">
+                    {view === "users" ? (
+                        <RankingTable
+                            rows={filteredUsers}
+                            offset={0}
+                            currentUserId={currentUserId}
+                        />
+                    ) : (
+                        <CompanyRankingTable
+                            rows={filteredCompanies}
+                            offset={0}
+                        />
+                    )}
+                </div>
+            )}
 
-                <Pagination page={page} setPage={setPage} totalPages={totalPages} />
-            </div>
+            {/* LOADING INDICATOR & OBSERVER TARGET */}
+            {!isInitialLoad && (
+                <div ref={loadMoreRef} className="flex justify-center py-4">
+                    {loading && <div className="text-gray-600">Chargement...</div>}
+                    {!loading && (view === "users" ? !userHasMore : !companyHasMore) && (
+                        <div className="text-gray-500">Fin du classement</div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

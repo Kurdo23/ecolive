@@ -231,9 +231,9 @@ const AdminChallengeManagement: React.FC = () => {
                 {/* En-tête */}
                 <div className="flex justify-between items-start">
                     <div className="space-y-2">
-                        <h1 className="text-3xl font-bold text-slate-900">Gestion des défis</h1>
+                        <h1 className="text-3xl font-bold text-slate-900">Gestion des badges et défis</h1>
                         <p className="text-slate-600">
-                            Créez, modifiez et gérez les défis disponibles pour les utilisateurs
+                            Créez, modifiez et gérez les défis et badges disponibles pour les utilisateurs
                         </p>
                     </div>
                     <Button onClick={() => setIsCreateDialogOpen(true)} className="bg-green-600 hover:bg-green-700">
@@ -266,7 +266,7 @@ const AdminChallengeManagement: React.FC = () => {
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total participants</CardTitle>
+                            <CardTitle className="text-sm font-medium">Badges créé</CardTitle>
                             <Target className="h-4 w-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
@@ -276,15 +276,6 @@ const AdminChallengeManagement: React.FC = () => {
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Brouillons</CardTitle>
-                            <Calendar className="h-4 w-4 text-gray-600" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{challenges.filter(c => c.status === 'draft').length}</div>
-                        </CardContent>
-                    </Card>
                 </div>
 
                 {/* Liste des défis */}

@@ -1,10 +1,14 @@
 import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 import {supabase} from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
 
 export class UserApi {
-    static async fetchUser(id: string, token: string) {
-        const res = await fetch(`${BASE_URL}/${id}`, {
+    static async fetchUser() {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+        const currentUserId = await AuthSessionManager.getUserIdAsync();
+
+        const res = await fetch(`${BASE_URL}/${currentUserId}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -13,7 +17,9 @@ export class UserApi {
     }
 
 
-    static async fetchAll(token: string) {
+    static async fetchAll() {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+
         const res = await fetch(`${BASE_URL}/all`, {
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -22,12 +28,20 @@ export class UserApi {
         return res.json();
     }
 
-    static async addUser(user: UserProfil, token: string): Promise<boolean> {
+    static async addUser(user: UserProfil): Promise<boolean> {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+        const session = AuthSessionManager.getSession();
+
+        if(session?.user.id && session?.user.email){
+            user.idUser = session.user.id;
+            user.email = session.user.email;
+        }
+
         const res = await fetch(`${BASE_URL}/add`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": token
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify(user)
         });
@@ -42,34 +56,75 @@ export class UserApi {
         return true;
     }
 
-    static async createStorageUser(userId: string) {
-        try {
-            const emptyFile = new Blob([""], { type: "text/plain" });
+    static async updateUser(id: string, userUpdated: UserProfil) {
+        const token = await AuthSessionManager.getAccessTokenAsync();
 
-            const { data, error } = await supabase.storage
-                .from("avatars")
-                .upload(userId, emptyFile, { upsert: true });
+        const res = await fetch(`${BASE_URL}/update/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(userUpdated),
+        });
 
-            if (error) {
-                console.error("Erreur lors de la création de l'espace utilisateur :", error.message);
-                return { success: false, error: error.message };
-            }
+        const data = await res.json();
 
-            return { success: true, data };
-        } catch (err) {
-            console.error("Erreur inattendue :", err);
-            return { success: false, error: (err as Error).message };
+        if (!res.ok || data.success === false) {
+            console.error("Erreur updateUser:", data.error || "Erreur inconnue");
+            return { success: false, error: data.error };
         }
+
+        return { success: true, user: data.user };
     }
 
-    static getAvatarUrl(userId: string) {
-        const {data} = supabase.storage.from("avatars").getPublicUrl(userId);
+    static async getAvatarUrl(url: string) {
+        const {data} = supabase.storage.from("avatars").getPublicUrl(url);
 
         if (!data?.publicUrl) {
-            console.error("Impossible de récupérer l'URL publique pour l'avatar :", userId);
+            console.error("Impossible de récupérer la photo de profil !");
             return null;
         }
 
         return data.publicUrl;
     }
+
+    static async uploadAvatarImg(user: UserProfil, file: File) {
+        try {
+
+            // URL : <idUser>/<nom de l'image>
+            const filePath = `${user.idUser}/${file.name}`;
+
+            /**
+             *  URL complète : avatar/<idUser>/<nom de l'image>, le upsert true remplace l'image si elle existe déjà
+             */
+            const {error: uploadError } = await supabase.storage.from("avatars").upload(filePath, file, {upsert: true});
+
+            if (uploadError) {
+                console.error("Erreur lors de l'upload de l'avatar :", uploadError.message);
+                return null;
+            }
+
+            // Récupère l'url pour afficher dans le front l'image si besoin (return)
+            const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+
+            if (!publicUrlData?.publicUrl) {
+                console.error("Impossible de récupérer l'image !");
+                return null;
+            }
+
+            const publicUrl = publicUrlData.publicUrl;
+
+            // Mettre à jour l'utiilisateur avec sa nouvelle URL avatar
+            await this.updateUser(user.idUser, { ...user, avatar: filePath });
+
+            // Return l'URL pour afficher l'image dans le front (par exemple upload d'une nouvell photo de profil)
+            return publicUrl;
+
+        } catch (e) {
+            console.error("Erreur inattendue :", e);
+            return null;
+        }
+    }
+
 }

@@ -12,7 +12,7 @@ import type { QuestionaryAnswers } from "@/domain/interfaces/QuestionaryAnswers.
  * - Le succès de la soumission (`success`)
  * - La présence d'un questionnaire existant (`hasQuestionary`)
  */
-export const useQuestionaryStore = create<QuestionaryState>((set, /*get*/) => ({
+export const useQuestionaryStore = create<QuestionaryState>((set,) => ({
     /** Indique si le store est en cours de chargement */
     loading: false,
     /** Message d'erreur en cas de problème */

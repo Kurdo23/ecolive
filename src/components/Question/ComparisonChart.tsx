@@ -19,11 +19,13 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } fro
  * <ComparisonChart userId="user_123" />
  * ```
  */
-export default function ComparisonChart({ userId }: { userId: string }) {
+export default function ComparisonChart({ userId }: { userId: string | null }) {
     const { data, loading, error, fetchComparisonData } = useComparisonStore();
 
     useEffect(() => {
-        fetchComparisonData(userId);
+        if (typeof userId === "string") {
+            fetchComparisonData(userId);
+        }
     }, [userId, fetchComparisonData]);
 
     return (

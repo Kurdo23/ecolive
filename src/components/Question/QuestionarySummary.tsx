@@ -18,11 +18,13 @@ import { useQuestionarySummaryStore } from "@/store/useQuestionarySummaryStore.t
  * <QuestionarySummary userId="user_123" />
  * ```
  */
-export default function QuestionarySummary({ userId }: { userId: string }) {
+export default function QuestionarySummary({ userId }: { userId: string | null }) {
     const { answers, loading, error, fetchSummary } = useQuestionarySummaryStore();
 
     useEffect(() => {
-        fetchSummary(userId);
+        if (typeof userId === "string") {
+            fetchSummary(userId);
+        }
     }, [userId, fetchSummary]);
 
     if (loading) return <p>Chargement du résumé...</p>;

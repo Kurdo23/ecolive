@@ -13,7 +13,7 @@
  * ou, si l'utilisateur a déjà rempli un questionnaire, un bouton pour en commencer un nouveau.
  *
  * Elle utilise :
- * - `useAuthStore` pour récupérer la session et l'ID utilisateur.
+ * - `useUserId` pour récupérer l'ID de l'utilisateur connecté.
  * - `useQuestionaryStore` pour vérifier l'existence et l'état du questionnaire.
  * - `useNavigate` de `react-router-dom` pour rediriger vers le questionnaire si nécessaire.
  *
@@ -35,17 +35,18 @@ import CategoryChart from "../components/Dashboard/CategoryChart.tsx";
 import EvolutionChart from "../components/Dashboard/EvolutionChart.tsx";
 import ReductionTips from "../components/Dashboard/ReductionTips.tsx";
 import { motion } from "framer-motion";
-import { useEffect } from "react";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { useEffect, useState } from "react";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useNavigate } from "react-router-dom";
+import { useUserId } from "@/hooks/useAuth.ts";
 
 export default function DashboardPage() {
-    const session = useAuthStore((state) => state.session);
-    const userId = session?.user?.id;
+    const userId = useUserId();
 
     const { hasQuestionary, loading, checkQuestionary, success } = useQuestionaryStore();
     const navigate = useNavigate();
+
+    const [dashboardKey, setDashboardKey] = useState(0);
 
     useEffect(() => {
         if (userId) {
@@ -54,8 +55,16 @@ export default function DashboardPage() {
     }, [userId, checkQuestionary]);
 
     useEffect(() => {
+        if (userId) {
+            checkQuestionary(userId);
+            setDashboardKey(prev => prev + 1);
+        }
+    }, [userId]);
+
+    useEffect(() => {
         if (success && userId) {
             checkQuestionary(userId);
+            setDashboardKey(prev => prev + 1);
         }
     }, [success, userId, checkQuestionary]);
 
@@ -76,8 +85,8 @@ export default function DashboardPage() {
             <div className="flex flex-col items-center justify-center text-center p-10 space-y-4">
                 <h2 className="text-2xl font-semibold">Bienvenue !</h2>
                 <p className="text-gray-700 max-w-lg">
-                    Pour accéder à votre tableau de bord, vous devez d’abord remplir votre
-                    questionnaire d’empreinte carbone.
+                    Pour accéder à votre tableau de bord, vous devez d'abord remplir votre
+                    questionnaire d'empreinte carbone.
                 </p>
                 <button
                     onClick={() => navigate("/questionary-intro")}
@@ -90,7 +99,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div key={dashboardKey} className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="col-span-1 lg:col-span-2 shadow-md rounded-2xl">
                 <CardHeader className="flex flex-col items-center gap-3">
                     <CardTitle className="text-xl font-semibold flex items-center gap-3 justify-center text-center">

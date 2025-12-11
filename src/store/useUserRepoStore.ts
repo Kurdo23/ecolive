@@ -6,60 +6,70 @@ interface UserState {
     currentUser: UserProfil | null;
     users: UserProfil[] | null;
     error: string | null;
-    avatarUrl: string | null;
+    avatarUrl: string | undefined;
 
-    fetchUser: (id: string, token: string) => void;
-    fetchAll: (token: string) => void;
-    addUser: (user: UserProfil, token: string) => Promise<boolean>;
-    creatStorageAvatar: (userId: string) => void;
-    getAvatarUrl: (userId: string) => void;
+    fetchUser: () => Promise<UserProfil>;
+    fetchAll: () => void;
+    addUser: (user: UserProfil) => Promise<boolean>;
+    updateUser: (user: UserProfil) => void;
+    uploadAvatar: (user: UserProfil, file : File) => void;
+    getAvatarUrl: (userAvatarUrl: string) => void;
 }
 
 export const useUserStore = create<UserState>((set) => ({
     currentUser: null,
     users: null,
     error: null,
-    avatarUrl: null,
+    avatarUrl: undefined,
 
-    fetchUser: async (id, token) => {
-        const user = await UserApi.fetchUser(id, token);
-        if (!user) set({ error: "Impossible de récupérer l'utilisateur" });
-        else set({ currentUser: user, error: null });
+    fetchUser: async () => {
+        const result = await UserApi.fetchUser();
+        if (result.error) {
+            set({error: result.error, currentUser: null});
+            return null;
+        }
+        set({currentUser: result, error: null});
+        return result;
     },
-
-    fetchAll: async (token: string) => {
-        const allUsers = await UserApi.fetchAll(token);
+    fetchAll: async () => {
+        const allUsers = await UserApi.fetchAll();
         if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
         else set({ users: allUsers, error: null });
     },
 
-    addUser: async (user, token) => {
-        const success = await UserApi.addUser(user, token);
+    addUser: async (user) => {
+        const success = await UserApi.addUser(user);
         if (!success) set({ error: "Impossible d'ajouter l'utilisateur" });
         else set({ error: null });
         return success;
     },
 
-    creatStorageAvatar: async (userId) => {
-        const result = await UserApi.createStorageUser(userId);
-        if (!result.success) set({ error: result.error || "Erreur lors de la création de l'espace avatar" });
-        else set({ error: null });
-        return result;
+    uploadAvatar: async (user: UserProfil, file : File) => {
+        const result = await UserApi.uploadAvatarImg(user, file);
+        if (!result) set({ error: "Erreur lors de la création de l'espace avatar" });
+        else set({ avatarUrl: result, error: null });
     },
 
-    getAvatarUrl: async (userId) => {
+    updateUser: async (user: UserProfil) => {
+        const result = await UserApi.updateUser(user.idUser, user);
+        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
+    },
+
+    getAvatarUrl: async (userAvatarUrl) => {
         try {
-            const url = UserApi.getAvatarUrl(userId);
+            const url = await UserApi.getAvatarUrl(userAvatarUrl);
 
             if (!url) {
-                set({ error: "Impossible de récupérer l'avatar", avatarUrl: null });
+                set({ error: "Impossible de récupérer l'avatar", avatarUrl: undefined });
                 return;
             }
 
             set({ avatarUrl: url, error: null });
+
         } catch (err) {
             console.error(err);
-            set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: null });
+            set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: undefined });
         }
     },
+
 }));
