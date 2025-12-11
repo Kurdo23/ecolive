@@ -68,11 +68,7 @@ export async function fetchGroupById(
 export async function createGroup(
     payload: CreateGroupPayload
 ): Promise<Group> {
-    const userId = AuthSessionManager.getUserId();
-
-    if (!userId) {
-        throw new Error("Utilisateur non authentifié");
-    }
+    const userId = await AuthSessionManager.getUserIdAsync();
 
     return apiFetch<Group>("/groups", {
         method: "POST",
@@ -89,11 +85,7 @@ export async function createGroup(
  * La fonction edge renvoie { status: "member" | "pending" }
  */
 export async function joinGroup(idGroup: number): Promise<JoinStatus> {
-    const userId = AuthSessionManager.getUserId();
-
-    if (!userId) {
-        throw new Error("Utilisateur non authentifié");
-    }
+    const userId = await AuthSessionManager.getUserIdAsync();
 
     const result = await apiFetch<{ status: JoinStatus }>(
         `/groups/${idGroup}/join`,
@@ -112,11 +104,7 @@ export async function joinGroup(idGroup: number): Promise<JoinStatus> {
  * + newModeratorId (optionnel) : promouvoir ce membre avant de partir
  */
 export async function leaveGroup(idGroup: number, newModeratorId?: string): Promise<void> {
-    const userId = AuthSessionManager.getUserId();
-
-    if (!userId) {
-        throw new Error("Utilisateur non authentifié");
-    }
+    const userId = await AuthSessionManager.getUserIdAsync();
 
     await apiFetch<unknown>(`/groups/${idGroup}/leave`, {
         method: "POST",
