@@ -85,7 +85,9 @@ deploy:production:
     - echo "Déploiement vers Cloudflare Pages..."
     - echo "token is ${CLOUDFLARE_API_TOKEN} or $CLOUDFLARE_API_TOKEN"
     - echo "account is ${CLOUDFLARE_ACCOUNT_ID} or $CLOUDFLARE_ACCOUNT_ID"
-    - npx wrangler pages deploy dist --project-name=ecolive --branch=main
+    - ls -la dist/
+    - wrangler whoami
+    - wrangler pages deploy dist --project-name=ecolive --branch=main
     - echo "✅ Déploiement de la version ${CI_COMMIT_TAG} réussi!"
   dependencies:
     - build
