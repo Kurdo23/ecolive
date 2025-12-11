@@ -80,6 +80,8 @@ deploy:production:
 
   script:
     - echo "Installation de Wrangler..."
+    - echo "API TOKEN ${CLOUDFLARE_API_TOKEN}"
+    - echo "ACCOUNT ID ${CLOUDFLARE_ACCOUNT_ID}"
     - npm install -g wrangler
     - echo "Déploiement vers Cloudflare Pages..."
     - npx wrangler pages deploy dist --project-name=ecolive --branch=main
