@@ -1,4 +1,4 @@
 export interface EvolutionChartProps {
-    userId: string;
+    userId: string | null;
     includeSimulation?: boolean;
 }

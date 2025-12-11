@@ -63,7 +63,8 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
       toast.info(`Vous avez refusé l'invitation à ${data.groupName}`);
       setShowDeclineDialog(false);
       onClose();
-    } catch {
+    } catch (error) {
+      console.error("Erreur lors du refus:", error);
       toast.error("Erreur lors du refus de l'invitation");
     } finally {
       setIsLoading(false);
@@ -214,13 +215,19 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={isLoading}>
+              Annuler
+            </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeclineConfirm}
               disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-red-600 text-white hover:bg-red-700"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleDeclineConfirm();
+              }}
             >
-              Oui, refuser
+              {isLoading ? "Refus en cours..." : "Oui, refuser"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

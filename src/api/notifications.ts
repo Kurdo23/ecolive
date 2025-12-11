@@ -8,11 +8,7 @@ async function apiFetch<T>(
     path: string,
     options: RequestInit = {},
 ): Promise<T> {
-    const token = AuthSessionManager.getAccessToken();
-
-    if (!token) {
-        throw new Error("Token d'authentification non disponible");
-    }
+    const token = await AuthSessionManager.getAccessTokenAsync();
 
     const res = await fetch(`${API_BASE_URL}${path}`, {
         ...options,

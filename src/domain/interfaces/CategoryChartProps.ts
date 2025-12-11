@@ -1,4 +1,4 @@
 export interface CategoryChartProps {
-    userId: string;
+    userId: string | null;
     includeSimulation?: boolean;
 }

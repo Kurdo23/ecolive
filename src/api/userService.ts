@@ -2,35 +2,24 @@ import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
 import {supabase} from "@/api/supabaseClient.ts";
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
-const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export class UserApi {
     static async fetchUser() {
-        const token = AuthSessionManager.getAccessToken()
-        const currentUserId = AuthSessionManager.getUserId()
+        const token = await AuthSessionManager.getAccessTokenAsync();
+        const currentUserId = AuthSessionManager.getUserId();
 
         const res = await fetch(`${BASE_URL}/${currentUserId}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
         });
-
         return res.json();
     }
 
-    static async checkUserExist(){
-        const currentUserId = AuthSessionManager.getUserId()
-        const res = await fetch(`${BASE_URL}/${currentUserId}`, {
-            headers: {
-                Authorization: `Bearer ${ANON_KEY}`,
-            },
-        });
-
-        return res.json();
-    }
 
     static async fetchAll() {
-        const token = AuthSessionManager.getAccessToken()
+        const token = await AuthSessionManager.getAccessTokenAsync();
+
         const res = await fetch(`${BASE_URL}/all`, {
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -40,8 +29,9 @@ export class UserApi {
     }
 
     static async addUser(user: UserProfil): Promise<boolean> {
-        const token = AuthSessionManager.getAccessToken()
+        const token = await AuthSessionManager.getAccessTokenAsync();
         const session = AuthSessionManager.getSession();
+
         if(session?.user.id && session?.user.email){
             user.idUser = session.user.id;
             user.email = session.user.email;
@@ -67,7 +57,8 @@ export class UserApi {
     }
 
     static async updateUser(id: string, userUpdated: UserProfil) {
-        const token = AuthSessionManager.getAccessToken()
+        const token = await AuthSessionManager.getAccessTokenAsync();
+
         const res = await fetch(`${BASE_URL}/update/${id}`, {
             method: "PUT",
             headers: {

@@ -27,18 +27,15 @@ export const useModerationStore = create<ModerationState>((set) => ({
 
     // Récupérer les demandes d'adhésion en attente
     fetchPendingRequests: async (idGroup: number) => {
-        console.log("🔍 [useModerationStore] fetchPendingRequests appelé avec idGroup:", idGroup);
         set({ isLoadingRequests: true, requestsError: null, currentGroupId: idGroup });
         try {
-            console.log("🔍 [useModerationStore] Appel de apiFetchPendingRequests...");
             const data = await apiFetchPendingRequests(idGroup);
-            console.log("✅ [useModerationStore] Données reçues:", data);
             set({ pendingRequests: data, isLoadingRequests: false });
         } catch (error) {
             const message = error instanceof Error
                 ? error.message
                 : "Erreur inconnue lors du chargement des demandes";
-            console.error("❌ [useModerationStore] Erreur:", error);
+            console.error("Erreur lors du chargement des demandes:", error);
             set({ requestsError: message, isLoadingRequests: false });
         }
     },

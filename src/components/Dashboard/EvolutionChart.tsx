@@ -25,7 +25,9 @@ export default function EvolutionChart({ userId, includeSimulation = false }: Ev
     const { data, loading, error, fetchEvolutionData } = useEvolutionStore();
 
     useEffect(() => {
-        fetchEvolutionData(userId, includeSimulation);
+        if (typeof userId === "string") {
+            fetchEvolutionData(userId, includeSimulation);
+        }
     }, [fetchEvolutionData, userId, includeSimulation]);
 
     if (loading) return <p>Chargement du graphique...</p>;

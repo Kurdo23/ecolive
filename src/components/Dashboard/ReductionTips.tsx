@@ -1,11 +1,11 @@
 import { Lightbulb, Loader2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useUserAdvicesStore } from "@/store/useUserAdvicesStore";
-import { useAuthStore } from "@/store/useAuthContextStore";
 import { Alert } from "@/components/ui/alert";
+import {useSession} from "@/hooks/useAuth.ts";
 
 export default function ReductionTips() {
-    const session = useAuthStore((state) => state.session);
+    const session = useSession();
     const userId = session?.user?.id;
 
     const { advices, loading, error, fetchAdvices } = useUserAdvicesStore();

@@ -3,7 +3,6 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuestionStore } from "@/store/useQuestionStore.ts";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
-import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -12,10 +11,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Question } from "@/domain/types/Question.ts";
+import {useSession} from "@/hooks/useAuth.ts";
 
 export default function QuestionaryForm() {
     const navigate = useNavigate();
-    const { session, initializing } = useAuthStore();
+    const session = useSession();
     const { questions, categories, loading, error, fetchQuestions, lastAnswers, fetchLastAnswers} = useQuestionStore();
     const {
         submitQuestionary,
@@ -94,9 +94,6 @@ export default function QuestionaryForm() {
             setActiveCategory(validCategories[0].name);
         }
     }, [validCategories, activeCategory]);
-
-
-    if (initializing) return <Skeleton className="h-12 w-full" />;
 
     if (!session) {
         return (

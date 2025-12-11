@@ -104,7 +104,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const message = error instanceof Error
         ? error.message
         : "Erreur lors du refus";
-      console.error(error);
+      console.error("Erreur lors du refus:", error);
       set({ error: message, isLoadingAction: false });
       throw error;
     }
