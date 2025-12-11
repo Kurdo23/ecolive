@@ -1,137 +1,94 @@
-# Configuration de test simple pour vérifier le runner
-test_runner:
-  tags:
-    - ue19
-  script:
-    - echo "Hello from runner"
-    - echo "Runner fonctionne correctement!"
+#Nommer les différents stages
+#Ajout de cette ligne pour le push dans main
+stages:
+  - build
+  - test
+  - deploy
 
-# ==================== CONFIGURATION COMPLÈTE (COMMENTÉE) ====================
-# Décommente tout le bloc ci-dessous une fois que le runner fonctionne
-#
-# stages:
-#   - build
-#   - test
-#   - deploy
-#
-# variables:
-#   NODE_VERSION: "24"
-#
-# # Cache des dépendances pour accélérer les builds
-# cache:
-#   key: ${CI_COMMIT_REF_SLUG}
-#   paths:
-#     - node_modules/
-#     - .npm/
-#
-# # Stage 1: Build de l'application React
-# build:
-#   stage: build
-#   image: node:24
-#   tags:
-#     - ue19
-#   script:
-#     - echo "Installation des dépendances..."
-#     - npm ci --cache .npm --prefer-offline
-#     - echo "Build de l'application..."
-#     - npm run build
-#   artifacts:
-#     paths:
-#       - build/
-#     expire_in: 1 hour
-#   only:
-#     - main
-#     - develop
-#     - tags
-#
-# # Stage 2a: Tests unitaires et d'intégration
-# test:unit:
-#   stage: test
-#   image: node:24
-#   tags:
-#     - ue19
-#   script:
-#     - echo "Installation des dépendances..."
-#     - npm ci --cache .npm --prefer-offline
-#     - echo "Exécution des tests unitaires et d'intégration..."
-#     - npm run test -- --coverage --watchAll=false
-#   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
-#   artifacts:
-#     reports:
-#       coverage_report:
-#         coverage_format: cobertura
-#         path: coverage/cobertura-coverage.xml
-#     paths:
-#       - coverage/
-#     expire_in: 1 week
-#   dependencies:
-#     - build
-#   only:
-#     - main
-#     - tags
-#
-# # Stage 2b: Tests E2E (en parallèle avec tests unitaires)
-# test:e2e:
-#   stage: test
-#   image: mcr.microsoft.com/playwright:v1.40.0-jammy
-#   tags:
-#     - ue19
-#   script:
-#     - echo "Installation des dépendances..."
-#     - npm ci --cache .npm --prefer-offline
-#     - echo "Démarrage du serveur de test..."
-#     - npx serve -s build -l 3000 &
-#     - sleep 5
-#     - echo "Exécution des tests E2E..."
-#     - npx playwright test
-#   artifacts:
-#     when: always
-#     paths:
-#       - playwright-report/
-#       - test-results/
-#     expire_in: 1 week
-#   dependencies:
-#     - build
-#   only:
-#     - main
-#     - tags
-#
-# # Stage 3: Déploiement vers Cloudflare Pages (seulement avec tags)
-# deploy:production:
-#   stage: deploy
-#   image: node:24
-#   tags:
-#     - ue19
-#   script:
-#     - echo "Installation de Wrangler..."
-#     - npm install -g wrangler
-#     - echo "Déploiement vers Cloudflare Pages..."
-#     - npx wrangler pages deploy build --project-name=ecolive --branch=main
-#     - echo "✅ Déploiement de la version $CI_COMMIT_TAG réussi!"
-#   dependencies:
-#     - build
-#     - test:unit
-#     - test:e2e
-#   only:
-#     - tags
-#   environment:
-#     name: production
-#     url: https://ecolive.mondomaine.me
-#
-# # Déploiement de preview pour les branches de développement
-# deploy:preview:
-#   stage: deploy
-#   image: node:24
-#   tags:
-#     - ue19
-#   script:
-#     - echo "Installation de Wrangler..."
-#     - npm install -g wrangler
-#     - echo "Déploiement preview vers Cloudflare Pages..."
-#     - npx wrangler pages deploy build --project-name=ecolive --branch=$CI_COMMIT_REF_NAME
-#   dependencies:
-#     - build
-#   only:
-#     - develop
-#   environment:
-#     name: preview/$CI_COMMIT_REF_NAME
+variables:
+  NODE_VERSION: "24"
+
+# Cache des dépendances pour accélérer les builds
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+    - .npm/
+
+# Stage 1: Build de l'application React
+build:
+  stage: build
+  image: node:24
+  tags:
+    - ue25
+  variables:
+    VITE_SUPABASE_ANON_KEY: $VITE_SUPABASE_ANON_KEY
+    VITE_SUPABASE_URL: $VITE_SUPABASE_URL
+    VITE_SUPABASE_FUNCTIONS_URL: $VITE_SUPABASE_FUNCTIONS_URL
+  script:
+    - echo "Installation des dépendances..."
+    - npm ci --cache .npm --prefer-offline
+    - echo "Build de l'application..."
+    - npm run build
+
+  #Artifacts dist utilisé aussi car on utilise vite et wrangler ne trouve pas ce qu'il faut juste avec le build
+  # les artifacts permettent de propager de l'info dans la pipeline
+  artifacts:
+    paths:
+      - build/
+      - dist/
+    expire_in: 1 hour
+  only:
+    - tags
+
+# Stage 2a: Tests unitaires et d'intégration
+#test:unit:
+  #stage: test
+  #image: node:24
+  #tags:
+  #  - ue25
+  #script:
+  #  - echo "Installation des dépendances..."
+  #  - npm ci --cache .npm --prefer-offline
+  #  - echo "Exécution des tests unitaires et d'intégration..."
+  #  - echo "remove passwith no test for the following -- --coverage --watchAll=false"
+  #  - npm run test -- --passWithNoTests --watchAll=false
+  #coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  #artifacts:
+  #  reports:
+  #    coverage_report:
+  #      coverage_format: cobertura
+  #      path: coverage/cobertura-coverage.xml
+  #  paths:
+  #    - coverage/
+  #  expire_in: 1 week
+  #dependencies:
+  #  - build
+  #only:
+  #  - tags
+
+
+# Stage 3: Déploiement vers Cloudflare Pages (seulement avec tags)
+deploy:production:
+  stage: deploy
+  image: node:24
+  tags:
+    - ue25
+  variables:
+    CLOUDFLARE_API_TOKEN: $CLOUDFLARE_API_TOKEN
+    CLOUDFLARE_ACCOUNT_ID: $CLOUDFLARE_ACCOUNT_ID
+
+  script:
+    - echo "Installation de Wrangler..."
+    - npm install -g wrangler
+    - echo "Déploiement vers Cloudflare Pages..."
+    - npx wrangler pages deploy dist --project-name=ecolive --branch=main
+    - echo "✅ Déploiement de la version ${CI_COMMIT_TAG} réussi!"
+  dependencies:
+    - build
+    #- test:unit
+  only:
+    - tags
+  environment:
+    name: production
+    url: https://ecolive.axelsokolik.me
