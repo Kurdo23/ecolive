@@ -1,0 +1,1 @@
+export type MembershipStatus = "none" | "member" | "pending";
