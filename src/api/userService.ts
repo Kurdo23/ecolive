@@ -6,7 +6,7 @@ const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/users";
 export class UserApi {
     static async fetchUser() {
         const token = await AuthSessionManager.getAccessTokenAsync();
-        const currentUserId = AuthSessionManager.getUserId();
+        const currentUserId = await AuthSessionManager.getUserIdAsync();
 
         const res = await fetch(`${BASE_URL}/${currentUserId}`, {
             headers: {

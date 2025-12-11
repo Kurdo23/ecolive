@@ -42,6 +42,29 @@ class AuthSessionManager {
     static getUserId(): string | null {
         return this._session?.user?.id ?? null;
     }
+
+    /**
+     * Récupère l'ID utilisateur de manière asynchrone.
+     * Si la session n'est pas en mémoire, va la chercher directement dans Supabase.
+     * Cette méthode garantit la disponibilité de l'ID même si la session n'est pas encore initialisée.
+     */
+    static async getUserIdAsync(): Promise<string> {
+        // Si l'ID est déjà en mémoire, le retourner
+        if (this._session?.user?.id) {
+            return this._session.user.id;
+        }
+
+        // Sinon, aller chercher la session dans Supabase
+        const { data, error } = await supabase.auth.getSession();
+        if (error || !data.session?.user?.id) {
+            throw new Error("Utilisateur non authentifié");
+        }
+
+        // Mettre à jour la session en mémoire
+        this.setSession(data.session);
+
+        return data.session.user.id;
+    }
 }
 
 export default AuthSessionManager;
