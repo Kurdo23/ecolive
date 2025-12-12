@@ -1,10 +1,11 @@
 import type {Badge} from "@/domain/interfaces/Badge.ts";
-
+import AuthSessionManager from "@/api/AuthSessionManager.ts"
 const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/badges";
 
 export class BadgeApi {
 
-    static async fetchUserBadges(idUser: string, token: string) {
+    static async fetchUserBadges(idUser: string) {
+        const token = AuthSessionManager.getAccessToken()
         const res = await fetch(`${BASE_URL}/user/${idUser}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -13,7 +14,9 @@ export class BadgeApi {
         return res.json();
     }
 
-    static async addBadge(badge: Badge, token: string): Promise<boolean> {
+    static async addBadge(badge: Badge): Promise<boolean> {
+        const token = AuthSessionManager.getAccessToken()
+
         const res = await fetch(`${BASE_URL}/add`, {
             method: "POST",
             headers: {
@@ -33,7 +36,8 @@ export class BadgeApi {
         return true;
     }
 
-    static async linkBadgeToUser(idUser: string, idBadge: string, token: string): Promise<boolean> {
+    static async linkBadgeToUser(idUser: string, idBadge: string): Promise<boolean> {
+        const token = AuthSessionManager.getAccessToken();
         const res = await fetch(`${BASE_URL}/link`, {
             method: "POST",
             headers: {
@@ -58,9 +62,10 @@ export class BadgeApi {
             description?: string;
             idChallenge?: string;
             badgeDate?: string;
-        },
-        token: string
+        }
     ): Promise<boolean> {
+        const token = AuthSessionManager.getAccessToken()
+
         const res = await fetch(`${BASE_URL}/${idBadge}`, {
             method: "PUT",
             headers: {
@@ -81,7 +86,9 @@ export class BadgeApi {
     }
 
     // DELETE /badges/:idBadge
-    static async deleteBadge(idBadge: string, token: string): Promise<boolean> {
+    static async deleteBadge(idBadge: string): Promise<boolean> {
+        const token = AuthSessionManager.getAccessToken()
+
         const res = await fetch(`${BASE_URL}/${idBadge}`, {
             method: "DELETE",
             headers: {

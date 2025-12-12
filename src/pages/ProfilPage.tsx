@@ -42,7 +42,7 @@ function ProfilPage() {
         const file = event.target.files?.[0];
         if (!file || !user || !accessToken) return;
 
-        uploadAvatar(user, file, accessToken);
+        uploadAvatar(user, file);
     };
 
     return (
