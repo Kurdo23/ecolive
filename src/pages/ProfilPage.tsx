@@ -3,11 +3,10 @@ import { useUserStore } from "@/store/useUserRepoStore.ts";
 import {useEffect} from "react";
 import { useBadgeStore } from "@/store/useBadgeStore.ts";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { useUserId, useAccessToken } from "@/hooks/useAuth.ts";
+import { useUserId } from "@/hooks/useAuth.ts";
 
 function ProfilPage() {
     const userId = useUserId();
-    const accessToken = useAccessToken();
     const fetchUser = useUserStore((state) => state.fetchUser);
     const fetchUserAvatar = useUserStore((state) => state.getAvatarUrl);
     const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges);
@@ -27,10 +26,10 @@ function ProfilPage() {
     }, [userId, fetchUser]);
 
     useEffect(() => {
-        if (userId && accessToken) {
-            fetchBadgeUser(userId, accessToken);
+        if (userId) {
+            fetchBadgeUser(userId);
         }
-    }, [userId, fetchBadgeUser, accessToken]);
+    }, [userId, fetchBadgeUser]);
 
     useEffect(() => {
         if (user?.avatar) {
@@ -40,7 +39,7 @@ function ProfilPage() {
 
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (!file || !user || !accessToken) return;
+        if (!file || !user) return;
 
         uploadAvatar(user, file);
     };
