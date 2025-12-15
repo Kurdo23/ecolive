@@ -108,9 +108,8 @@ export default function ChallengeDetailPage() {
         );
     }
 
-    // TODO: Vérifier si l'utilisateur est modérateur du groupe
-    // Pour l'instant, on affiche toujours les actions admin
-    const isAdmin = true;
+    // Vérifier si l'utilisateur est modérateur du groupe
+    const isAdmin = currentChallenge.userIsModerator;
 
     return (
         <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">

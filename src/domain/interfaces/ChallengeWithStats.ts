@@ -17,6 +17,9 @@ export interface ChallengeWithStats extends Challenge {
         completedDate: string | null; // ISO 8601
     } | null;
 
+    // Permissions de l'utilisateur
+    userIsModerator: boolean;
+
     // Top validateurs récents
     recentValidators: Array<{
         idUser: string;
