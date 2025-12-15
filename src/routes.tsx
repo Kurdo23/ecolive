@@ -13,6 +13,8 @@ import GroupDetailPage from "@/pages/groups/GroupDetailPage.tsx";
 import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
 import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 import SetUpProfil from "@/pages/SetUpProfil.tsx";
+import ProfilPage from "@/pages/ProfilPage.tsx";
+
 
 import CreateChallengePage from "@/pages/challenges/CreateChallengePage.tsx";
 import ChallengeDetailPage from "@/pages/challenges/ChallengeDetailPage.tsx";
@@ -42,6 +44,8 @@ export const router = createBrowserRouter([
             { path : "challenges/:idChallenge", element : <ChallengeDetailPage />},
             { path : "challenges/:idChallenge/edit", element : <EditChallengePage />},
             { path : "setUpProfil", element : <SetUpProfil />},
+            { path : "profil", element : <ProfilPage />},
+
 
         ],
     },
