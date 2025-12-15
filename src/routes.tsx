@@ -14,6 +14,10 @@ import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
 import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 import SetUpProfil from "@/pages/SetUpProfil.tsx";
 
+import CreateChallengePage from "@/pages/challenges/CreateChallengePage.tsx";
+import ChallengeDetailPage from "@/pages/challenges/ChallengeDetailPage.tsx";
+import EditChallengePage from "@/pages/challenges/EditChallengePage.tsx";
+
 // todo import HomePage from "@/pages/HomePage"; version simple
 
 
@@ -34,6 +38,9 @@ export const router = createBrowserRouter([
             { path : "groups", element : <GroupsListPage />},
             { path : "groups/:id", element : <GroupDetailPage />},
             { path : "groups/create", element : <CreateGroupPage />},
+            { path : "groups/:idGroup/challenges/create", element : <CreateChallengePage />},
+            { path : "challenges/:idChallenge", element : <ChallengeDetailPage />},
+            { path : "challenges/:idChallenge/edit", element : <EditChallengePage />},
             { path : "setUpProfil", element : <SetUpProfil />},
 
         ],
