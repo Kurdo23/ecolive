@@ -114,9 +114,9 @@ export default function ResponsiveNavbar() {
 
                         <div className="h-5 w-px bg-gray-200" />
 
-                        {isAuthenticated && displayNewNav ? (
+                        {isAuthenticated && user ? (
                             <>
-                                <NotificationBell />
+                                {displayNewNav && <NotificationBell />}
                                 <NavLink to="/profil" className={hoverPill}>
                                     <User2 className="w-5 h-5" /> Profil
                                 </NavLink>
