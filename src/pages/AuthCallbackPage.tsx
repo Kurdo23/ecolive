@@ -4,6 +4,7 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import AuthSessionManager from "@/api/AuthSessionManager";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent";
+import AuthBackground from "@/components/auth/AuthBackground";
 
 function AuthCallbackPage() {
     const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
@@ -47,8 +48,10 @@ function AuthCallbackPage() {
     }, [navigate]);
 
     return (
-        <div className="flex items-center justify-center min-h-screen p-4 bg-gradient-to-br from-blue-50 to-cyan-50">
-            <div className="w-full max-w-md bg-white border border-gray-200 shadow-xl rounded-2xl p-8">
+        <>
+            <AuthBackground />
+            <div className="flex items-center justify-center min-h-screen p-4 relative z-10">
+            <div className="w-full max-w-md bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-8">
                 <div className="flex flex-col items-center text-center">
                     {status === "loading" && (
                         <>
@@ -106,6 +109,7 @@ function AuthCallbackPage() {
                 </div>
             </div>
         </div>
+        </>
     );
 }
 

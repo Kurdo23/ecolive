@@ -5,6 +5,7 @@ import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { toast } from "sonner";
+import AuthBackground from "@/components/auth/AuthBackground";
 
 function SignUpPage() {
     const [email, setEmail] = useState("");
@@ -98,14 +99,32 @@ function SignUpPage() {
 
             const storeError = useAuthStore.getState().error;
             if (storeError) {
-                toast.error("Une erreur est survenue lors de la création du compte");
+                // Gérer les erreurs spécifiques
+                if (storeError.toLowerCase().includes("already registered") ||
+                    storeError.toLowerCase().includes("user_already_exists")) {
+                    toast.error("Cet email est déjà utilisé. Vous avez déjà un compte ?", {
+                        description: "Essayez de vous connecter ou utilisez un autre email.",
+                        duration: 5000
+                    });
+                } else if (storeError.toLowerCase().includes("password")) {
+                    toast.error("Le mot de passe ne respecte pas les critères de sécurité");
+                } else if (storeError.toLowerCase().includes("email")) {
+                    toast.error("L'adresse email est invalide");
+                } else {
+                    toast.error("Erreur lors de la création du compte", {
+                        description: storeError,
+                        duration: 5000
+                    });
+                }
                 setIsLoading(false);
                 return;
             }
 
             // Afficher l'écran de confirmation
             setShowConfirmation(true);
-            toast.success("Compte créé avec succès !");
+            toast.success("Compte créé avec succès !", {
+                description: "Vérifiez votre boîte mail pour confirmer votre compte."
+            });
 
         } catch (error) {
             toast.error("Une erreur inattendue est survenue");
@@ -118,8 +137,10 @@ function SignUpPage() {
     // Écran de confirmation après inscription
     if (showConfirmation) {
         return (
-            <div className="flex items-center justify-center min-h-screen p-4 bg-gradient-to-br from-blue-50 to-cyan-50">
-                <div className="w-full max-w-md bg-white border border-gray-200 shadow-xl rounded-2xl p-8">
+            <>
+                <AuthBackground />
+                <div className="flex items-center justify-center min-h-screen p-4 relative z-10">
+                <div className="w-full max-w-md bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-8">
                     <div className="flex flex-col items-center text-center">
                         <div className="bg-blue-100 p-4 rounded-full mb-6">
                             <Mail className="w-12 h-12 text-blue-600" />
@@ -149,13 +170,16 @@ function SignUpPage() {
                     </div>
                 </div>
             </div>
+            </>
         );
     }
 
     // Formulaire d'inscription
     return (
-        <div className="flex items-center justify-center min-h-screen p-4 bg-gradient-to-br from-blue-50 to-cyan-50">
-            <div className="w-full max-w-2xl bg-white border border-gray-200 shadow-xl rounded-2xl p-8">
+        <>
+            <AuthBackground />
+            <div className="flex items-center justify-center min-h-screen p-4 relative z-10">
+            <div className="w-full max-w-2xl bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-8">
                 <h1 className="text-3xl font-extrabold text-gray-800 text-center mb-2">
                     Créer un compte
                 </h1>
@@ -272,6 +296,7 @@ function SignUpPage() {
                 </p>
             </div>
         </div>
+        </>
     );
 }
 

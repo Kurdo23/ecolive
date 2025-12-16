@@ -6,6 +6,7 @@ import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { useUserStore } from "@/store/useUserRepoStore.ts";
 import { toast } from "sonner";
+import AuthBackground from "@/components/auth/AuthBackground";
 
 function SignInPage() {
     const signIn = useAuthStore((state) => state.signIn);
@@ -65,11 +66,27 @@ function SignInPage() {
             const { error } = useAuthStore.getState();
 
             if (error) {
-                // Supabase renvoie une erreur si l'email n'est pas confirmé
-                if (error.includes("Email not confirmed")) {
-                    toast.error("Veuillez confirmer votre email avant de vous connecter. Vérifiez votre boîte mail.");
+                // Gérer les différentes erreurs
+                if (error.toLowerCase().includes("email not confirmed")) {
+                    toast.error("Email non confirmé", {
+                        description: "Vérifiez votre boîte mail (et vos spams) pour confirmer votre compte.",
+                        duration: 6000
+                    });
+                } else if (error.toLowerCase().includes("invalid") || error.toLowerCase().includes("credentials")) {
+                    toast.error("Identifiants incorrects", {
+                        description: "Vérifiez votre email et mot de passe.",
+                        duration: 4000
+                    });
+                } else if (error.toLowerCase().includes("too many")) {
+                    toast.error("Trop de tentatives", {
+                        description: "Veuillez réessayer dans quelques minutes.",
+                        duration: 5000
+                    });
                 } else {
-                    toast.error("Email ou mot de passe incorrect");
+                    toast.error("Erreur de connexion", {
+                        description: error,
+                        duration: 5000
+                    });
                 }
                 setIsLoading(false);
                 return;
@@ -112,7 +129,9 @@ function SignInPage() {
     };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gradient-to-br from-blue-50 to-cyan-50">
+        <>
+            <AuthBackground />
+            <div className="flex flex-col items-center justify-center min-h-screen p-4 relative z-10">
             {searchParams.get("confirmed") === "true" && (
                 <div className="w-full max-w-lg mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
                     <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
@@ -122,7 +141,7 @@ function SignInPage() {
                 </div>
             )}
 
-            <div className="flex flex-col items-center w-full max-w-lg bg-white border border-gray-200 shadow-xl rounded-2xl p-10">
+            <div className="flex flex-col items-center w-full max-w-lg bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-10">
                 <h1 className="text-3xl font-extrabold text-gray-800 text-center mb-2">
                     Se connecter
                 </h1>
@@ -192,6 +211,7 @@ function SignInPage() {
                 </p>
             </div>
         </div>
+        </>
     );
 }
 
