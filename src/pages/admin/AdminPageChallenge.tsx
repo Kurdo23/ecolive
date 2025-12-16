@@ -32,7 +32,13 @@ import ChallengeSkeleton from "@/components/Admin/AdminSkeletonChallenge.tsx";
 
 export default function AdminPageChallenge() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+    const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false)
+    const [challengeToUpdate, setChallengeToUpdate] = useState<ChallengeInterface | null>(null)
     const [challengeToDelete, setChallengeToDelete] = useState<ChallengeInterface | null>(null);
+    const [badgeName, setBadgeName] = useState("")
+    const [badgeImage, setBadgeImage] = useState<File | null>(null)
+    const [badgePreview, setBadgePreview] = useState<string | null>(null)
+
 
     const [objective, setObjective] = useState("")
     const [title, setTitle] = useState("")
@@ -44,11 +50,58 @@ export default function AdminPageChallenge() {
     const challenges = useChallengeStore((state) => state.challenges)
     const fetchAllChallenges = useChallengeStore((state) => state.fetchChallenges);
     const addChallenge = useChallengeStore((state) => state.addChallenge)
+    const updateChallenge = useChallengeStore((state) => state.updateChallenge)
+    const deleteChallenge = useChallengeStore((state) => state.deleteChallenge);
+
+    /**
+     * Permet de reset les états lorsqu'un formulaire de création n'a pas été fait, évite les états fantôme
+     */
+    const resetCreateForm = () => {
+        setTitle("")
+        setDescription("")
+        setStartDate("")
+        setEndDate("")
+        setObjective("")
+
+        setBadgeName("")
+        setBadgeImage(null)
+        setBadgePreview(null)
+    }
+
+    /**
+     * Pré remplis le formulaire lorsque l'on souhaite faire une modification
+     *
+     * @param challenge le défi à afficher
+     */
+    const openUpdateDialog = (challenge: ChallengeInterface) => {
+        setChallengeToUpdate(challenge)
+
+        setTitle(challenge.name)
+        setDescription(challenge.description)
+        setObjective(String(challenge.objective))
+        setStartDate(new Date(challenge.startDateTime).toISOString().split("T")[0])
+        setEndDate(new Date(challenge.endDateTime).toISOString().split("T")[0])
+
+        setIsUpdateDialogOpen(true)
+    }
+
+    /**
+     * Méthode qui va permettre de reset les états des formulaire
+     */
+    const closeCreateDialog = () => {
+        setIsCreateDialogOpen(false)
+        resetCreateForm()
+    }
+
 
     useEffect(() => {
         fetchAllChallenges();
     }, [fetchAllChallenges]);
 
+    /**
+     * Gestion d'évènement pour la création d'un nouveau défi
+     * TODO : Rajouter la possibilité d'ajouter un badge (nom + image badge)
+     */
     const handleCreateChallengeAsync = async () => {
         // validation des champs
         if (!title || !description || !startDate || !endDate || !objective) {
@@ -77,6 +130,11 @@ export default function AdminPageChallenge() {
             return;
         }
 
+        if (!badgeName || !badgeImage) {
+            toast.error("Veuillez renseigner le badge (nom + image)")
+            return
+        }
+
         const newChallenge: ChallengeInterface = {
             idChallenge: 0,
             name: title,
@@ -100,24 +158,83 @@ export default function AdminPageChallenge() {
                 toast.error("Le défi ne s'est pas créé !");
             }
 
-            setIsCreateDialogOpen(false);
+            closeCreateDialog()
 
-            // reset formulaire
-            setTitle("");
-            setDescription("");
-            setStartDate("");
-            setEndDate("");
-            setObjective("");
+
         } catch (error) {
             console.error("Erreur création défi :", error);
             toast.error("Erreur lors de la création du défi !");
         }
-    };
+    }
 
+    /**
+     * Permet de mettre à jour un défi
+     */
+    const handleUpdateChallengeAsync = async () => {
+        if (!challengeToUpdate) return
+
+        if (!title || !description || !startDate || !endDate || !objective) {
+            toast.error("Veuillez remplir tous les champs !")
+            return
+        }
+
+        const start = new Date(startDate)
+        const end = new Date(endDate)
+        const objNumber = Number(objective)
+
+        if (end < start || isNaN(objNumber) || objNumber < 0) {
+            toast.error("Données invalides")
+            return
+        }
+
+        const updatedChallenge: ChallengeInterface = {
+            ...challengeToUpdate,
+            name: title,
+            description,
+            startDateTime: start,
+            endDateTime: end,
+            objective: objNumber,
+            updatedAt: new Date(),
+        }
+
+        const success = await updateChallenge(challengeToUpdate.idChallenge, updatedChallenge
+        )
+
+        if (success) {
+            toast.success("Défi modifié avec succès !")
+            setIsUpdateDialogOpen(false)
+            setChallengeToUpdate(null)
+        } else {
+            toast.error("Erreur lors de la modification du défi")
+        }
+    }
+
+    /**
+     * Handler pour l'affichage et la gestion des images d'un badge utilisateur
+     * @param e
+     */
+    const handleBadgeImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+
+        // Sécurité basique
+        if (!file.type.startsWith("image/")) {
+            toast.error("Le fichier doit être une image")
+            return
+        }
+
+        setBadgeImage(file)
+        setBadgePreview(URL.createObjectURL(file))
+    }
+
+
+    /**
+     * Gestion d'évènement pour la suppression d'un défi
+     */
     const deleteChallengeAsync = async () => {
         if (!challengeToDelete) return;
 
-        const success = await useChallengeStore.getState().deleteChallenge(challengeToDelete.idChallenge);
+        const success = await deleteChallenge(challengeToDelete.idChallenge);
         if (success) {
             toast.success("Défi supprimé avec succès !");
         } else {
@@ -145,7 +262,7 @@ export default function AdminPageChallenge() {
                         className="flex items-center gap-2 px-6 py-3 text-lg font-semibold text-white
                         bg-green-600 rounded-lg shadow-md hover:bg-green-700 hover:shadow-lg transition-all duration-200"
                         onClick={() => setIsCreateDialogOpen(true)}>
-                        <Plus className="h-5 w-5" />
+                        <Plus className="h-5 w-5"/>
                         Créer un nouveau défi
                     </Button>
 
@@ -224,8 +341,10 @@ export default function AdminPageChallenge() {
 
                                             <div className="flex gap-2">
                                                 <Button variant="outline" size="icon"
-                                                        className="bg-white hover:bg-gray-200">
-                                                    <Pencil className="h-4 w-4 "/>
+                                                        className="bg-white hover:bg-gray-200"
+                                                        onClick={() => openUpdateDialog(challenge)}
+                                                >
+                                                    <Pencil className="h-4 w-4"/>
                                                 </Button>
 
                                                 {/* Bouton suppression via le store */}
@@ -262,7 +381,13 @@ export default function AdminPageChallenge() {
                 </div>
 
                 {/* Création d'un défi*/}
-                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+                        if (!open) {
+                            resetCreateForm()
+                        }
+                        setIsCreateDialogOpen(open)
+                    }}
+                >
                     <DialogContent className="max-w-2xl bg-white">
                         <div>
                             <DialogHeader>
@@ -306,10 +431,42 @@ export default function AdminPageChallenge() {
                                         onChange={e => setObjective(e.target.value)}
                                     />
                                 </div>
+                                {/* Badge */}
+                                <div className="border rounded-lg p-4 space-y-4">
+                                    <h3 className="font-semibold text-slate-800">Badge associé au défi</h3>
+
+                                    <div className="space-y-2">
+                                        <Label>Nom du badge</Label>
+                                        <Input
+                                            placeholder="Ex : Champion du climat"
+                                            value={badgeName}
+                                            onChange={e => setBadgeName(e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label>Image du badge</Label>
+                                        <Input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleBadgeImageChange}
+                                        />
+                                    </div>
+
+                                    {badgePreview && (
+                                        <div className="flex items-center gap-4 mt-2">
+                                            <img src={badgePreview} alt="Prévisualisation badge" className="h-16 w-16 object-cover rounded-md border"/>
+                                            <span className="text-sm text-slate-600">
+                                                Aperçu du badge
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
                             </div>
 
                             <DialogFooter>
-                                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                                <Button variant="outline" onClick={closeCreateDialog}>
                                     Annuler
                                 </Button>
 
@@ -321,6 +478,72 @@ export default function AdminPageChallenge() {
                         </div>
                     </DialogContent>
                 </Dialog>
+
+                {/* Modification d'un défi*/}
+                <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
+                    <DialogContent className="max-w-2xl bg-white">
+                        <DialogHeader>
+                            <DialogTitle>Modifier le défi</DialogTitle>
+                            <DialogDescription>
+                                Modifiez les informations du défi.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Titre du défi</Label>
+                                <Input placeholder="Ex : Transport vert" value={title}
+                                       onChange={e => setTitle(e.target.value)}/>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Description</Label>
+                                <Textarea placeholder="Décrivez le défi..." rows={3} value={description}
+                                          onChange={e => setDescription(e.target.value)}/>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Date de début</Label>
+                                    <Input type="date" value={startDate}
+                                           onChange={e => setStartDate(e.target.value)}/>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label>Date de fin</Label>
+                                    <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}/>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Objectif de réduction d'émission de Co2 (pourcentage)</Label>
+                                <Input
+                                    type="number"
+                                    placeholder="Ex : 5 pour 5%"
+                                    value={objective}
+                                    onChange={e => setObjective(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setIsUpdateDialogOpen(false)
+                                    setChallengeToUpdate(null)
+                                }}
+                            >
+                                Annuler
+                            </Button>
+
+                            <Button
+                                className="bg-green-600 hover:bg-green-700"
+                                onClick={handleUpdateChallengeAsync}
+                            >
+                                Enregistrer les modifications
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
 
                 {/* Suppresion d'un défi*/}
                 <Dialog open={!!challengeToDelete} onOpenChange={(open) => {

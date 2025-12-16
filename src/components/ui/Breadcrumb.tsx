@@ -14,6 +14,7 @@ const breadcrumbNames: BreadcrumbConfig = {
     profilData: "Données du profil",
     groups: "Groupes",
     create: "Créer un groupe",
+    challenges: "Défis",
     "questionary-intro": "Introduction au questionnaire",
     questionary: "Questionnaire",
     summary: "Résumé",
@@ -23,6 +24,9 @@ const breadcrumbNames: BreadcrumbConfig = {
     adminGroup: "Gestion des groupes",
     adminUser: "Gestion des utilisateurs",
 };
+
+// Segments qui ne doivent pas être cliquables (pas de route associée)
+const nonClickableSegments = ["challenges"];
 
 export default function Breadcrumb() {
     const location = useLocation();
@@ -59,13 +63,14 @@ export default function Breadcrumb() {
             {pathnames.map((segment, index) => {
                 const path = `/${pathnames.slice(0, index + 1).join("/")}`;
                 const isLast = index === pathnames.length - 1;
+                const isNonClickable = nonClickableSegments.includes(segment);
                 const label = generateBreadcrumbLabel(segment);
 
                 return (
                     <div key={path} className="flex items-center space-x-2">
                         <ChevronRight className="h-4 w-4" />
-                        {isLast ? (
-                            <span className="font-medium text-foreground">
+                        {isLast || isNonClickable ? (
+                            <span className={isLast ? "font-medium text-foreground" : ""}>
                                 {label}
                             </span>
                         ) : (

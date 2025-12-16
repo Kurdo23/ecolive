@@ -2,8 +2,10 @@ import { useMemo, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useGroupsStore } from "@/store/useGroupsStore";
 import { useModerationStore } from "@/store/useModerationStore";
+import { useChallengesStore } from "@/store/useChallengesStore";
 import { JoinButton } from "@/components/groups/JoinButton";
 import { InviteMembersTab } from "@/components/groups/InviteMembersTab";
+import ChallengeCard from "@/components/challenges/ChallengeCard";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useUserId } from "@/hooks/useAuth.ts";
@@ -44,6 +46,7 @@ export default function GroupDetailPage() {
     const idGroup = id ? Number(id) : undefined;
     const { currentGroup, isLoadingDetails, detailsError, isLoadingAction, fetchGroupById, leaveGroup } = useGroupsStore();
     const { pendingRequests, isLoadingRequests, isLoadingAction: moderating, fetchPendingRequests, approveMember, rejectMember, kickMember, toggleModerator } = useModerationStore();
+    const { challenges, isLoadingList: isLoadingChallenges, fetchChallenges, validateChallenge, currentFilter, setFilter } = useChallengesStore();
     const currentUserId = useUserId() ?? "";
     const navigate = useNavigate();
     const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
@@ -54,6 +57,13 @@ export default function GroupDetailPage() {
             fetchGroupById(idGroup);
         }
     }, [idGroup, fetchGroupById]);
+
+    // Charger les défis du groupe
+    useEffect(() => {
+        if (idGroup) {
+            fetchChallenges(idGroup);
+        }
+    }, [idGroup, fetchChallenges]);
 
     // Charger les demandes en attente si admin
     useEffect(() => {
@@ -139,6 +149,20 @@ export default function GroupDetailPage() {
         } catch (err) {
             const message = err instanceof Error ? err.message : "Erreur lors du changement de rôle";
             toast.error(message);
+        }
+    };
+
+    const handleValidateChallenge = async (idChallenge: number) => {
+        try {
+            await validateChallenge(idChallenge);
+            if (idGroup) {
+                await fetchChallenges(idGroup);
+            }
+            toast.success("Défi validé avec succès !");
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Erreur lors de la validation";
+            toast.error(message);
+            console.error(err);
         }
     };
 
@@ -251,7 +275,6 @@ export default function GroupDetailPage() {
         (currentGroup.name?.split(" ")[1]?.[0]?.toUpperCase() ?? "");
 
     const members = currentGroup.members;
-    const challenges = currentGroup.challenges;
 
     // Vérifier si on est le seul membre du groupe
     const isSoleMember = effectiveStatus === "member" && members.length === 1;
@@ -695,30 +718,99 @@ export default function GroupDetailPage() {
                 </TabsContent>
 
                 <TabsContent value="challenges" className="mt-4">
-                    {challenges.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            Aucun défi pour le moment.
-                        </p>
-                    ) : (
-                        <div className="space-y-2">
-                            {challenges.map((c) => (
-                                <div
-                                    key={c.idChallenge}
-                                    className="flex flex-col gap-1 p-2 rounded-md border border-border"
+                    <div className="space-y-4">
+                        {/* Bouton créer un défi + filtres */}
+                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                            {isAdmin && (
+                                <Button
+                                    onClick={() => navigate(`/groups/${idGroup}/challenges/create`)}
+                                    className="bg-[#77DD77] text-[#112A46] hover:bg-[#77DD77]/90"
                                 >
-                                    <div className="flex items-center justify-between">
-                                        <p className="text-sm font-medium">{c.name}</p>
-                                        {/* TODO plus tard : badge "en cours / terminé" */}
-                                    </div>
-                                    {c.description && (
-                                        <p className="text-xs text-muted-foreground line-clamp-2">
-                                            {c.description}
-                                        </p>
-                                    )}
-                                </div>
-                            ))}
+                                    <Trophy className="w-4 h-4 mr-2" />
+                                    Créer un défi
+                                </Button>
+                            )}
+
+                            {/* Filtres */}
+                            <div className="flex gap-2">
+                                <Button
+                                    size="sm"
+                                    variant={currentFilter === 'all' ? 'default' : 'outline'}
+                                    onClick={() => setFilter('all')}
+                                    className={currentFilter === 'all' ? 'bg-[#112A46] text-white' : ''}
+                                >
+                                    Tous
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant={currentFilter === 'active' ? 'default' : 'outline'}
+                                    onClick={() => setFilter('active')}
+                                    className={currentFilter === 'active' ? 'bg-[#112A46] text-white' : ''}
+                                >
+                                    En cours
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant={currentFilter === 'upcoming' ? 'default' : 'outline'}
+                                    onClick={() => setFilter('upcoming')}
+                                    className={currentFilter === 'upcoming' ? 'bg-[#112A46] text-white' : ''}
+                                >
+                                    À venir
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant={currentFilter === 'completed' ? 'default' : 'outline'}
+                                    onClick={() => setFilter('completed')}
+                                    className={currentFilter === 'completed' ? 'bg-[#112A46] text-white' : ''}
+                                >
+                                    Terminés
+                                </Button>
+                            </div>
                         </div>
-                    )}
+
+                        {/* Liste des défis */}
+                        {isLoadingChallenges ? (
+                            <div className="flex items-center justify-center py-8">
+                                <p className="text-sm text-muted-foreground">Chargement des défis...</p>
+                            </div>
+                        ) : challenges.length === 0 ? (
+                            <Card className="border-[#b8e6c2] bg-white/80">
+                                <CardContent className="p-8 text-center">
+                                    <Trophy className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                                    <p className="text-sm text-muted-foreground mb-4">
+                                        Aucun défi pour le moment.
+                                    </p>
+                                    {isAdmin && (
+                                        <Button
+                                            onClick={() => navigate(`/groups/${idGroup}/challenges/create`)}
+                                            className="bg-[#77DD77] text-[#112A46] hover:bg-[#77DD77]/90"
+                                        >
+                                            <Trophy className="w-4 h-4 mr-2" />
+                                            Créer le premier défi
+                                        </Button>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <div className="space-y-2">
+                                {challenges
+                                    .filter((c) => currentFilter === 'all' || c.status === currentFilter)
+                                    .map((challenge) => (
+                                        <ChallengeCard
+                                            key={challenge.idChallenge}
+                                            challenge={challenge}
+                                            onValidate={() => handleValidateChallenge(challenge.idChallenge)}
+                                            onViewDetails={() => navigate(`/challenges/${challenge.idChallenge}`)}
+                                        />
+                                    ))}
+                                {challenges.filter((c) => currentFilter === 'all' || c.status === currentFilter).length === 0 && (
+                                    <p className="text-sm text-muted-foreground text-center py-4">
+                                        Aucun défi {currentFilter === 'active' ? 'en cours' : currentFilter === 'upcoming' ? 'à venir' : 'terminé'}.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </TabsContent>
 
                 {/* Onglet Modération (visible uniquement pour les admins) */}
