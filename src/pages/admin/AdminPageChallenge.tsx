@@ -33,6 +33,8 @@ import type {ChallengeInterface} from "@/domain/interfaces/ChallengeInterface.ts
 
 export default function AdminPageChallenge() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+    const [challengeToDelete, setChallengeToDelete] = useState<ChallengeInterface | null>(null);
+
     const [objective, setObjective] = useState("")
     const [title, setTitle] = useState("")
     const [description, setDescription] = useState("")
@@ -47,7 +49,7 @@ export default function AdminPageChallenge() {
         fetchAllChallenges();
     }, [fetchAllChallenges]);
 
-    const handleCreateChallenge = async () => {
+    const handleCreateChallengeAsync = async () => {
         // validation des champs
         if (!title || !description || !startDate || !endDate || !objective) {
             toast.error("Veuillez remplir tous les champs !");
@@ -76,6 +78,7 @@ export default function AdminPageChallenge() {
         }
 
         const newChallenge: ChallengeInterface = {
+            idChallenge: 0,
             name: title,
             description,
             startDateTime: start,
@@ -83,7 +86,7 @@ export default function AdminPageChallenge() {
             objective: objNumber,
             isDraft: false,
             isActive: true,
-            isGlobal: false,
+            isGlobal: true,
             createdAt: new Date(),
             updatedAt: new Date(),
         };
@@ -111,7 +114,20 @@ export default function AdminPageChallenge() {
         }
     };
 
-    return (
+    const deleteChallengeAsync = async () => {
+        if (!challengeToDelete) return;
+
+        const success = await useChallengeStore.getState().deleteChallenge(challengeToDelete.idChallenge);
+        if (success) {
+            toast.success("Défi supprimé avec succès !");
+        } else {
+            toast.error("Erreur lors de la suppression du défi !");
+        }
+
+        setChallengeToDelete(null);
+    }
+
+        return (
         <div className="min-h-screen bg-slate-50 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
 
@@ -125,7 +141,7 @@ export default function AdminPageChallenge() {
                             Créez, modifiez et gérez les défis disponibles pour les utilisateurs
                         </p>
                     </div>
-                    <Button className="bg-green-600 hover:bg-green-700"onClick={() => setIsCreateDialogOpen(true)}>
+                    <Button className="bg-green-600 hover:bg-green-700" onClick={() => setIsCreateDialogOpen(true)}>
                         <Plus className="h-4 w-4 mr-2" />
                         Nouveau défi
                     </Button>
@@ -178,7 +194,7 @@ export default function AdminPageChallenge() {
 
                         {/* liste des défis */}
                         {challenges.map((challenge) => (
-                            <Card className="hover:shadow-md transition-shadow">
+                            <Card key={challenge.idChallenge} className="hover:shadow-md transition-shadow">
                                 <CardHeader>
                                     <div className="flex justify-between items-start">
                                         <div className="flex gap-3">
@@ -189,12 +205,12 @@ export default function AdminPageChallenge() {
                                                     </CardTitle>
 
                                                     {challenge.isActive ? (
-                                                        <span
-                                                            className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800"> Actif
+                                                        <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                                            Actif
                                                         </span>
                                                     ) : (
-                                                        <span
-                                                            className="px-2 py-1 rounded-full text-xs bg-slate-200 text-slate-700">Inactif
+                                                        <span className="px-2 py-1 rounded-full text-xs bg-slate-200 text-slate-700">
+                                                            Inactif
                                                         </span>
                                                     )}
                                                 </div>
@@ -205,10 +221,12 @@ export default function AdminPageChallenge() {
                                         </div>
 
                                         <div className="flex gap-2">
-                                            <Button variant="outline" size="icon">
-                                                <Pencil className="h-4 w-4"/>
+                                            <Button variant="outline" size="icon" className="bg-green-300 hover:bg-green-500">
+                                                <Pencil className="h-4 w-4 "/>
                                             </Button>
-                                            <Button variant="outline" size="icon">
+
+                                            {/* Bouton suppression via le store */}
+                                            <Button variant="destructive" size="icon" onClick={() => setChallengeToDelete(challenge)}>
                                                 <Trash2 className="h-4 w-4"/>
                                             </Button>
                                         </div>
@@ -219,22 +237,23 @@ export default function AdminPageChallenge() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                                         <div className="flex items-center gap-2">
                                             <Calendar className="h-4 w-4 text-slate-500"/>
-                                            <span> Du <strong>{new Date(challenge.startDateTime).toLocaleDateString()}</strong>
-                                                {" "}au{" "}
-                                                <strong>{new Date(challenge.endDateTime).toLocaleDateString()}</strong>
+                                            <span>
+                                                Du <strong>{new Date(challenge.startDateTime).toLocaleDateString()}</strong>{" "}
+                                                au <strong>{new Date(challenge.endDateTime).toLocaleDateString()}</strong>
                                             </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
                                             <Award className="h-4 w-4 text-slate-500"/>
                                             <span>
-                                                Objectif de réducetion de Co2 en % : <strong>{challenge.objective}</strong>
+                                                Objectif de réduction de CO2 en % : <strong>{challenge.objective}</strong>
                                             </span>
                                         </div>
                                     </div>
                                 </CardContent>
                             </Card>
                         ))}
+
 
                     </div>
                 </div>
@@ -288,7 +307,7 @@ export default function AdminPageChallenge() {
                                     Annuler
                                 </Button>
 
-                                <Button className="bg-green-600 hover:bg-green-700" onClick={handleCreateChallenge}>
+                                <Button className="bg-green-600 hover:bg-green-700" onClick={handleCreateChallengeAsync}>
                                     Créer le défi
                                 </Button>
                             </DialogFooter>
@@ -296,6 +315,25 @@ export default function AdminPageChallenge() {
                     </DialogContent>
                 </Dialog>
 
+                {/* Suppresion d'un défi*/}
+                <Dialog open={!!challengeToDelete} onOpenChange={(open) => { if(!open) setChallengeToDelete(null) }}>
+                    <DialogContent className="max-w-md bg-white">
+                        <DialogHeader>
+                            <DialogTitle>Supprimer le défi</DialogTitle>
+                            <DialogDescription>
+                                Êtes-vous sûr de vouloir supprimer le défi <strong>{challengeToDelete?.name}</strong> ? Cette action est irréversible.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="flex justify-end gap-2">
+                            <Button variant="outline" onClick={() => setChallengeToDelete(null)}>
+                                Annuler
+                            </Button>
+                            <Button className="bg-red-600 hover:bg-red-700" onClick={deleteChallengeAsync}>
+                                Supprimer
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </div>
     )
