@@ -2,9 +2,12 @@ import { create } from 'zustand';
 import {
   fetchNotifications as apiFetchNotifications,
   markAsRead as apiMarkAsRead,
+  deleteNotification as apiDeleteNotification,
   acceptGroupInvitation as apiAcceptInvitation,
   declineGroupInvitation as apiDeclineInvitation,
+  sendNotificationToUser as apiSendNotification,
 } from "@/api/notifications";
+import type { SendNotificationPayload } from "@/api/notifications";
 import type { NotificationState } from "@/domain/interfaces/NotificationState";
 
 const initialState = {
@@ -49,14 +52,25 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     }
   },
 
+  deleteNotification: async (notificationId: string) => {
+    try {
+      await apiDeleteNotification(notificationId);
+      set((state) => ({
+        notifications: state.notifications.filter(n => n.id !== notificationId),
+        unreadCount: Math.max(0, state.unreadCount - (state.notifications.find(n => n.id === notificationId && !n.isRead) ? 1 : 0)),
+      }));
+    } catch (error) {
+      console.error("Erreur lors de la suppression:", error);
+      throw error;
+    }
+  },
+
   // Marquer toutes les notifications comme lues
   markAllAsRead: async () => {
     try {
       const { notifications } = get();
       const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
-
       await Promise.all(unreadIds.map(id => apiMarkAsRead(id)));
-
       set((state) => ({
         notifications: state.notifications.map(n => ({ ...n, isRead: true })),
         unreadCount: 0,
@@ -110,12 +124,27 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     }
   },
 
+  sendNotification: async (payload: SendNotificationPayload) => {
+    set({ isLoadingAction: true, error: null });
+    try {
+      await apiSendNotification(payload);
+      set({ isLoadingAction: false });
+    } catch (error) {
+      const message = error instanceof Error
+          ? error.message
+          : "Erreur lors de l'envoi de la notification";
+      console.error('Erreur sendNotification:', error);
+      set({ error: message, isLoadingAction: false });
+      throw error;
+    }
+  },
+
   // Réinitialiser les erreurs
   clearError: () => {
     set({ error: null });
   },
 
-  // Réinitialiser le store
+  // Réinitialiser les erreurs
   resetStore: () => {
     set(initialState);
   },

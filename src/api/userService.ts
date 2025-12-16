@@ -16,7 +16,6 @@ export class UserApi {
         return res.json();
     }
 
-
     static async fetchAll() {
         const token = await AuthSessionManager.getAccessTokenAsync();
 
@@ -78,6 +77,38 @@ export class UserApi {
         return { success: true, user: data.user };
     }
 
+    /**
+     * Supprimer un utilisateur
+     * @param userId - ID de l'utilisateur à supprimer
+     * @param deleteType - Type de suppression : "soft" (par défaut) ou "hard"
+     * @returns Promise avec le résultat de la suppression
+     */
+    static async deleteUser(userId: string, deleteType: 'soft' | 'hard' = 'soft') {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+
+        try {
+            const res = await fetch(`https://wmqyotlomevvdswmiful.supabase.co/functions/v1/deleteUser/${userId}?type=${deleteType}`, {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.success === false) {
+                console.error("Erreur deleteUser:", data.error || "Erreur inconnue");
+                return { success: false, error: data.error || "Erreur lors de la suppression" };
+            }
+
+            return { success: true, message: data.message };
+        } catch (error) {
+            console.error("Erreur réseau deleteUser:", error);
+            return { success: false, error: "Erreur réseau lors de la suppression" };
+        }
+    }
+
     static async getAvatarUrl(url: string) {
         const {data} = supabase.storage.from("avatars").getPublicUrl(url);
 
@@ -126,5 +157,4 @@ export class UserApi {
             return null;
         }
     }
-
 }

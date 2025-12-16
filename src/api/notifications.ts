@@ -1,6 +1,7 @@
 import type { Notification } from "@/domain/types/Notification";
 import type { ApiErrorResponse } from "@/errors/ApiErrorResponse.ts";
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
+import type {SendNotificationPayload} from "@/domain/interfaces/SendNotificationPayload.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
@@ -66,6 +67,16 @@ export async function markAsRead(notificationId: string): Promise<void> {
 }
 
 /**
+ * DELETE /notification/:id
+ * Supprime une notification
+ */
+export async function deleteNotification(notificationId: string): Promise<void> {
+    await apiFetch<void>(`/notification/${notificationId}`, {
+        method: "DELETE",
+    });
+}
+
+/**
  * POST /notification/invitations/:idGroup/accept
  * Accepte une invitation à rejoindre un groupe
  */
@@ -82,5 +93,22 @@ export async function acceptGroupInvitation(idGroup: number): Promise<void> {
 export async function declineGroupInvitation(idGroup: number): Promise<void> {
     await apiFetch<void>(`/notification/invitations/${idGroup}/decline`, {
         method: "POST",
+    });
+}
+
+/**
+ * POST /notification
+ * Crée une nouvelle notification (message admin)
+ */
+export async function sendNotificationToUser(payload: SendNotificationPayload): Promise<void> {
+    console.log('Envoi notification:', payload);
+    await apiFetch<void>(`/notification`, {
+        method: "POST",
+        body: JSON.stringify({
+            recipientId: payload.recipientId,
+            type: payload.type || 'admin_message',
+            title: payload.subject,
+            message: payload.message,
+        }),
     });
 }
