@@ -24,22 +24,6 @@ export const UserListItem: React.FC<UserListItemProps> = ({
         return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
     };
 
-    const getStatusBadge = (status: string) => {
-        const styles = {
-            active: 'bg-green-100 text-green-800',
-            inactive: 'bg-gray-100 text-gray-800',
-        };
-        const labels = {
-            active: 'Actif',
-            inactive: 'Inactif',
-        };
-        return (
-            <Badge className={styles[status as keyof typeof styles]}>
-                {labels[status as keyof typeof labels]}
-            </Badge>
-        );
-    };
-
     return (
         <div
             className={`flex items-center justify-between p-4 border rounded-lg hover:bg-slate-50 transition-colors cursor-pointer ${
@@ -63,7 +47,7 @@ export const UserListItem: React.FC<UserListItemProps> = ({
                                 Désactivé
                             </Badge>
                         )}
-                        {!user.isSoftDeleted && getStatusBadge(user.status)}
+                        {!user.isSoftDeleted}
                         {user.isAdmin && (
                             <Badge className="bg-purple-100 text-purple-800">Admin</Badge>
                         )}

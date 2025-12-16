@@ -6,7 +6,6 @@ export interface User {
     lastName: string;
     avatar?: string;
     joinDate: string;
-    status: 'active' | 'inactive';
     points: number;
     lastLogin: string;
     isAdmin: boolean;
