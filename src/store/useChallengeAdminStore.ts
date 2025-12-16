@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ChallengeInterface } from "@/domain/interfaces/ChallengeInterface";
-import { ChallengeApi } from "@/api/challengeService.ts";
+import { ChallengeApi } from "@/api/challengeAdminService.ts";
 
 /**
  * Store zustand pour la gestion des défis GLOBAUX pour l'administrateur
