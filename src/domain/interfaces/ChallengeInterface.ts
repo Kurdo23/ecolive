@@ -1,15 +1,12 @@
 export interface ChallengeInterface {
-    idChallenge: number;
-    name: string | null;
+    name: string;
     isGlobal: boolean;
-    description: string | null;
+    description: string;
     startDateTime : Date;
     endDateTime : Date;
     objective: number;
     isDraft: boolean;
     isActive: boolean;
-    goal: string;
     createdAt: Date;
     updatedAt: Date;
-    idGroup: string;
 }

@@ -2,15 +2,13 @@ import type { ChallengeInterface } from "@/domain/interfaces/ChallengeInterface.
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 const BASE_URL =
-    import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/challenges";
+    import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/adminDefis";
 
 export class ChallengeApi {
 
-    // ================= GET ALL =================
     static async fetchChallenges(): Promise<ChallengeInterface[]> {
-        const accessToken = AuthSessionManager.getAccessTokenAsync();
-
-        const res = await fetch(`${BASE_URL}`, {
+        const accessToken = await AuthSessionManager.getAccessTokenAsync();
+        const res = await fetch(`${BASE_URL}/all`, {
             headers: {
                 Authorization: `Bearer ${accessToken}`,
             },
@@ -24,7 +22,6 @@ export class ChallengeApi {
         return res.json();
     }
 
-    // ================= GET ONE =================
     static async fetchChallengeById(idChallenge: number): Promise<ChallengeInterface | null> {
         const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
@@ -42,9 +39,8 @@ export class ChallengeApi {
         return res.json();
     }
 
-    // ================= CREATE =================
-    static async addChallenge(challenge: Partial<ChallengeInterface>): Promise<ChallengeInterface | null> {
-        const accessToken = AuthSessionManager.getAccessTokenAsync();
+    static async addChallenge(challenge: ChallengeInterface): Promise<ChallengeInterface | null> {
+        const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/add`, {
             method: "POST",
@@ -66,7 +62,7 @@ export class ChallengeApi {
     }
 
     static async updateChallenge(idChallenge: number,payload: Partial<ChallengeInterface>): Promise<ChallengeInterface | null> {
-        const accessToken = AuthSessionManager.getAccessTokenAsync();
+        const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/${idChallenge}`, {
             method: "PUT",
@@ -91,7 +87,7 @@ export class ChallengeApi {
     }
 
     static async deleteChallenge(idChallenge: number): Promise<boolean> {
-        const accessToken = AuthSessionManager.getAccessTokenAsync();
+        const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/${idChallenge}`, {
             method: "DELETE",

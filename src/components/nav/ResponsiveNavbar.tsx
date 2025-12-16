@@ -79,7 +79,7 @@ export default function ResponsiveNavbar() {
                 <div className="flex items-center justify-between gap-4">
                     <Link to="/" className="flex items-center gap-2 font-bold text-[#112A46] hover:opacity-80 transition-opacity group">
                         <img
-                            src="/src/assets/logo.png"
+                            src="/favicon.png"
                             alt="EcoLive Logo"
                             className={`rounded-lg shadow-md group-hover:scale-105 transition-all duration-300 object-contain bg-white p-1 flex-shrink-0 ${
                                 isScrolled && !isExpanded ? 'h-8 w-8' : 'h-12 w-12'

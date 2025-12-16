@@ -7,11 +7,11 @@ interface BadgeState {
     isLoading: boolean;
     error: string | null;
 
-    fetchUserBadges: (idUser: string, token: string) => void;
-    addBadge: (badge: Badge, token: string) => Promise<boolean>;
-    linkBadgeToUser: (idUser: string, idBadge: string, token: string) => Promise<boolean>;
-    updateBadge: (idBadge: string,badge: { name?: string; description?: string; idChallenge?: string; badgeDate?: string; },token: string ) => Promise<boolean>;
-    deleteBadge: (idBadge: string, token: string) => Promise<boolean>;
+    fetchUserBadges: (idUser: string) => void;
+    addBadge: (badge: Badge) => Promise<boolean>;
+    linkBadgeToUser: (idUser: string, idBadge: string) => Promise<boolean>;
+    updateBadge: (idBadge: string,badge: { name?: string; description?: string; idChallenge?: string; badgeDate?: string; } ) => Promise<boolean>;
+    deleteBadge: (idBadge: string) => Promise<boolean>;
 }
 
 export const useBadgeStore = create<BadgeState>((set, get) => ({
@@ -19,10 +19,10 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
     isLoading: false,
     error: null,
 
-    fetchUserBadges: async (idUser, token) => {
+    fetchUserBadges: async (idUser) => {
         set({ isLoading: true, error: null });
         try {
-            const badges: Badge[] = await BadgeApi.fetchUserBadges(idUser, token);
+            const badges: Badge[] = await BadgeApi.fetchUserBadges(idUser);
             set({ badges: badges, isLoading: false });
         } catch (e) {
             console.error("Erreur fetchUserBadges:", e);
@@ -33,10 +33,10 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
         }
     },
 
-    addBadge: async (badge, token) => {
+    addBadge: async (badge) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.addBadge(badge, token);
+        const success = await BadgeApi.addBadge(badge);
         if (!success) {
             set({
                 isLoading: false,
@@ -49,10 +49,10 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
         return true;
     },
 
-    linkBadgeToUser: async (idUser, idBadge, token) => {
+    linkBadgeToUser: async (idUser, idBadge) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.linkBadgeToUser(idUser, idBadge, token);
+        const success = await BadgeApi.linkBadgeToUser(idUser, idBadge);
         if (!success) {
             set({
                 isLoading: false,
@@ -61,16 +61,16 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
             return false;
         }
 
-        await get().fetchUserBadges(idUser, token);
+        await get().fetchUserBadges(idUser);
 
         set({ isLoading: false });
         return true;
     },
 
-    updateBadge: async (idBadge, payload, token) => {
+    updateBadge: async (idBadge, payload) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.updateBadge(idBadge, payload, token);
+        const success = await BadgeApi.updateBadge(idBadge, payload);
         if (!success) {
             set({
                 isLoading: false,
@@ -87,10 +87,10 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
         return true;
     },
 
-    deleteBadge: async (idBadge, token) => {
+    deleteBadge: async (idBadge) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.deleteBadge(idBadge, token);
+        const success = await BadgeApi.deleteBadge(idBadge);
         if (!success) {
             set({
                 isLoading: false,

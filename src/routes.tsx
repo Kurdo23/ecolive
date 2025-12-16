@@ -18,6 +18,7 @@ import AdminUserManagementPage from "@/pages/admin/AdminUserManagementPage.tsx";
 import AdminStatsDashboardPage from "@/pages/admin/AdminStatsDashboardPage.tsx";
 import AdminPageChallenge from "@/pages/admin/AdminPageChallenge.tsx";
 import AdminChallengeManagementPage from "@/pages/admin/AdminChallengeManagementPage.tsx";
+import ProfilPage from "@/pages/ProfilPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
             { index: true, element: <HomePageParallax /> },
             { path: "dashboard", element: <DashboardPage /> },
             { path: "ranking", element: <RankingPage /> },
+            { path: "profil", element: <ProfilPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
             { path: "questionary-intro", element: <QuestionaryIntroPage /> },

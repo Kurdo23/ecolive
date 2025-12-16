@@ -10,7 +10,7 @@ interface ChallengeState {
     isLoading: boolean;
     error: string | null;
 
-    fetchChallenges: () => Promise<void>;
+    fetchChallenges: () => void;
     fetchChallengeById: (idChallenge: number) => Promise<ChallengeInterface | null>;
     addChallenge: (challenge: ChallengeInterface) => Promise<boolean>;
     updateChallenge: (idChallenge: number, newChallenge: ChallengeInterface) => Promise<boolean>;
