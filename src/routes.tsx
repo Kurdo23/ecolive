@@ -14,7 +14,6 @@ import GroupDetailPage from "@/pages/groups/GroupDetailPage.tsx";
 import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
 import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 import SetUpProfil from "@/pages/SetUpProfil.tsx";
-import ProfilPage from "@/pages/ProfilPage.tsx";
 import AdminCreateChallengePage from "@/pages/AdminCreateChallengePage.tsx";
 import AdminDashboardPage from "@/pages/AdminDashboardPage.tsx";
 import AdminGroupManagementPage from "@/pages/AdminGroupManagementPage.tsx";
