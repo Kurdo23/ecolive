@@ -19,13 +19,24 @@ export async function initializeSession() {
 }
 
 /**
- * Méthode permettant la connexion à un compte
+ * Méthode permettant l'inscription d'un compte avec métadonnées
  *
  * @param email l'email de l'utilisateur
- * @param password le mot de passe de l''utilisateur
+ * @param password le mot de passe de l'utilisateur
+ * @param metadata les métadonnées utilisateur (nom, prénom, pseudo)
  */
-export async function signUp(email: string, password: string) {
-    const {data, error} = await supabase.auth.signUp({email, password});
+export async function signUp(email: string, password: string, metadata?: {
+    name: string;
+    lastname: string;
+    username: string;
+}) {
+    const {data, error} = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+            data: metadata || {}
+        }
+    });
 
     if (error) return {error: error.message};
 

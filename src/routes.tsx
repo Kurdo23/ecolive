@@ -5,6 +5,7 @@ import DashboardPage from "@/pages/DashboardPage";
 import RankingPage from "@/pages/RankingPage";
 import SignInPage from "@/pages/SignInPage.tsx";
 import SignUpPage from "@/pages/SignUpPage.tsx";
+import AuthCallbackPage from "@/pages/AuthCallbackPage.tsx";
 import QuestionaryIntroPage from "@/pages/QuestionaryIntroPage.tsx";
 import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
 import SummaryPage from "@/pages/SummaryPage.tsx";
@@ -17,6 +18,7 @@ import SetUpProfil from "@/pages/SetUpProfil.tsx";
 import CreateChallengePage from "@/pages/challenges/CreateChallengePage.tsx";
 import ChallengeDetailPage from "@/pages/challenges/ChallengeDetailPage.tsx";
 import EditChallengePage from "@/pages/challenges/EditChallengePage.tsx";
+import ProfilPage from "@/pages/ProfilPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -32,6 +34,7 @@ export const router = createBrowserRouter([
             { path: "ranking", element: <RankingPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
+            { path: "auth/callback", element: <AuthCallbackPage /> },
             { path: "questionary-intro", element: <QuestionaryIntroPage /> },
             { path: "questionary", element: <QuestionaryPage /> },
             { path: "summary", element: <SummaryPage/> },
@@ -42,7 +45,7 @@ export const router = createBrowserRouter([
             { path : "challenges/:idChallenge", element : <ChallengeDetailPage />},
             { path : "challenges/:idChallenge/edit", element : <EditChallengePage />},
             { path : "setUpProfil", element : <SetUpProfil />},
-
+            { path : "Profil", element : <ProfilPage />},
         ],
     },
 ]);

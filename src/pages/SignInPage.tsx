@@ -1,58 +1,100 @@
-import {useState} from "react";
-import {useNavigate, NavLink} from "react-router-dom";
-import {LogIn} from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate, NavLink, useSearchParams } from "react-router-dom";
+import { LogIn, CheckCircle } from "lucide-react";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
-import {useAuthStore} from "@/store/useAuthContextStore.ts";
-import {useUserStore} from "@/store/useUserRepoStore.ts";
-import {toast} from "sonner";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { useUserStore } from "@/store/useUserRepoStore.ts";
+import { toast } from "sonner";
 
 function SignInPage() {
     const signIn = useAuthStore((state) => state.signIn);
     const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
     const fetchUser = useUserStore((state) => state.fetchUser);
-    const sessionUser = useAuthStore((state) => state.checkSessionExist);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+
+    // Afficher un message si l'utilisateur vient de confirmer son email
+    useEffect(() => {
+        if (searchParams.get("confirmed") === "true") {
+            toast.success("Email confirmé avec succès ! Vous pouvez maintenant vous connecter.");
+        }
+    }, [searchParams]);
+
+    /**
+     * Valide le formulaire
+     */
+    const validateForm = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!email.trim()) {
+            newErrors.email = "L'email est requis";
+        }
+
+        if (!password.trim()) {
+            newErrors.password = "Le mot de passe est requis";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     /**
      * Gère la connexion à un compte via l'email et le mot de passe
-     *
-     * @param e l'évènement du formulaire (pour éviter le refresh en cas d'erreur)
      */
-    const handleLoginOrSignupForm = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault(); // Empêche le refresh du form
-        // Connexion
-        await signIn(email, password);
+    const handleLoginForm = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
 
-        // Récupère l'état actuel du store
-        const { emailConfirmed } = useAuthStore.getState();
-
-        const getSessionUser = sessionUser();
-        // Cas 1 : email non confirmé
-        if (!emailConfirmed) {
-            toast.error("Vérifier vos identifiant ou valider votre compte via le lien envoyé par email avant de vous connecter.");
+        if (!validateForm()) {
             return;
         }
 
-        // Cas 2 : session non existante
-        if (!getSessionUser) {
-            toast.error("Erreur lors de la connexion.");
-            return;
-        }
+        setIsLoading(true);
 
-        // Cas 3 : session valide, récupère le profil utilisateur
-        const user = await fetchUser();
-        const error = useAuthStore.getState().error;
-        if (!user || error) {
-            navigate("/setUpProfil");
-            return;
-        }
+        try {
+            // Connexion
+            await signIn(email, password);
 
-        navigate("/");
+            // Vérifier s'il y a une erreur
+            const { error } = useAuthStore.getState();
+
+            if (error) {
+                // Supabase renvoie une erreur si l'email n'est pas confirmé
+                if (error.includes("Email not confirmed")) {
+                    toast.error("Veuillez confirmer votre email avant de vous connecter. Vérifiez votre boîte mail.");
+                } else {
+                    toast.error("Email ou mot de passe incorrect");
+                }
+                setIsLoading(false);
+                return;
+            }
+
+            // Récupérer le profil utilisateur
+            const user = await fetchUser();
+
+            if (!user) {
+                // L'utilisateur n'a pas de profil, il doit le créer
+                // Note: Normalement cela ne devrait plus arriver avec le nouveau flow
+                toast.info("Veuillez compléter votre profil");
+                navigate("/setUpProfil");
+                return;
+            }
+
+            toast.success("Connexion réussie !");
+            navigate("/");
+
+        } catch (err) {
+            console.error(err);
+            toast.error("Une erreur inattendue est survenue");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     /**
@@ -62,61 +104,89 @@ function SignInPage() {
         await signInWithGoogle();
         const currentError = useAuthStore.getState().error;
         if (!currentError) {
+            toast.success("Connexion via Google réussie !");
             navigate("/");
+        } else {
+            toast.error("Erreur lors de la connexion avec Google");
         }
     };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4">
-            <div
-                className="flex flex-col items-center w-full max-w-lg bg-white border border-gray-200 shadow-xl rounded-2xl p-10">
+        <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gradient-to-br from-blue-50 to-cyan-50">
+            {searchParams.get("confirmed") === "true" && (
+                <div className="w-full max-w-lg mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
+                    <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                    <p className="text-green-800 font-medium">
+                        Votre email a été confirmé avec succès ! Vous pouvez maintenant vous connecter.
+                    </p>
+                </div>
+            )}
 
-                <p className="text-3xl font-extrabold text-gray-800 text-center mb-10">
-                    Se connecter 🔐
+            <div className="flex flex-col items-center w-full max-w-lg bg-white border border-gray-200 shadow-xl rounded-2xl p-10">
+                <h1 className="text-3xl font-extrabold text-gray-800 text-center mb-2">
+                    Se connecter
+                </h1>
+                <p className="text-gray-600 text-center mb-8">
+                    Bienvenue ! Connectez-vous pour continuer
                 </p>
 
-                <form className="flex flex-col items-center gap-6 w-full" onSubmit={handleLoginOrSignupForm}>
+                <form className="flex flex-col gap-5 w-full" onSubmit={handleLoginForm}>
                     <InputSignInUp
                         typeInput="email"
-                        placeholderInput="Email"
+                        placeholderInput="jean.dupont@example.com"
+                        label="Email"
                         name="email"
                         id="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        error={errors.email}
+                        required
                     />
 
                     <InputSignInUp
                         typeInput="password"
-                        placeholderInput="Mot de passe"
+                        placeholderInput="••••••••"
+                        label="Mot de passe"
                         name="password"
                         id="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        error={errors.password}
+                        required
                     />
 
-                    <ButtonEvent textButton="Se connecter" typeButton="submit"/>
+                    <div className="mt-2">
+                        <ButtonEvent
+                            textButton={isLoading ? "Connexion en cours..." : "Se connecter"}
+                            typeButton="submit"
+                            fullWidth
+                            disabled={isLoading}
+                        />
+                    </div>
                 </form>
 
                 <div className="w-full flex items-center gap-4 my-6">
-                    <div className="h-px flex-1 bg-gray-300"/>
+                    <div className="h-px flex-1 bg-gray-300" />
                     <span className="text-gray-500 text-sm font-semibold">OU</span>
-                    <div className="h-px flex-1 bg-gray-300"/>
+                    <div className="h-px flex-1 bg-gray-300" />
                 </div>
 
-                <div className="w-full flex justify-center mb-2">
+                <div className="w-full">
                     <ButtonEvent
                         textButton="Connexion via Google"
                         onClickEvent={handleGoogleSignIn}
+                        fullWidth
+                        variant="outline"
                     />
                 </div>
 
-                <p className="flex items-center justify-center gap-1 font-medium text-gray-600 text-sm mt-4">
+                <p className="flex items-center justify-center gap-1 font-medium text-gray-600 text-sm mt-6">
                     Vous n'avez pas de compte ?
                     <NavLink
                         to="/signup"
-                        className="flex items-center gap-1 text-pink-600 font-semibold hover:text-pink-700 transition-colors ml-1"
+                        className="flex items-center gap-1 text-[#112A46] font-semibold hover:text-blue-700 transition-colors ml-1"
                     >
-                        <LogIn className="w-5 h-5"/>
+                        <LogIn className="w-5 h-5" />
                         Créer un compte
                     </NavLink>
                 </p>
@@ -124,6 +194,5 @@ function SignInPage() {
         </div>
     );
 }
-
 
 export default SignInPage;
