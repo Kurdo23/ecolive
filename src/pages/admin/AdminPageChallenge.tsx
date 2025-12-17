@@ -1,51 +1,46 @@
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card'
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from '@/components/ui/card'
 import {Button} from '@/components/ui/button'
-import {
-    Trophy, Calendar, Target, Award,
-    Plus,
-    Pencil,
-    Trash2,
-} from 'lucide-react'
+import {Award, Calendar, Pencil, Plus, Target, Trash2, Trophy,} from 'lucide-react'
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog"
 import {Input} from "@/components/ui/input"
 import {Textarea} from "@/components/ui/textarea"
 import {Label} from "@/components/ui/label"
 import {useChallengeStore} from "@/store/useChallengeAdminStore.ts";
-import {useState, useEffect} from "react"
+import {useEffect, useState} from "react"
 import {toast} from 'sonner'
-import type {ChallengeInterface} from "@/domain/interfaces/ChallengeInterface.ts";
+import type {ChallengeAdmin} from "@/domain/interfaces/ChallengeAdmin.ts";
 import ChallengeSkeleton from "@/components/Admin/AdminSkeletonChallenge.tsx";
+import {useBadgeStore} from "@/store/useBadgeStore.ts";
+import type {Badge} from "@/domain/interfaces/Badge.ts";
 
 
 export default function AdminPageChallenge() {
+    // Permet de gérer les affichages create, update, delete
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
     const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false)
-    const [challengeToUpdate, setChallengeToUpdate] = useState<ChallengeInterface | null>(null)
-    const [challengeToDelete, setChallengeToDelete] = useState<ChallengeInterface | null>(null);
-    const [badgeName, setBadgeName] = useState("")
-    const [badgeImage, setBadgeImage] = useState<File | null>(null)
-    const [badgePreview, setBadgePreview] = useState<string | null>(null)
+    const [challengeToUpdate, setChallengeToUpdate] = useState<ChallengeAdmin | null>(null)
+    const [challengeToDelete, setChallengeToDelete] = useState<ChallengeAdmin | null>(null);
 
-
+    // Récupérer les états des doonnées des défis et badges
     const [objective, setObjective] = useState("")
     const [title, setTitle] = useState("")
     const [description, setDescription] = useState("")
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
+    const [badgeName, setBadgeName] = useState("")
+    const [badgeImage, setBadgeImage] = useState<File | null>(null)
+    const [badgePreview, setBadgePreview] = useState<string | null>(null)
+    const [badgeToUpdate, setBadgeToUpdate] = useState<Badge | null>(null)
+    const [badgeUrls, setBadgeUrls] = useState<{ [idBadge: number]: string | null }>({});
 
+    // Méthodes et stores zustand défis
     const isLoading = useChallengeStore((state) => state.isLoading)
     const challenges = useChallengeStore((state) => state.challenges)
     const fetchAllChallenges = useChallengeStore((state) => state.fetchChallenges);
@@ -53,27 +48,37 @@ export default function AdminPageChallenge() {
     const updateChallenge = useChallengeStore((state) => state.updateChallenge)
     const deleteChallenge = useChallengeStore((state) => state.deleteChallenge);
 
+    // Méthodes et store zustand badges
+    const badges = useBadgeStore((state) => state.badges)
+    const fetchBadges = useBadgeStore((state) => state.fetchAllBadges);
+    const addBadge = useBadgeStore((state) => state.addBadge);
+    const uploadImgBadge = useBadgeStore((state) => state.uploadBadgeImage);
+    const updateBadge = useBadgeStore((state) => state.updateBadge);
+    const getUrlBadge = useBadgeStore((state) => state.getUrlBadge);
+    const deleteBadge = useBadgeStore((state) => state.deleteBadge)
+
     /**
      * Permet de reset les états lorsqu'un formulaire de création n'a pas été fait, évite les états fantôme
      */
-    const resetCreateForm = () => {
-        setTitle("")
-        setDescription("")
-        setStartDate("")
-        setEndDate("")
-        setObjective("")
-
-        setBadgeName("")
-        setBadgeImage(null)
-        setBadgePreview(null)
-    }
+    const resetFormStates = () => {
+        setTitle("");
+        setDescription("");
+        setStartDate("");
+        setEndDate("");
+        setObjective("");
+        setBadgeName("");
+        setBadgeImage(null);
+        setBadgePreview(null);
+        setBadgeToUpdate(null);
+        setChallengeToUpdate(null);
+    };
 
     /**
      * Pré remplis le formulaire lorsque l'on souhaite faire une modification
      *
      * @param challenge le défi à afficher
      */
-    const openUpdateDialog = (challenge: ChallengeInterface) => {
+    const openUpdateDialogUpdate = async (challenge: ChallengeAdmin) => {
         setChallengeToUpdate(challenge)
 
         setTitle(challenge.name)
@@ -81,6 +86,23 @@ export default function AdminPageChallenge() {
         setObjective(String(challenge.objective))
         setStartDate(new Date(challenge.startDateTime).toISOString().split("T")[0])
         setEndDate(new Date(challenge.endDateTime).toISOString().split("T")[0])
+
+        if (challenge.badge) {
+            setBadgeToUpdate(challenge.badge)
+            setBadgeName(challenge.badge.name)
+            if (challenge.badge.avatar_badge) {
+                console.log(challenge.badge.avatar_badge)
+                const url = await getUrlBadge(challenge.badge.avatar_badge)
+
+                setBadgePreview(url)
+            } else {
+                setBadgePreview(null)
+            }
+        } else {
+            setBadgeToUpdate(null)
+            setBadgeName("")
+            setBadgePreview(null)
+        }
 
         setIsUpdateDialogOpen(true)
     }
@@ -90,52 +112,59 @@ export default function AdminPageChallenge() {
      */
     const closeCreateDialog = () => {
         setIsCreateDialogOpen(false)
-        resetCreateForm()
+        resetFormStates()
     }
 
-
+    /**
+     * Récupère tous les défis globaux et les urls des badges
+     */
     useEffect(() => {
-        fetchAllChallenges();
-    }, [fetchAllChallenges]);
+        const loadData = async () => {
+            await fetchBadges(); // attend que les badges soient dans le store
+            const challengesFetched = await fetchAllChallenges();
+
+            if (!challengesFetched) return;
+
+            const urls: { [idBadge: number]: string } = {};
+            for (const challenge of challengesFetched) {
+                if (challenge.badge?.avatar_badge) {
+                    urls[challenge.badge.idBadge] = await getUrlBadge(challenge.badge.avatar_badge) || "";
+                }
+            }
+
+            setBadgeUrls(urls);
+        };
+
+        loadData();
+    }, [fetchAllChallenges, fetchBadges, getUrlBadge]);
+
 
     /**
      * Gestion d'évènement pour la création d'un nouveau défi
-     * TODO : Rajouter la possibilité d'ajouter un badge (nom + image badge)
      */
     const handleCreateChallengeAsync = async () => {
-        // validation des champs
+        // ================= VALIDATIONS =================
         if (!title || !description || !startDate || !endDate || !objective) {
             toast.error("Veuillez remplir tous les champs !");
             return;
         }
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
         const start = new Date(startDate);
         const end = new Date(endDate);
-
-        if (start.getTime() < today.getTime()) {
-            toast.error("La date de début ne peut pas être avant aujourd'hui !");
-            return;
-        }
-
-        if (end.getTime() < start.getTime()) {
-            toast.error("La date de fin ne peut pas être avant la date de début !");
-            return;
-        }
-
         const objNumber = Number(objective);
-        if (isNaN(objNumber) || objNumber < 0) {
-            toast.error("L'objectif doit être un nombre positif !");
+
+        if (end < start || isNaN(objNumber) || objNumber < 0) {
+            toast.error("Données invalides");
             return;
         }
 
-        if (!badgeName || !badgeImage) {
-            toast.error("Veuillez renseigner le badge (nom + image)")
-            return
+        if ((badgeName && !badgeImage) || (!badgeName && badgeImage)) {
+            toast.error("Le badge doit contenir un nom ET une image si vous souhaitez en créér un !");
+            return;
         }
 
-        const newChallenge: ChallengeInterface = {
+        // ================= CRÉATION DU DÉFI =================
+        const newChallenge: ChallengeAdmin = {
             idChallenge: 0,
             name: title,
             description,
@@ -150,22 +179,56 @@ export default function AdminPageChallenge() {
         };
 
         try {
-            const addVerify = await addChallenge(newChallenge);
+            const createdChallenge = await addChallenge(newChallenge);
 
-            if (addVerify) {
-                toast.success("Le défi a été créé avec succès !");
-            } else {
-                toast.error("Le défi ne s'est pas créé !");
+            if (!createdChallenge) {
+                toast.error("Erreur lors de la création du défi");
+                return;
             }
 
-            closeCreateDialog()
+            // IMPORTANT : récupérer l'id du défi créé
+            const challengeId = createdChallenge.idChallenge;
+            console.log(challengeId)
 
+            // ================= CRÉATION DU BADGE (OPTIONNEL) =================
+            if (badgeName && badgeImage && challengeId) {
+                const badge: Badge = {
+                    idBadge: 0,
+                    name: badgeName,
+                    description: "Description du challenge associé :" + description,
+                    idChallenge: challengeId,
+                    badgeDate: new Date(),
+                    avatar_badge: "",
+                };
+
+                const badgeCreated = await addBadge(badge);
+
+                if (!badgeCreated) {
+                    console.log("Le défi a été créé mais pas le badge");
+                    return;
+                }
+
+                if (!badgeCreated) {
+                    toast.error("Impossible de récupérer le badge créé");
+                    return;
+                }
+
+                // ================= UPLOAD IMAGE =================
+                const success = await uploadImgBadge(badgeCreated, badgeImage);
+                if (!success) {
+                    console.log("l'image du badge n'a pas été upload !")
+                }
+            }
+
+            toast.success("Défi créé avec succès 🎉");
+            closeCreateDialog();
 
         } catch (error) {
-            console.error("Erreur création défi :", error);
-            toast.error("Erreur lors de la création du défi !");
+            console.error(error);
+            toast.error("Erreur lors de la création du défi");
         }
-    }
+    };
+
 
     /**
      * Permet de mettre à jour un défi
@@ -178,6 +241,13 @@ export default function AdminPageChallenge() {
             return
         }
 
+        // Vérifie que si l'utilisateur veut créer ou modifier un badge, il fournit les deux champs
+        if ((badgeName && !badgeImage) || (!badgeName && badgeImage)) {
+            toast.error("Le badge doit contenir un nom ET une image si vous souhaitez en créer un !");
+            return;
+        }
+
+
         const start = new Date(startDate)
         const end = new Date(endDate)
         const objNumber = Number(objective)
@@ -187,7 +257,7 @@ export default function AdminPageChallenge() {
             return
         }
 
-        const updatedChallenge: ChallengeInterface = {
+        const updatedChallenge: ChallengeAdmin = {
             ...challengeToUpdate,
             name: title,
             description,
@@ -197,8 +267,59 @@ export default function AdminPageChallenge() {
             updatedAt: new Date(),
         }
 
-        const success = await updateChallenge(challengeToUpdate.idChallenge, updatedChallenge
-        )
+        if (badgeName) {
+            let updatedBadge: Badge;
+
+            if (badgeToUpdate) {
+                // Mise à jour du badge existant
+                updatedBadge = {
+                    ...badgeToUpdate,
+                    name: badgeName,
+                    description: "Description du challenge associé : " + description,
+                    badgeDate: new Date(),
+                };
+
+                const successBadge = await updateBadge(badgeToUpdate.idBadge, updatedBadge);
+                if (!successBadge) {
+                    toast.error("Erreur lors de la mise à jour du badge");
+                }
+
+                if (badgeImage) {
+                    await uploadImgBadge(updatedBadge, badgeImage);
+                    const updatedUrl = await getUrlBadge(updatedBadge.avatar_badge);
+                    setBadgeUrls(prev => ({ ...prev, [updatedBadge.idBadge]: updatedUrl }));
+                    setBadgePreview(updatedUrl);
+                }
+
+            } else {
+                // Création d’un nouveau badge
+                updatedBadge = {
+                    idBadge: 0,
+                    name: badgeName,
+                    description: "Description du challenge associé : " + description,
+                    idChallenge: challengeToUpdate.idChallenge,
+                    badgeDate: new Date(),
+                    avatar_badge: "",
+                };
+
+                const badgeCreated = await addBadge(updatedBadge);
+                if (!badgeCreated) {
+                    toast.error("Erreur lors de la création du badge");
+                } else {
+                    // Mise à jour du state pour que React affiche le badge
+                    setBadgeToUpdate(badgeCreated);
+
+                    if (badgeImage) {
+                        await uploadImgBadge(badgeCreated, badgeImage);
+                        const updatedUrl = await getUrlBadge(badgeCreated.avatar_badge);
+                        setBadgeUrls(prev => ({ ...prev, [badgeCreated.idBadge]: updatedUrl }));
+                        setBadgePreview(updatedUrl);
+                    }
+                }
+            }
+        }
+
+        const success = await updateChallenge(challengeToUpdate.idChallenge, updatedChallenge)
 
         if (success) {
             toast.success("Défi modifié avec succès !")
@@ -207,6 +328,7 @@ export default function AdminPageChallenge() {
         } else {
             toast.error("Erreur lors de la modification du défi")
         }
+
     }
 
     /**
@@ -227,18 +349,33 @@ export default function AdminPageChallenge() {
         setBadgePreview(URL.createObjectURL(file))
     }
 
-
     /**
      * Gestion d'évènement pour la suppression d'un défi
      */
     const deleteChallengeAsync = async () => {
         if (!challengeToDelete) return;
 
-        const success = await deleteChallenge(challengeToDelete.idChallenge);
-        if (success) {
-            toast.success("Défi supprimé avec succès !");
-        } else {
-            toast.error("Erreur lors de la suppression du défi !");
+        try {
+            // Supprimer le badge associé si il existe
+            if (challengeToDelete.badge) {
+                const successBadge = await deleteBadge(challengeToDelete.badge.idBadge);
+                if (!successBadge) {
+                    toast.error("Erreur lors de la suppression du badge associé !");
+                    return;
+                }
+            }
+
+            // Supprimer le défi
+            const successChallenge = await deleteChallenge(challengeToDelete.idChallenge);
+            if (successChallenge) {
+                toast.success("Défi et badge supprimés avec succès !");
+            } else {
+                toast.error("Erreur lors de la suppression du défi !");
+            }
+
+        } catch (error) {
+            console.error(error);
+            toast.error("Erreur lors de la suppression du défi et/ou du badge !");
         }
 
         setChallengeToDelete(null);
@@ -290,89 +427,133 @@ export default function AdminPageChallenge() {
                             <Target className="h-4 w-4 text-blue-600"/>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">0</div>
+                            <div className="text-2xl font-bold">{badges.length}</div>
                         </CardContent>
                     </Card>
 
                 </div>
 
                 {/* Liste des défis */}
-                <div className="space-y-4">
-                    <h2 className="text-xl font-semibold text-slate-900">
-                        Liste des défis créés :
+                <div className="space-y-6">
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+                        Liste des défis créés
                     </h2>
 
-                    <div className="grid grid-cols-1 gap-4">
-
+                    <div className="grid grid-cols-1 gap-6">
                         {isLoading ? (
                             <ChallengeSkeleton count={3}/>
                         ) : challenges.length === 0 ? (
-                            <div className="text-center py-8 text-gray-500">Aucun défi disponible.</div>
+                            <div className="text-center py-12 text-gray-500 text-lg">
+                                Aucun défi disponible.
+                            </div>
                         ) : (
                             challenges.map((challenge) => (
-                                <Card key={challenge.idChallenge} className="hover:shadow-md transition-shadow">
+                                <Card key={challenge.idChallenge} className="hover:shadow-lg transition-shadow">
                                     <CardHeader>
                                         <div className="flex justify-between items-start">
-                                            <div className="flex gap-3">
-                                                <div>
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <CardTitle className="text-lg">
+                                            <div className="flex gap-4 w-full">
+                                                <div className="flex flex-col w-full">
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <CardTitle
+                                                            className="text-xl md:text-2xl font-semibold text-slate-900">
                                                             {challenge.name ?? "Défi sans nom"}
                                                         </CardTitle>
 
                                                         {challenge.isActive ? (
-                                                            <span
-                                                                className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                                                            Actif
-                                                        </span>
+                                                            <span className="px-3 py-1 rounded-full text-sm bg-green-100 text-green-800 font-medium">
+                                                                Actif
+                                                            </span>
                                                         ) : (
-                                                            <span
-                                                                className="px-2 py-1 rounded-full text-xs bg-slate-200 text-slate-700">
-                                                            Inactif
-                                                        </span>
+                                                            <span className="px-3 py-1 rounded-full text-sm bg-slate-200 text-slate-700 font-medium">
+                                                                Inactif
+                                                            </span>
                                                         )}
                                                     </div>
+
                                                     <CardDescription
-                                                        className="text-sm md:text-base leading-relaxed break-words">
-                                                        Description : {challenge.description ?? "Aucune description"}
+                                                        className="text-base md:text-lg text-slate-700 leading-relaxed break-words">
+                                                        {challenge.description ?? "Aucune description"}
                                                     </CardDescription>
                                                 </div>
                                             </div>
 
-                                            <div className="flex gap-2">
-                                                <Button variant="outline" size="icon"
-                                                        className="bg-white hover:bg-gray-200"
-                                                        onClick={() => openUpdateDialog(challenge)}
+                                            <div className="flex gap-3 ml-4">
+                                                <Button
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="bg-white hover:bg-gray-200"
+                                                    onClick={() => openUpdateDialogUpdate(challenge)}
                                                 >
-                                                    <Pencil className="h-4 w-4"/>
+                                                    <Pencil className="h-5 w-5"/>
                                                 </Button>
 
-                                                {/* Bouton suppression via le store */}
-                                                <Button variant="destructive" size="icon"
-                                                        onClick={() => setChallengeToDelete(challenge)}>
-                                                    <Trash2 className="h-4 w-4"/>
+                                                <Button
+                                                    variant="destructive"
+                                                    size="icon"
+                                                    onClick={() => setChallengeToDelete(challenge)}
+                                                >
+                                                    <Trash2 className="h-5 w-5"/>
                                                 </Button>
                                             </div>
                                         </div>
                                     </CardHeader>
 
                                     <CardContent>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                                            <div className="flex items-center gap-2">
-                                                <Calendar className="h-4 w-4 text-slate-500"/>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-base">
+                                            <div className="flex items-center gap-3">
+                                                <Calendar className="h-5 w-5 text-slate-500"/>
                                                 <span>
-                                                Du <strong>{new Date(challenge.startDateTime).toLocaleDateString()}</strong>{" "}
-                                                    au <strong>{new Date(challenge.endDateTime).toLocaleDateString()}</strong>
-                                            </span>
+                                                    <strong>Du</strong> {new Date(challenge.startDateTime).toLocaleDateString()}{" "}
+                                                    <strong>au</strong> {new Date(challenge.endDateTime).toLocaleDateString()}
+                                                </span>
                                             </div>
 
-                                            <div className="flex items-center gap-2">
-                                                <Award className="h-4 w-4 text-slate-500"/>
+                                            <div className="flex items-center gap-3">
+                                                <Award className="h-5 w-5 text-slate-500"/>
                                                 <span>
-                                                Objectif de réduction de CO2 en % : <strong>{challenge.objective}</strong>
-                                            </span>
+                                                    <strong>Objectif CO2 :</strong> {challenge.objective}%
+                                                </span>
                                             </div>
                                         </div>
+
+                                        {/* Section Badge */}
+                                        {challenge.badge && (
+                                            <div className="mt-6">
+                                                <h3 className="text-base md:text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                                    <Target className="h-5 w-5 text-blue-600"/> Badge
+                                                </h3>
+
+                                                <div
+                                                    className="p-4 bg-slate-50 rounded-lg border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow">
+                                                    {/* Cercle avec l'image */}
+                                                    <div
+                                                        className="flex-shrink-0 h-16 w-16 rounded-full overflow-hidden border border-slate-300 bg-white flex items-center justify-center">
+                                                        <img
+                                                            src={badgeUrls[challenge.badge.idBadge] || challenge.badge.avatar_badge || ""}
+                                                            alt={challenge.badge.name}
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    </div>
+
+                                                    {/* Informations du badge */}
+                                                    <div className="flex flex-col">
+                                                        <span className="text-base md:text-lg font-semibold text-slate-900">
+                                                          {challenge.badge.name}
+                                                        </span>
+                                                        {challenge.badge.description && (
+                                                            <span className="text-sm md:text-base text-slate-600 mt-1">
+                                                                {challenge.badge.description}
+                                                            </span>
+                                                        )}
+                                                        {challenge.badge.badgeDate && (
+                                                            <span className="text-xs md:text-sm text-slate-500 mt-0.5">
+                                                                Créé le {new Date(challenge.badge.badgeDate).toLocaleDateString()}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
                                     </CardContent>
                                 </Card>
                             ))
@@ -382,10 +563,8 @@ export default function AdminPageChallenge() {
 
                 {/* Création d'un défi*/}
                 <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
-                        if (!open) {
-                            resetCreateForm()
-                        }
-                        setIsCreateDialogOpen(open)
+                        if (!open) resetFormStates();
+                        setIsCreateDialogOpen(open);
                     }}
                 >
                     <DialogContent className="max-w-2xl bg-white">
@@ -433,7 +612,7 @@ export default function AdminPageChallenge() {
                                 </div>
                                 {/* Badge */}
                                 <div className="border rounded-lg p-4 space-y-4">
-                                    <h3 className="font-semibold text-slate-800">Badge associé au défi</h3>
+                                    <h3 className="font-semibold text-slate-800">Badge associé au défi (facultatif)</h3>
 
                                     <div className="space-y-2">
                                         <Label>Nom du badge</Label>
@@ -455,7 +634,8 @@ export default function AdminPageChallenge() {
 
                                     {badgePreview && (
                                         <div className="flex items-center gap-4 mt-2">
-                                            <img src={badgePreview} alt="Prévisualisation badge" className="h-16 w-16 object-cover rounded-md border"/>
+                                            <img src={badgePreview} alt="Prévisualisation badge"
+                                                 className="h-16 w-16 object-cover rounded-md border"/>
                                             <span className="text-sm text-slate-600">
                                                 Aperçu du badge
                                             </span>
@@ -480,7 +660,11 @@ export default function AdminPageChallenge() {
                 </Dialog>
 
                 {/* Modification d'un défi*/}
-                <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
+                <Dialog open={isUpdateDialogOpen} onOpenChange={(open) => {
+                        if (!open) resetFormStates();
+                        setIsUpdateDialogOpen(open);
+                    }}
+                >
                     <DialogContent className="max-w-2xl bg-white">
                         <DialogHeader>
                             <DialogTitle>Modifier le défi</DialogTitle>
@@ -523,21 +707,42 @@ export default function AdminPageChallenge() {
                                 />
                             </div>
                         </div>
+                        {/* Badge */}
+                        <div className="border rounded-lg p-4 space-y-4 mt-4">
+                            <h3 className="font-semibold text-slate-800">Badge associé au défi</h3>
+
+                            <div className="space-y-2">
+                                <Label>Nom du badge</Label>
+                                <Input placeholder="Ex : Champion du climat" value={badgeName}
+                                       onChange={e => setBadgeName(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Image du badge</Label>
+                                <Input type="file" accept="image/*" onChange={handleBadgeImageChange}/>
+                            </div>
+                            {badgePreview && (
+                                <div className="flex items-center gap-4 mt-2">
+                                    <img src={badgePreview} alt="Prévisualisation badge"
+                                         className="h-16 w-16 object-cover rounded-md border"/>
+                                    <span className="text-sm text-slate-600">
+                                            Aperçu du badge
+                                        </span>
+                                </div>
+                            )}
+                        </div>
+
                         <DialogFooter>
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    setIsUpdateDialogOpen(false)
-                                    setChallengeToUpdate(null)
-                                }}
+                            <Button variant="outline" onClick={() => {
+                                setIsUpdateDialogOpen(false)
+                                setChallengeToUpdate(null)
+                                resetFormStates()
+                            }}
                             >
                                 Annuler
                             </Button>
-
-                            <Button
-                                className="bg-green-600 hover:bg-green-700"
-                                onClick={handleUpdateChallengeAsync}
-                            >
+                            <Button className="bg-green-600 hover:bg-green-700" onClick={handleUpdateChallengeAsync}>
                                 Enregistrer les modifications
                             </Button>
                         </DialogFooter>

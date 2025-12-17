@@ -12,11 +12,13 @@ interface UserState {
     fetchAll: () => void;
     addUser: (user: UserProfil) => Promise<boolean>;
     updateUser: (user: UserProfil) => void;
+    deleteUser: (userId: string, deleteType?: 'soft' | 'hard') => Promise<boolean>;
+    restoreUser: (userId: string) => Promise<boolean>;
     uploadAvatar: (user: UserProfil, file : File) => void;
     getAvatarUrl: (userAvatarUrl: string) => void;
 }
 
-export const useUserStore = create<UserState>((set) => ({
+export const useUserStore = create<UserState>((set, get) => ({
     currentUser: null,
     users: null,
     error: null,
@@ -31,6 +33,7 @@ export const useUserStore = create<UserState>((set) => ({
         set({currentUser: result, error: null});
         return result;
     },
+
     fetchAll: async () => {
         const allUsers = await UserApi.fetchAll();
         if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
@@ -44,15 +47,64 @@ export const useUserStore = create<UserState>((set) => ({
         return success;
     },
 
+    updateUser: async (user: UserProfil) => {
+        const result = await UserApi.updateUser(user.idUser, user);
+        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
+    },
+
+    deleteUser: async (userId: string, deleteType: 'soft' | 'hard' = 'soft') => {
+        const result = await UserApi.deleteUser(userId, deleteType);
+
+        if (!result.success) {
+            set({ error: result.error || "Erreur lors de la suppression de l'utilisateur" });
+            return false;
+        }
+
+        const currentUsers = get().users;
+        if (currentUsers) {
+            if (deleteType === 'soft') {
+                set({
+                    users: currentUsers.map(u =>
+                        u.idUser === userId ? { ...u, isSoftDelete: true } : u
+                    ),
+                    error: null
+                });
+            } else {
+                set({
+                    users: currentUsers.filter(u => u.idUser !== userId),
+                    error: null
+                });
+            }
+        }
+
+        return true;
+    },
+
+    restoreUser: async (userId: string) => {
+        const result = await UserApi.restoreUser(userId);
+
+        if (!result.success) {
+            set({ error: result.error || "Erreur lors de la restauration de l'utilisateur" });
+            return false;
+        }
+
+        const currentUsers = get().users;
+        if (currentUsers) {
+            set({
+                users: currentUsers.map(u =>
+                    u.idUser === userId ? { ...u, isSoftDelete: false } : u
+                ),
+                error: null
+            });
+        }
+
+        return true;
+    },
+
     uploadAvatar: async (user: UserProfil, file : File) => {
         const result = await UserApi.uploadAvatarImg(user, file);
         if (!result) set({ error: "Erreur lors de la création de l'espace avatar" });
         else set({ avatarUrl: result, error: null });
-    },
-
-    updateUser: async (user: UserProfil) => {
-        const result = await UserApi.updateUser(user.idUser, user);
-        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
     },
 
     getAvatarUrl: async (userAvatarUrl) => {

@@ -1,4 +1,5 @@
 import type { Notification } from "@/domain/types/Notification";
+import type {SendNotificationPayload} from "@/domain/interfaces/SendNotificationPayload.ts";
 
 /**
  * Interface pour le store Zustand de gestion des notifications
@@ -21,6 +22,8 @@ export interface NotificationState {
   markAllAsRead: () => Promise<void>;
   acceptGroupInvitation: (idGroup: number, notificationId: string) => Promise<void>;
   declineGroupInvitation: (idGroup: number, notificationId: string) => Promise<void>;
+  sendNotification: (payload: SendNotificationPayload) => Promise<void>;
+  deleteNotification: (notificationId: string) => Promise<void>;
 
   // Utilitaires
   clearError: () => void;

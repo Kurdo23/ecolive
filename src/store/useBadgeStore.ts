@@ -8,16 +8,36 @@ interface BadgeState {
     error: string | null;
 
     fetchUserBadges: (idUser: string) => void;
-    addBadge: (badge: Badge) => Promise<boolean>;
-    linkBadgeToUser: (idUser: string, idBadge: string) => Promise<boolean>;
-    updateBadge: (idBadge: string,badge: { name?: string; description?: string; idChallenge?: string; badgeDate?: string; } ) => Promise<boolean>;
-    deleteBadge: (idBadge: string) => Promise<boolean>;
+    fetchAllBadges: () => Promise<void>;
+    addBadge: (badge: Badge) => Promise<Badge | null>;
+    linkBadgeToUser: (idUser: string, idBadge: number) => Promise<boolean>;
+    updateBadge: (idBadge: number, badge: Badge) => Promise<boolean>;
+    deleteBadge: (idBadge: number) => Promise<boolean>;
+    uploadBadgeImage: (badge: Badge, file: File) => Promise<string | false | null>;
+    getUrlBadge: (idBadge: string) => Promise<string | null>;
 }
+
 
 export const useBadgeStore = create<BadgeState>((set, get) => ({
     badges: [],
     isLoading: false,
     error: null,
+
+    fetchAllBadges: async () => {
+        set({ isLoading: true, error: null });
+        try {
+            const badges: Badge[] = await BadgeApi.fetchAllBadges();
+            set({ badges, isLoading: false });
+            console.log(badges)
+
+        } catch (e) {
+            console.error("Erreur fetchAllBadges:", e);
+            set({
+                isLoading: false,
+                error: "Impossible de charger les badges",
+            });
+        }
+    },
 
     fetchUserBadges: async (idUser) => {
         set({ isLoading: true, error: null });
@@ -36,17 +56,22 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
     addBadge: async (badge) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.addBadge(badge);
-        if (!success) {
+        const createdBadge = await BadgeApi.addBadge(badge);
+
+        if (!createdBadge) {
             set({
                 isLoading: false,
                 error: "Erreur lors de l'ajout du badge",
             });
-            return false;
+            return null;
         }
 
-        set({ isLoading: false });
-        return true;
+        set((state) => ({
+            badges: [createdBadge, ...state.badges],
+            isLoading: false,
+        }));
+
+        return createdBadge;
     },
 
     linkBadgeToUser: async (idUser, idBadge) => {
@@ -61,16 +86,16 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
             return false;
         }
 
-        await get().fetchUserBadges(idUser);
+        get().fetchUserBadges(idUser);
 
         set({ isLoading: false });
         return true;
     },
 
-    updateBadge: async (idBadge, payload) => {
+    updateBadge: async (idBadge, newBadge) => {
         set({ isLoading: true, error: null });
 
-        const success = await BadgeApi.updateBadge(idBadge, payload);
+        const success = await BadgeApi.updateBadge(idBadge, newBadge);
         if (!success) {
             set({
                 isLoading: false,
@@ -79,9 +104,9 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
             return false;
         }
 
-        // Met à jour les badges de l'utilisateur , pour éviter de fetch et faire un appel réseau
+        // Met à jour les badges, pour éviter de fetch et faire un appel réseau
         set((state) => ({
-            badges: state.badges.map((b) => b.idBadge === idBadge ? { ...b, ...payload } : b), isLoading: false,
+            badges: state.badges.map((b) => b.idBadge === idBadge ? { ...b, ...newBadge } : b), isLoading: false,
         }));
 
         return true;
@@ -99,11 +124,28 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
             return false;
         }
 
-        // Met à jour les badges de l'utilisateur , pour éviter de fetch et faire un appel réseau
+        // Met à jour les badges, pour éviter de fetch et faire un appel réseau
         set((state) => ({
             badges: state.badges.filter((b) => b.idBadge !== idBadge), isLoading: false,
         }));
 
         return true;
     },
+
+    uploadBadgeImage: async (badge, file) => {
+        const result = await BadgeApi.uploadBadgeUrl(badge, file);
+        if (!result) set({ error: "Erreur lors de la création de l'espace avatar" });
+        return result;
+    },
+
+    getUrlBadge: async (badgeAvatar: string): Promise<string | null> => {
+        try {
+            const url = await BadgeApi.getBadgeUrl(badgeAvatar);
+            return url || null;
+        } catch (e) {
+            console.error("Erreur getUrlBadge dans store :", e);
+            return null;
+        }
+    },
+
 }));

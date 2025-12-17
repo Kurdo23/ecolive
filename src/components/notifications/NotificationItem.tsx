@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Users, CheckCircle, XCircle, ShieldCheck } from "lucide-react";
+import { Users, CheckCircle, XCircle, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -28,9 +28,23 @@ interface NotificationItemProps {
  */
 export function NotificationItem({ notification, onClose }: NotificationItemProps) {
   const navigate = useNavigate();
-  const { acceptGroupInvitation, declineGroupInvitation, markAsRead } = useNotificationStore();
+  const { acceptGroupInvitation, declineGroupInvitation, markAsRead, deleteNotification } = useNotificationStore();
   const [showDeclineDialog, setShowDeclineDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Fonction pour supprimer la notification
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsLoading(true);
+    try {
+      await deleteNotification(notification.id);
+      toast.success("Notification supprimée");
+    } catch {
+      toast.error("Erreur lors de la suppression");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Fonction pour accepter l'invitation
   const handleAccept = async () => {
@@ -117,121 +131,133 @@ export function NotificationItem({ notification, onClose }: NotificationItemProp
   const iconConfig = getIconConfig();
 
   return (
-    <>
-      <div
-        onClick={handleClick}
-        className={`group relative px-5 py-4 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50/30 transition-all cursor-pointer border-l-4 ${
-          !notification.isRead
-            ? `bg-gradient-to-r from-blue-50/50 to-transparent ${iconConfig.accentColor}`
-            : "border-transparent hover:border-gray-200"
-        }`}
-      >
-        <div className="flex items-start gap-4">
-          {/* Icône avec animation */}
-          <div className="flex-shrink-0 mt-0.5">
-            <div className={`h-11 w-11 rounded-xl ${iconConfig.bgColor} ${iconConfig.iconColor} flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-3 shadow-sm`}>
-              {iconConfig.icon}
+      <>
+        <div
+            onClick={handleClick}
+            className={`group relative px-5 py-4 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50/30 transition-all cursor-pointer border-l-4 ${
+                !notification.isRead
+                    ? `bg-gradient-to-r from-blue-50/50 to-transparent ${iconConfig.accentColor}`
+                    : "border-transparent hover:border-gray-200"
+            }`}
+        >
+          <div className="flex items-start gap-4">
+            {/* Icône avec animation */}
+            <div className="flex-shrink-0 mt-0.5">
+              <div className={`h-11 w-11 rounded-xl ${iconConfig.bgColor} ${iconConfig.iconColor} flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-3 shadow-sm`}>
+                {iconConfig.icon}
+              </div>
             </div>
-          </div>
 
-          {/* Contenu */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <p className={`text-sm font-semibold ${
-                !notification.isRead ? "text-[#112A46]" : "text-gray-700"
-              }`}>
-                {notification.title}
+            {/* Contenu */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <p className={`text-sm font-semibold ${
+                    !notification.isRead ? "text-[#112A46]" : "text-gray-700"
+                }`}>
+                  {notification.title}
+                </p>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {/* Badge non lu */}
+                  {!notification.isRead && (
+                      <div className="mt-1">
+                        <div className="h-2.5 w-2.5 rounded-full bg-blue-500 shadow-sm animate-pulse" />
+                      </div>
+                  )}
+
+                  {/* Bouton de suppression */}
+                  <button
+                      onClick={handleDelete}
+                      disabled={isLoading}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-50 rounded-md text-gray-400 hover:text-red-600 disabled:opacity-50"
+                      aria-label="Supprimer la notification"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">
+                {notification.message}
               </p>
 
-              {/* Badge non lu */}
-              {!notification.isRead && (
-                <div className="flex-shrink-0 mt-1">
-                  <div className="h-2.5 w-2.5 rounded-full bg-blue-500 shadow-sm animate-pulse" />
-                </div>
+              <p className="text-xs text-gray-400 mt-2 font-medium">
+                {new Date(notification.createdAt).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+
+              {/* Actions pour les invitations */}
+              {notification.type === "group_invitation" && (
+                  <div className="flex gap-2 mt-4">
+                    <Button
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAccept();
+                        }}
+                        disabled={isLoading}
+                        className="bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md transition-all"
+                    >
+                      <CheckCircle className="w-4 h-4 mr-1.5" />
+                      Accepter
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowDeclineDialog(true);
+                        }}
+                        disabled={isLoading}
+                        className="border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all"
+                    >
+                      <XCircle className="w-4 h-4 mr-1.5" />
+                      Refuser
+                    </Button>
+                  </div>
               )}
             </div>
-
-            <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">
-              {notification.message}
-            </p>
-
-            <p className="text-xs text-gray-400 mt-2 font-medium">
-              {new Date(notification.createdAt).toLocaleDateString("fr-FR", {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </p>
-
-            {/* Actions pour les invitations */}
-            {notification.type === "group_invitation" && (
-              <div className="flex gap-2 mt-4">
-                <Button
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAccept();
-                  }}
-                  disabled={isLoading}
-                  className="bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md transition-all"
-                >
-                  <CheckCircle className="w-4 h-4 mr-1.5" />
-                  Accepter
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowDeclineDialog(true);
-                  }}
-                  disabled={isLoading}
-                  className="border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all"
-                >
-                  <XCircle className="w-4 h-4 mr-1.5" />
-                  Refuser
-                </Button>
-              </div>
-            )}
           </div>
+
+          {/* Séparateur subtil */}
+          <div className="absolute bottom-0 left-5 right-5 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
         </div>
 
-        {/* Séparateur subtil */}
-        <div className="absolute bottom-0 left-5 right-5 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-      </div>
-
-      {/* Dialog de confirmation pour refuser */}
-      <AlertDialog open={showDeclineDialog} onOpenChange={setShowDeclineDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Refuser cette invitation ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Êtes-vous sûr de vouloir refuser l'invitation à rejoindre{" "}
-              <span className="font-semibold">
+        {/* Dialog de confirmation pour refuser */}
+        <AlertDialog open={showDeclineDialog} onOpenChange={setShowDeclineDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Refuser cette invitation ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Êtes-vous sûr de vouloir refuser l'invitation à rejoindre{" "}
+                <span className="font-semibold">
                 {(notification.data as GroupInvitationData).groupName}
               </span>{" "}
-              ? Vous pourrez toujours demander à rejoindre cette communauté plus tard.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isLoading}>
-              Annuler
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isLoading}
-              className="bg-red-600 text-white hover:bg-red-700"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleDeclineConfirm();
-              }}
-            >
-              {isLoading ? "Refus en cours..." : "Oui, refuser"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+                ? Vous pourrez toujours demander à rejoindre cette communauté plus tard.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isLoading}>
+                Annuler
+              </AlertDialogCancel>
+              <AlertDialogAction
+                  disabled={isLoading}
+                  className="bg-red-600 text-white hover:bg-red-700"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleDeclineConfirm();
+                  }}
+              >
+                {isLoading ? "Refus en cours..." : "Oui, refuser"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
   );
 }

@@ -1,19 +1,19 @@
 import { create } from "zustand";
-import type { ChallengeInterface } from "@/domain/interfaces/ChallengeInterface";
+import type { ChallengeAdmin } from "@/domain/interfaces/ChallengeAdmin.ts";
 import { ChallengeApi } from "@/api/challengeAdminService.ts";
 
 /**
  * Store zustand pour la gestion des défis GLOBAUX pour l'administrateur
  */
 interface ChallengeState {
-    challenges: ChallengeInterface[];
+    challenges: ChallengeAdmin[];
     isLoading: boolean;
     error: string | null;
 
-    fetchChallenges: () => void;
-    fetchChallengeById: (idChallenge: number) => Promise<ChallengeInterface | null>;
-    addChallenge: (challenge: ChallengeInterface) => Promise<boolean>;
-    updateChallenge: (idChallenge: number, newChallenge: ChallengeInterface) => Promise<boolean>;
+    fetchChallenges: () => Promise<ChallengeAdmin[]>;
+    fetchChallengeById: (idChallenge: number) => Promise<ChallengeAdmin | null>;
+    addChallenge: (challenge: ChallengeAdmin) => Promise<ChallengeAdmin | null>;
+    updateChallenge: (idChallenge: number, newChallenge: ChallengeAdmin) => Promise<boolean>;
     deleteChallenge: (idChallenge: number) => Promise<boolean>;
 }
 
@@ -30,14 +30,17 @@ export const useChallengeStore = create<ChallengeState>((set) => ({
         try {
             const challenges = await ChallengeApi.fetchChallenges();
             set({ challenges, isLoading: false });
+            return challenges;
         } catch (e) {
             console.error("Erreur fetchChallenges:", e);
             set({
                 isLoading: false,
                 error: "Impossible de charger les défis",
             });
+            return [];
         }
     },
+
 
     /**
      * Récupère un défi global spécifique
@@ -76,7 +79,7 @@ export const useChallengeStore = create<ChallengeState>((set) => ({
                 isLoading: false,
                 error: "Erreur lors de la création du défi",
             });
-            return false;
+            return null;
         }
 
         set((state) => ({
@@ -84,8 +87,9 @@ export const useChallengeStore = create<ChallengeState>((set) => ({
             isLoading: false,
         }));
 
-        return true;
+        return createdChallenge;
     },
+
 
     /**
      * Méthode permettant l'update d'un défi en BD
@@ -145,4 +149,6 @@ export const useChallengeStore = create<ChallengeState>((set) => ({
 
         return true;
     },
+
+
 }));
