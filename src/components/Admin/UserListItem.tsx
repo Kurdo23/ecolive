@@ -2,7 +2,7 @@ import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Mail, Trash2, UserX } from 'lucide-react';
+import { Mail, Trash2, UserX, UserCheck } from 'lucide-react';
 import type { User } from '@/domain/interfaces/User.ts';
 
 interface UserListItemProps {
@@ -11,6 +11,7 @@ interface UserListItemProps {
     onUserClick: (user: User) => void;
     onContact: (e: React.MouseEvent, user: User) => void;
     onDelete: (e: React.MouseEvent, user: User) => void;
+    onRestore: (e: React.MouseEvent, user: User) => void;
 }
 
 export const UserListItem: React.FC<UserListItemProps> = ({
@@ -18,7 +19,8 @@ export const UserListItem: React.FC<UserListItemProps> = ({
                                                               avatarUrl,
                                                               onUserClick,
                                                               onContact,
-                                                              onDelete
+                                                              onDelete,
+                                                              onRestore
                                                           }) => {
     const getInitials = (firstName: string, lastName: string) => {
         return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -56,16 +58,27 @@ export const UserListItem: React.FC<UserListItemProps> = ({
                 </div>
             </div>
             <div className="flex gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => onContact(e, user)}
-                    className="hover:bg-blue-50 hover:text-blue-600"
-                    disabled={user.isSoftDeleted}
-                >
-                    <Mail className="h-4 w-4 mr-2" />
-                    Contacter
-                </Button>
+                {user.isSoftDeleted ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => onRestore(e, user)}
+                        className="hover:bg-green-50 hover:text-green-600"
+                    >
+                        <UserCheck className="h-4 w-4 mr-2" />
+                        Restaurer
+                    </Button>
+                ) : (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => onContact(e, user)}
+                        className="hover:bg-blue-50 hover:text-blue-600"
+                    >
+                        <Mail className="h-4 w-4 mr-2" />
+                        Contacter
+                    </Button>
+                )}
                 <Button
                     variant="outline"
                     size="sm"

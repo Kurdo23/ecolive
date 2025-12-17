@@ -13,9 +13,10 @@ import {PaginationControls} from "@/components/Admin/PaginationControls.tsx";
 import {UserDetailsDialog} from "@/components/Admin/UserDetailsDialog.tsx";
 import {ContactUserDialog} from "@/components/Admin/ContactUserDialog.tsx";
 import {DeleteUserDialog} from "@/components/Admin/DeleteUserDialog.tsx";
+import {RestoreUserDialog} from "@/components/Admin/RestoreUserDialog.tsx";
 
 const AdminUserManagement: React.FC = () => {
-    const { deleteUser } = useUserStore();
+    const { deleteUser, restoreUser } = useUserStore();
     const { users, setUsers, loading, errorMessage, setErrorMessage } = useUserData();
 
     const [searchTerm, setSearchTerm] = useState('');
@@ -24,9 +25,12 @@ const AdminUserManagement: React.FC = () => {
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
+    const [isRestoreDialogOpen, setIsRestoreDialogOpen] = useState(false);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
+    const [userToRestore, setUserToRestore] = useState<User | null>(null);
     const [deleteType, setDeleteType] = useState<'soft' | 'hard'>('soft');
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isRestoring, setIsRestoring] = useState(false);
     const [successMessage, setSuccessMessage] = useState<string>('');
 
     const ITEMS_PER_PAGE = 20;
@@ -119,6 +123,42 @@ const AdminUserManagement: React.FC = () => {
         showSuccessMessage(`Message envoyé à ${user.username}`);
     };
 
+    const handleRestoreUser = (e: React.MouseEvent, user: User) => {
+        e.stopPropagation();
+        setUserToRestore(user);
+        setIsRestoreDialogOpen(true);
+    };
+
+    const confirmRestore = async () => {
+        if (!userToRestore) return;
+
+        setIsRestoring(true);
+        setErrorMessage('');
+
+        try {
+            const success = await restoreUser(userToRestore.id);
+
+            if (success) {
+                setUsers(prev => prev.map(u =>
+                    u.id === userToRestore.id
+                        ? { ...u, isSoftDeleted: false, status: 'active' as const }
+                        : u
+                ));
+
+                setIsRestoreDialogOpen(false);
+                setUserToRestore(null);
+
+                showSuccessMessage(`L'utilisateur ${userToRestore.username} a été restauré avec succès.`);
+            } else {
+                setErrorMessage("Erreur lors de la restauration de l'utilisateur.");
+            }
+        } catch (error) {
+            setErrorMessage("Erreur lors de la restauration de l'utilisateur: " + (error as Error).message);
+        } finally {
+            setIsRestoring(false);
+        }
+    };
+
     const showSuccessMessage = (message: string) => {
         setSuccessMessage(message);
         setTimeout(() => setSuccessMessage(''), 5000);
@@ -181,6 +221,7 @@ const AdminUserManagement: React.FC = () => {
                                     onUserClick={handleUserClick}
                                     onContact={handleContactUser}
                                     onDelete={handleDeleteUser}
+                                    onRestore={handleRestoreUser}
                                 />
                             ))}
                         </div>
@@ -215,6 +256,14 @@ const AdminUserManagement: React.FC = () => {
                     onDeleteTypeChange={setDeleteType}
                     onConfirm={confirmDelete}
                     isDeleting={isDeleting}
+                />
+
+                <RestoreUserDialog
+                    user={userToRestore}
+                    isOpen={isRestoreDialogOpen}
+                    onOpenChange={setIsRestoreDialogOpen}
+                    onConfirm={confirmRestore}
+                    isRestoring={isRestoring}
                 />
             </div>
         </div>

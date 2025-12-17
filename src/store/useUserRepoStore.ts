@@ -13,6 +13,7 @@ interface UserState {
     addUser: (user: UserProfil) => Promise<boolean>;
     updateUser: (user: UserProfil) => void;
     deleteUser: (userId: string, deleteType?: 'soft' | 'hard') => Promise<boolean>;
+    restoreUser: (userId: string) => Promise<boolean>;
     uploadAvatar: (user: UserProfil, file : File) => void;
     getAvatarUrl: (userAvatarUrl: string) => void;
 }
@@ -74,6 +75,27 @@ export const useUserStore = create<UserState>((set, get) => ({
                     error: null
                 });
             }
+        }
+
+        return true;
+    },
+
+    restoreUser: async (userId: string) => {
+        const result = await UserApi.restoreUser(userId);
+
+        if (!result.success) {
+            set({ error: result.error || "Erreur lors de la restauration de l'utilisateur" });
+            return false;
+        }
+
+        const currentUsers = get().users;
+        if (currentUsers) {
+            set({
+                users: currentUsers.map(u =>
+                    u.idUser === userId ? { ...u, isSoftDelete: false } : u
+                ),
+                error: null
+            });
         }
 
         return true;
