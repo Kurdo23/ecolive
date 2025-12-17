@@ -22,23 +22,23 @@ export default function TypeToggle({
     setType: (t: "co2" | "effort") => void;
 }) {
     return (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 bg-white rounded-xl p-1 shadow-sm border-2 border-gray-200">
             <button
                 onClick={() => setType("co2")}
-                className={`px-3 py-1 rounded-md text-sm transition border ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                     type === "co2"
-                        ? "bg-green-500 text-white border-green-500 shadow"
-                        : "bg-transparent text-gray-600 border-gray-200 hover:bg-green-50"
+                        ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md transform scale-105"
+                        : "text-gray-600 hover:bg-gray-50"
                 }`}
             >
                 CO₂
             </button>
             <button
                 onClick={() => setType("effort")}
-                className={`px-3 py-1 rounded-md text-sm transition border ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                     type === "effort"
-                        ? "bg-green-500 text-white border-green-500 shadow"
-                        : "bg-transparent text-gray-600 border-gray-200 hover:bg-green-50"
+                        ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md transform scale-105"
+                        : "text-gray-600 hover:bg-gray-50"
                 }`}
             >
                 Effort

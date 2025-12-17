@@ -29,8 +29,8 @@ export default function SearchBar({
     placeholder?: string;
 }) {
     return (
-        <div className="flex items-center border border-gray-200 rounded-md px-3 py-2 w-full md:w-80 bg-white">
-            <svg className="w-4 h-4 text-gray-400 mr-3" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <div className="flex items-center border-2 border-gray-300 rounded-xl px-4 py-3 w-full md:w-80 bg-white shadow-sm hover:shadow-md hover:border-green-400 transition-all duration-200 focus-within:border-green-500 focus-within:ring-2 focus-within:ring-green-200">
+            <svg className="w-5 h-5 text-gray-400 mr-3" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path
                     d="M21 21l-4.35-4.35"
                     stroke="currentColor"
@@ -49,7 +49,7 @@ export default function SearchBar({
                 />
             </svg>
             <input
-                className="outline-none w-full text-sm text-gray-700 bg-transparent"
+                className="outline-none w-full text-sm text-gray-700 bg-transparent placeholder-gray-400"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
