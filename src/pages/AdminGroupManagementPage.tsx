@@ -36,18 +36,31 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 import {useGroupManaStore} from "@/store/useGroupManaStore.ts";
 import type {GroupProfile} from "@/domain/interfaces/GroupAdminInterface.ts";
+interface GroupDetailedProfile extends GroupProfile {
+    memberCount: number;
+    adminUsers: {
+        idUser: string;
+        username: string | null;
+        email: string;
+        avatar?: string;
+    }[];
+    lastActivity: string | null;
+}
 
 const AdminGroupManagement: React.FC = () => {
-    const {groupProfiles, stats, pagination, isLoading, error, fetchGroupSummary} = useGroupManaStore();
+    const {groupProfiles, stats, pagination, isLoading, error, fetchGroupSummary, fetchGroupDetail,
+        softDeleteGroup,
+        deleteGroup} = useGroupManaStore();
 
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedGroup, setSelectedGroup] = useState<GroupProfile | null>(null);
+    const [selectedGroup, setSelectedGroup] = useState<GroupDetailedProfile | null>(null);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
     const [groupToDelete, setGroupToDelete] = useState<GroupProfile | null>(null);
     const [successMessage, setSuccessMessage] = useState<string>('');
     const [currentPage, setCurrentPage] = useState(1);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
     // Refs pour le scroll infini
     const observerTarget = useRef<HTMLDivElement>(null);
@@ -99,9 +112,26 @@ const AdminGroupManagement: React.FC = () => {
         };
     }, [loadMoreGroups, isLoadingMore, pagination?.hasMore]);
 
-    const handleGroupClick = (group: GroupProfile) => {
-        setSelectedGroup(group);
+    const handleGroupClick = async (group: number) => {
+
+        setIsLoadingDetails(true);
         setIsDetailsDialogOpen(true);
+        setSelectedGroup(null);
+
+
+
+        try {
+            const detailedGroup = await fetchGroupDetail(group);
+            setSelectedGroup(detailedGroup);
+            console.log('Réponse complète:', detailedGroup);
+
+        } catch (error) {
+            console.error('Erreur lors du chargement des détails:', error);
+            showSuccessMessage('Erreur lors du chargement des détails du groupe');
+            setIsDetailsDialogOpen(false);
+        } finally {
+            setIsLoadingDetails(false);
+        }
     };
 
     const handleDeleteGroup = (group: GroupProfile) => {
@@ -117,9 +147,22 @@ const AdminGroupManagement: React.FC = () => {
         }
     };
 
-    const handleManageGroup = (group: GroupProfile) => {
-        setSelectedGroup(group);
+    const handleManageGroup = async(groupId: number) => {
+        setIsLoadingDetails(true);
         setIsManageDialogOpen(true);
+        setSelectedGroup(null);
+
+
+        try {
+            const detailedGroup = await fetchGroupDetail(groupId);
+            setSelectedGroup(detailedGroup);
+        } catch (error) {
+            console.error('Erreur lors du chargement des détails:', error);
+            showSuccessMessage('Erreur lors du chargement des détails du groupe');
+            setIsManageDialogOpen(false);
+        } finally {
+            setIsLoadingDetails(false);
+        }
     };
 
     const showSuccessMessage = (message: string) => {
@@ -178,11 +221,14 @@ const AdminGroupManagement: React.FC = () => {
         if(certified){
             return (
                 <Badge>
-                    logo
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-shield-check-icon lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>certifié</span>
                 </Badge>
             )
         }
     }
+
+
 
     const getInitials = (name: string) => {
         return name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
@@ -286,7 +332,7 @@ const AdminGroupManagement: React.FC = () => {
                                         <div
                                             key={group.idGroup}
                                             className="flex items-center justify-between p-4 border rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                                            onClick={() => handleGroupClick(group)}
+                                            onClick={() => handleGroupClick(group.idGroup)}
                                         >
                                             <div className="flex items-center gap-4 flex-1">
                                                 <Avatar className="h-12 w-12">
@@ -302,20 +348,13 @@ const AdminGroupManagement: React.FC = () => {
                                                         {getCategoryBadge(group.isPublic)}
                                                         {getCertification(group.isCertified)}
                                                     </div>
-                                                    <div className="flex items-center gap-4 text-sm text-slate-600">
-                                                        <span className="flex items-center gap-1">
-                                                            <Users className="h-3 w-3" />
-                                                            Membres
-                                                        </span>
-                                                        <span>Modérateur: Nicolas</span>
-                                                    </div>
                                                 </div>
                                             </div>
                                             <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
-                                                    onClick={() => handleManageGroup(group)}
+                                                    onClick={() => handleManageGroup(group.idGroup)}
                                                     className="hover:bg-blue-50 hover:text-blue-600"
                                                 >
                                                     <Settings className="h-4 w-4 mr-2" />
@@ -381,12 +420,98 @@ const AdminGroupManagement: React.FC = () => {
                             </DialogDescription>
                         </DialogHeader>
                         {selectedGroup && (
+                            <div className="bg-gray-100 p-4 rounded text-xs">
+                                <p>Debug - Nom: {selectedGroup.name}</p>
+                                <p>Debug - Admins: {JSON.stringify(selectedGroup.adminUsers)}</p>
+                                <p>Debug - created_at: {selectedGroup.created_at}</p>
+                                <p>Debug - lastActivity: {selectedGroup.lastActivity}</p>
+                            </div>
+                        )}
+                        {isLoadingDetails ? (
+                            <div className="flex justify-center items-center py-12">
+                                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+                                <span className="ml-3 text-slate-600">Chargement des détails...</span>
+                            </div>
+                        ) : selectedGroup && (
+                            <div className="space-y-6">
+                                {/* En-tête groupe */}
+                                <div className="flex items-start gap-4 pb-4 border-b">
+                                    <Avatar className="h-20 w-20">
+                                        <AvatarImage src={selectedGroup.logo} alt={selectedGroup.name} />
+                                        <AvatarFallback className="bg-purple-100 text-purple-600 text-2xl">
+                                            {selectedGroup.logo}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1">
+                                        <h3 className="text-xl font-bold text-slate-900 mb-2">
+                                            {selectedGroup.name}
+                                        </h3>
+                                        <p className="text-slate-600 mb-3">{selectedGroup.description}</p>
+                                        <div className="flex gap-2 flex-wrap">
+                                            {getStatusBadge(selectedGroup.isSoftDelete)}
+                                            {getCategoryBadge(selectedGroup.isPublic)}
+                                            {getCertification(selectedGroup.isCertified)}
+                                        </div>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <h4 className="font-semibold text-slate-900">Informations générales</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div className="flex items-center gap-3">
+                                                <Users className="h-5 w-5 text-slate-400" />
+                                                <div>
+                                                    <p className="text-xs text-slate-500">Membres</p>
+                                                    <p className="text-sm font-medium">{selectedGroup.memberCount}</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <UserPlus className="h-5 w-5 text-slate-400" />
+                                                <div>
+                                                    <p className="text-xs text-slate-500">Modérateur(s)</p>
+                                                    {
+                                                        selectedGroup.adminUsers?.map((admin, index) => (
+                                                            <div key={admin.idUser || index}>
+                                                                <p className="text-sm font-medium">{admin.username}</p>
+                                                            </div>
+                                                        ))}
+
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <Calendar className="h-5 w-5 text-slate-400" />
+                                                <div>
+                                                    <p className="text-xs text-slate-500">Date de création</p>
+                                                    <p className="text-sm font-medium">
+                                                        {new Date(selectedGroup.created_at).toLocaleDateString('fr-FR')}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <Activity className="h-5 w-5 text-slate-400" />
+                                                <div>
+                                                    <p className="text-xs text-slate-500">Dernière activité</p>
+                                                    <p className="text-sm font-medium">
+                                                        {new Date().toLocaleDateString('fr-FR')}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                            </DialogContent>
+                            </Dialog>
+
+
+                                {/*
+
+                                {selectedGroup && (
                             <div className="space-y-6">
                                 <div className="flex items-start gap-4 pb-4 border-b">
                                     <Avatar className="h-20 w-20">
                                         <AvatarImage src={selectedGroup.logo} alt={selectedGroup.name} />
                                         <AvatarFallback className="bg-purple-100 text-purple-600 text-2xl">
-                                            {getInitials(selectedGroup.name)}
+                                            {selectedGroup.logo}
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="flex-1">
@@ -401,49 +526,14 @@ const AdminGroupManagement: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="space-y-3">
-                                    <h4 className="font-semibold text-slate-900">Informations générales</h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <Users className="h-5 w-5 text-slate-400" />
-                                            <div>
-                                                <p className="text-xs text-slate-500">Membres</p>
-                                                <p className="text-sm font-medium">3 utilisateurs</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <UserPlus className="h-5 w-5 text-slate-400" />
-                                            <div>
-                                                <p className="text-xs text-slate-500">Modérateur</p>
-                                                <p className="text-sm font-medium">Nicolas</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <Calendar className="h-5 w-5 text-slate-400" />
-                                            <div>
-                                                <p className="text-xs text-slate-500">Date de création</p>
-                                                <p className="text-sm font-medium">
-                                                    {new Date(selectedGroup.created_at).toLocaleDateString('fr-FR')}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <Activity className="h-5 w-5 text-slate-400" />
-                                            <div>
-                                                <p className="text-xs text-slate-500">Dernière activité</p>
-                                                <p className="text-sm font-medium">
-                                                    {new Date().toLocaleDateString('fr-FR')}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </DialogContent>
-                </Dialog>
 
-                {/* Dialog gestion groupe */}
+
+
+/*
+}
+                {
+                /* Dialog gestion groupe */
+                                }
                 <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
                     <DialogContent className="max-w-xl">
                         <DialogHeader>

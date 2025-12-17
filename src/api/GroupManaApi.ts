@@ -1,4 +1,3 @@
-import type {DashboardStats} from "@/domain/interfaces/AdminInterfaces.ts";
 
 
 export async function fetchGroupSummary(page:number = 1, pageSize: number = 20, searchTerm?: string){
@@ -24,18 +23,81 @@ export async function fetchGroupSummary(page:number = 1, pageSize: number = 20, 
    return await response.json();
 }
 
-export async function fetchGroupDetail(id: number){
+export async function fetchGroupDetail(idGroup: number) {
     const supaUrl = import.meta.env.VITE_SUPABASE_URL;
     const supabaseAnonKye = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    const response =  await fetch(`${supaUrl}/functions/v1/group-mana?${id}`, {
+    const response = await fetch(`${supaUrl}/functions/v1/group-mana/${idGroup}`, {
         method: 'GET',
         headers: {
-
             Authorization: `Bearer ${supabaseAnonKye}`,
             'Content-Type': 'application/json',
         },
-    })
+    });
 
-    const result = await response.json();
-    return result.stats as DashboardStats;
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Erreur HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !data.group) {
+        throw new Error(data.error || 'Groupe non trouvé');
+    }
+
+    return data;
+}
+
+
+export async function softDeleteGroup(idGroup: number) {
+    const supaUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supabaseAnonKye = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const response = await fetch(`${supaUrl}/functions/v1/group-mana/${idGroup}`, {
+        method: 'PUT',
+        headers: {
+            Authorization: `Bearer ${supabaseAnonKye}`,
+            'Content-Type': 'application/json',
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Erreur HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+        throw new Error(data.error || 'Erreur lors de la mise à jour');
+    }
+
+    return data.data;
+}
+
+/**
+ * Suppression permanente d'un groupe
+ */
+export async function deleteGroup(idGroup: number) {
+    const supaUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supabaseAnonKye = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const response = await fetch(`${supaUrl}/functions/v1/group-mana//${idGroup}`, {
+        method: 'DELETE',
+        headers: {
+            Authorization: `Bearer ${supabaseAnonKye}`,
+            'Content-Type': 'application/json',
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Erreur HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+        throw new Error(data.error || 'Erreur lors de la suppression');
+    }
+
+    return data.data;
 }
