@@ -12,11 +12,61 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Building2, Globe2, Lock, Users, ShieldCheck, Loader2 } from "lucide-react";
+import { getGroupLogoUrl } from "@/api/groups";
+import type { Group } from "@/domain/interfaces/Group.ts";
 
 // Nombre de cartes à charger par batch lors du scroll
 const ITEMS_PER_LOAD = 9;
 
 type FilterType = "all" | "public" | "private" | "certified";
+
+/**
+ * Composant GroupLogo - Affiche le logo d'un groupe ou une icône par défaut
+ * Charge le logo de manière asynchrone depuis Supabase Storage
+ */
+interface GroupLogoProps {
+    group: Group;
+}
+
+function GroupLogo({ group }: GroupLogoProps) {
+    const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        const loadLogo = async () => {
+            if (group.logo) {
+                const url = await getGroupLogoUrl(group.logo);
+                setLogoUrl(url);
+            }
+        };
+        loadLogo();
+    }, [group.logo]);
+
+    const iconBg = group.isCertified ? "bg-amber-100" : "bg-blue-50";
+    const iconColor = group.isCertified ? "text-amber-700" : "text-[#112A46]";
+
+    if (logoUrl) {
+        return (
+            <div className="flex h-11 w-11 items-center justify-center rounded-full overflow-hidden border-2 border-gray-200 flex-shrink-0">
+                <img
+                    src={logoUrl}
+                    alt={group.name}
+                    className="w-full h-full object-cover"
+                />
+            </div>
+        );
+    }
+
+    // Fallback vers icône
+    return (
+        <div className={`flex h-11 w-11 items-center justify-center rounded-full ${iconBg} ${iconColor} transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 flex-shrink-0`}>
+            {group.isCertified ? (
+                <Building2 className="w-5 h-5" />
+            ) : (
+                <Users className="w-5 h-5" />
+            )}
+        </div>
+    );
+}
 
 /**
  * Composant Skeleton - Représente une carte de groupe en chargement
@@ -199,7 +249,7 @@ export default function GroupsListPage() {
      * Détection du scroll pour charger progressivement plus de groupes
      * - Observe l'élément loaderRef
      * - Déclenche le chargement 200px avant d'atteindre le loader
-     * - Délai de 300ms pour une transition fluide
+     * - Chargement instantané pour une meilleure expérience utilisateur
      */
     useEffect(() => {
         if (!loaderRef.current || !hasMore || isLoadingMore) return;
@@ -208,11 +258,13 @@ export default function GroupsListPage() {
             (entries) => {
                 if (entries[0].isIntersecting) {
                     setIsLoadingMore(true);
-                    // Petit délai pour éviter un chargement trop brutal
-                    setTimeout(() => {
+                    // Utilise requestAnimationFrame pour un chargement fluide et rapide
+                    requestAnimationFrame(() => {
                         setDisplayCount((prev) => prev + ITEMS_PER_LOAD);
-                        setIsLoadingMore(false);
-                    }, 300);
+                        requestAnimationFrame(() => {
+                            setIsLoadingMore(false);
+                        });
+                    });
                 }
             },
             {
@@ -470,12 +522,6 @@ export default function GroupsListPage() {
                             const bgColor = group.isCertified
                                 ? "bg-gradient-to-br from-amber-50 to-yellow-50 hover:from-amber-100 hover:to-yellow-100"
                                 : "bg-white hover:bg-gray-50/50";
-                            const iconBg = group.isCertified
-                                ? "bg-amber-100"
-                                : "bg-blue-50";
-                            const iconColor = group.isCertified
-                                ? "text-amber-700"
-                                : "text-[#112A46]";
 
                             return (
                                 <Card
@@ -488,16 +534,8 @@ export default function GroupsListPage() {
                                 >
                                     <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
                                         <div className="flex items-center gap-3 flex-1">
-                                            {/* Icône de la communauté */}
-                                            <div
-                                                className={`flex h-11 w-11 items-center justify-center rounded-full ${iconBg} ${iconColor} transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 flex-shrink-0`}
-                                            >
-                                                {group.isCertified ? (
-                                                    <Building2 className="w-5 h-5" />
-                                                ) : (
-                                                    <Users className="w-5 h-5" />
-                                                )}
-                                            </div>
+                                            {/* Logo de la communauté */}
+                                            <GroupLogo group={group} />
 
                                             {/* Titre et badges */}
                                             <div className="flex-1 min-w-0">

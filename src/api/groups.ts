@@ -4,6 +4,7 @@ import type{ CreateGroupPayload } from "@/domain/types/CreateGroupPayload.ts";
 import type{ JoinStatus } from "@/domain/types/JoinStatus.ts";
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
 import type {ApiErrorResponse} from "@/errors/ApiErrorResponse.ts";
+import { supabase } from "@/api/supabaseClient.ts";
 
 const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
@@ -109,5 +110,76 @@ export async function leaveGroup(idGroup: number, newModeratorId?: string): Prom
     await apiFetch<unknown>(`/groups/${idGroup}/leave`, {
         method: "POST",
         body: JSON.stringify({ userId, newModeratorId }),
+    });
+}
+
+/**
+ * Upload group logo to Supabase Storage
+ * @param groupId - Group identifier
+ * @param file - Image file to upload
+ * @returns Promise with file path (stored in DB) or null on error
+ */
+export async function uploadGroupLogo(
+    groupId: string | number,
+    file: File
+): Promise<string | null> {
+    try {
+        // File path pattern: <groupId>/<filename>
+        const filePath = `${groupId}/${file.name}`;
+
+        // Upload to "groups" bucket with upsert
+        const { error: uploadError } = await supabase.storage
+            .from("groups")
+            .upload(filePath, file, { upsert: true });
+
+        if (uploadError) {
+            console.error("Error uploading group logo:", uploadError.message);
+            return null;
+        }
+
+        // Return the file path (not the URL) to store in database
+        return filePath;
+    } catch (error) {
+        console.error("Unexpected error uploading group logo:", error);
+        return null;
+    }
+}
+
+/**
+ * Get public URL for a group logo
+ * @param logoPath - Path stored in database
+ * @returns Promise with public URL or null
+ */
+export async function getGroupLogoUrl(logoPath: string): Promise<string | null> {
+    try {
+        const { data } = supabase.storage
+            .from("groups")
+            .getPublicUrl(logoPath);
+
+        if (!data?.publicUrl) {
+            console.error("Unable to retrieve group logo URL");
+            return null;
+        }
+
+        return data.publicUrl;
+    } catch (error) {
+        console.error("Error getting group logo URL:", error);
+        return null;
+    }
+}
+
+/**
+ * Update group logo path in database
+ * PATCH /groups/:id/logo
+ * @param idGroup - Group ID
+ * @param logoPath - File path in storage
+ */
+export async function updateGroupLogo(
+    idGroup: number,
+    logoPath: string
+): Promise<void> {
+    await apiFetch<void>(`/groups/${idGroup}/logo`, {
+        method: "PATCH",
+        body: JSON.stringify({ logo: logoPath }),
     });
 }

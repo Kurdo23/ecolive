@@ -14,7 +14,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     AlertDialog,
@@ -40,6 +40,7 @@ import {
     UserX,
     UserPlus,
 } from "lucide-react";
+import { getGroupLogoUrl } from "@/api/groups";
 
 export default function GroupDetailPage() {
     const { id } = useParams();
@@ -50,6 +51,7 @@ export default function GroupDetailPage() {
     const currentUserId = useUserId() ?? "";
     const navigate = useNavigate();
     const [selectedNewModerator, setSelectedNewModerator] = useState<string | null>(null);
+    const [groupLogoUrl, setGroupLogoUrl] = useState<string | null>(null);
 
     // Charger les détails du groupe au montage
     useEffect(() => {
@@ -75,6 +77,19 @@ export default function GroupDetailPage() {
             }
         }
     }, [idGroup, currentGroup, currentUserId, fetchPendingRequests]);
+
+    // Charger le logo du groupe
+    useEffect(() => {
+        const loadGroupLogo = async () => {
+            if (currentGroup?.logo) {
+                const url = await getGroupLogoUrl(currentGroup.logo);
+                setGroupLogoUrl(url);
+            } else {
+                setGroupLogoUrl(null);
+            }
+        };
+        loadGroupLogo();
+    }, [currentGroup?.logo]);
 
     const handleLeaveGroup = async (newModeratorId?: string) => {
         if (!idGroup) return;
@@ -291,7 +306,10 @@ export default function GroupDetailPage() {
                 <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     {/* Infos de base (gauche) */}
                     <div className="flex items-center gap-4">
-                        <Avatar className="h-14 w-14 border-2 border-gray-200">
+                        <Avatar key={groupLogoUrl || 'no-logo'} className="h-14 w-14 border-2 border-gray-200">
+                            {groupLogoUrl && (
+                                <AvatarImage src={groupLogoUrl} alt={currentGroup.name} />
+                            )}
                             <AvatarFallback className="bg-blue-50 text-[#112A46] font-semibold text-lg">
                                 {initials}
                             </AvatarFallback>

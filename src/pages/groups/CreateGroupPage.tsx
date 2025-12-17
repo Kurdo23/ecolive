@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Users } from "lucide-react";
+import { uploadGroupLogo, updateGroupLogo } from "@/api/groups";
 
 export default function CreateGroupPage() {
     const navigate = useNavigate();
@@ -17,11 +18,44 @@ export default function CreateGroupPage() {
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
-    const [logo, setLogo] = useState("");
+    const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [logoPreview, setLogoPreview] = useState<string | null>(null);
     const [isPublic, setIsPublic] = useState(true);
     const [isCertified, setIsCertified] = useState(false);
     const [isVisible, setIsVisible] = useState(true);
     const [formError, setFormError] = useState<string | null>(null);
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        // Validation de type
+        if (!file.type.startsWith('image/')) {
+            setFormError("Veuillez sélectionner une image valide.");
+            return;
+        }
+
+        // Validation de taille (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            setFormError("L'image ne doit pas dépasser 5 Mo.");
+            return;
+        }
+
+        setLogoFile(file);
+        setFormError(null);
+
+        // Créer la preview
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setLogoPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleRemoveLogo = () => {
+        setLogoFile(null);
+        setLogoPreview(null);
+    };
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
@@ -33,21 +67,31 @@ export default function CreateGroupPage() {
         }
 
         try {
+            // Étape 1 : Créer le groupe d'abord
             const group = await createGroup({
                 name: name.trim(),
                 description: description.trim() || undefined,
-                logo: logo.trim() || undefined,
+                logo: undefined, // Sera mis à jour après l'upload
                 isPublic: isPublic,
                 isCertified: isCertified,
                 isVisible: isVisible,
                 isSoftDelete: false,
-                timestamp:new Date().toISOString()
+                timestamp: new Date().toISOString()
             });
 
-            // Redirection vers la page de la nouvelle communauté
+            // Étape 2 : Upload du logo si présent
+            if (logoFile) {
+                const logoPath = await uploadGroupLogo(group.idGroup, logoFile);
+                if (logoPath) {
+                    await updateGroupLogo(group.idGroup, logoPath);
+                }
+            }
+
+            // Étape 3 : Redirection vers la page de la nouvelle communauté
             navigate(`/groups/${group.idGroup}`);
         } catch (err) {
             console.error(err);
+            setFormError("Une erreur est survenue lors de la création de la communauté.");
         }
     };
 
@@ -94,18 +138,59 @@ export default function CreateGroupPage() {
                             />
                         </div>
 
-                        {/* Logo (URL simple pour l'instant) */}
+                        {/* Logo Upload Section */}
                         <div className="space-y-2">
                             <label className="text-sm font-semibold text-[#112A46]">
-                                Logo (URL d'image, optionnel)
+                                Logo de la communauté (optionnel)
                             </label>
-                            <input
-                                type="text"
-                                value={logo}
-                                onChange={(e) => setLogo(e.target.value)}
-                                className="w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all"
-                                placeholder="https://exemple.com/mon-logo.png"
-                            />
+
+                            {logoPreview ? (
+                                <div className="flex items-center gap-4 p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                                    <img
+                                        src={logoPreview}
+                                        alt="Aperçu"
+                                        className="w-20 h-20 rounded-full object-cover border-2 border-gray-300"
+                                    />
+                                    <div className="flex-1">
+                                        <p className="text-sm font-medium">{logoFile?.name}</p>
+                                        <p className="text-xs text-gray-500">
+                                            {logoFile ? (logoFile.size / 1024).toFixed(1) : 0} Ko
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleRemoveLogo}
+                                        className="border-red-300 text-red-700 hover:bg-red-50"
+                                    >
+                                        Supprimer
+                                    </Button>
+                                </div>
+                            ) : (
+                                <label className="flex flex-col items-center justify-center w-full h-32 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer hover:bg-gray-50 transition-all">
+                                    <div className="flex flex-col items-center py-6">
+                                        <svg className="w-8 h-8 mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                        </svg>
+                                        <p className="text-sm text-gray-600">
+                                            <span className="font-semibold">Cliquez pour choisir</span> ou glissez une image
+                                        </p>
+                                        <p className="text-xs text-gray-500 mt-1">PNG, JPG, GIF jusqu'à 5 Mo</p>
+                                    </div>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={handleFileChange}
+                                    />
+                                </label>
+                            )}
+
+                            <p className="text-xs text-gray-500">
+                                Cette image représentera votre communauté dans toute l'application.
+                            </p>
                         </div>
 
                         {/* Séparateur visuel */}
