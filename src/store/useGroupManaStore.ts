@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type {GroupProfile, GroupStats, PaginationData} from "@/domain/interfaces/GroupAdminInterface.ts";
 import {fetchGroupSummary} from "@/api/GroupManaApi.ts";
+
 // ============================================
 // TYPES & INTERFACES
 // ============================================
@@ -20,7 +21,7 @@ interface GroupMana {
     // Erreurs
     error: string | null;
     // Actions
-    fetchGroupSummary: () => void;
+    fetchGroupSummary: (page?: number, searchTerm?: string) => void;
 
     resetStore: () => void;
 }
@@ -41,14 +42,17 @@ const initialState = {
 // STORE
 // ============================================
 
-export const useGroupManaStore = create<GroupMana>((set) => ({
+export const useGroupManaStore = create<GroupMana>((set,get) => ({
     ...initialState,
 
     // Récupérer toutes les stats
-    fetchGroupSummary: async () => {
-        set ({isLoading: true, error: null});
+    fetchGroupSummary: async (page = 1, searchTearm = '') => {
+        const currentState = get();
+        const isFirstPage = page === 1;
+        set ({isLoading: true, error: null,
+        groupProfiles: isFirstPage? []: currentState.groupProfiles});
         try {
-            const data = await fetchGroupSummary();
+            const data = await fetchGroupSummary(page, 20, searchTearm);
             // CORRECTION ICI : Utilisez console.log avec une virgule, pas +
             console.log('📊 Données reçues dans le store:', data);
             console.log('📄 Structure JSON:', JSON.stringify(data, null, 2));
@@ -57,7 +61,12 @@ export const useGroupManaStore = create<GroupMana>((set) => ({
             console.log("La pagination: ", data.summary.pagination);
 
 
-            set({groupProfiles: data.summary.groups, stats: data.summary.stats, pagination: data.summary.pagination, isLoading: false, error: null});
+            set((state) => ({
+                groupProfiles: isFirstPage?  data.summary.groups : [...state.groupProfiles, ...data.summary.groups],
+                    stats: data.summary.stats,
+                    pagination: data.summary.pagination,
+                    isLoading: false,
+                    error: null}));
 
         } catch (error) {
             set({
