@@ -194,14 +194,14 @@ const AdminGroupManagement: React.FC = () => {
         };
         if(status){
             return  (
-                <Badge className={styles["active"]}>
-                    {labels['active']}
+                <Badge className={styles["inactive"]}>
+                    {labels['inactive']}
                 </Badge>
             );
         }
         return (
-            <Badge className={styles["inactive"]}>
-                {labels["inactive"]}
+            <Badge className={styles["active"]}>
+                {labels["active"]}
             </Badge>
         );
     };
@@ -232,6 +232,17 @@ const AdminGroupManagement: React.FC = () => {
         );
     };
 
+    const getCertification = (certified: boolean) => {
+        const label = {certified: "logo"}
+
+        if(certified){
+            return (
+                <Badge>
+                    {label["certified"]}
+                </Badge>
+            )
+        }
+    }
     const getInitials = (name: string) => {
         return name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
     };
@@ -345,7 +356,7 @@ const AdminGroupManagement: React.FC = () => {
                                         <Avatar className="h-12 w-12">
                                             <AvatarImage src={group.logo} alt={group.name} />
                                             <AvatarFallback className="bg-purple-100 text-purple-600">
-                                                {getInitials(group.name)}
+                                                {group.logo || getInitials(group.name)}
                                             </AvatarFallback>
                                         </Avatar>
                                         <div className="flex-1">
@@ -353,6 +364,7 @@ const AdminGroupManagement: React.FC = () => {
                                                 <h3 className="font-semibold text-slate-900">{group.name}</h3>
                                                 {getStatusBadge(group.isSoftDelete)}
                                                 {getCategoryBadge(group.isPublic)}
+                                                {getCertification(group.isCertified)}
                                             </div>
                                             <div className="flex items-center gap-4 text-sm text-slate-600">
                         <span className="flex items-center gap-1">
@@ -362,7 +374,7 @@ const AdminGroupManagement: React.FC = () => {
                                  }
 
                         </span>
-                                                <span>Admin: Nicolas {//{group.adminName} // TODO get admine name
+                                                <span>Modérateur: Nicolas {//{group.adminName} // TODO get admine name
                                                     } </span>
                                             </div>
                                         </div>
@@ -490,7 +502,7 @@ const AdminGroupManagement: React.FC = () => {
                                         <div className="flex items-center gap-3">
                                             <UserPlus className="h-5 w-5 text-slate-400" />
                                             <div>
-                                                <p className="text-xs text-slate-500">Administrateur</p>
+                                                <p className="text-xs text-slate-500">Modérateur</p>
                                                 <p className="text-sm font-medium">Nicolas</p>{// TODO get admin user for selected group
                                             }
                                             </div>
