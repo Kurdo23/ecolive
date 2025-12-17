@@ -1,12 +1,11 @@
-import type { ChallengeInterface } from "@/domain/interfaces/ChallengeInterface.ts";
+import type { ChallengeAdmin } from "@/domain/interfaces/ChallengeAdmin.ts";
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
-const BASE_URL =
-    import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/adminDefis";
+const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL + "/adminDefis";
 
 export class ChallengeApi {
 
-    static async fetchChallenges(): Promise<ChallengeInterface[]> {
+    static async fetchChallenges(): Promise<ChallengeAdmin[]> {
         const accessToken = await AuthSessionManager.getAccessTokenAsync();
         const res = await fetch(`${BASE_URL}/all`, {
             headers: {
@@ -22,7 +21,7 @@ export class ChallengeApi {
         return res.json();
     }
 
-    static async fetchChallengeById(idChallenge: number): Promise<ChallengeInterface | null> {
+    static async fetchChallengeById(idChallenge: number): Promise<ChallengeAdmin | null> {
         const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/${idChallenge}`, {
@@ -39,7 +38,7 @@ export class ChallengeApi {
         return res.json();
     }
 
-    static async addChallenge(challenge: ChallengeInterface): Promise<ChallengeInterface | null> {
+    static async addChallenge(challenge: ChallengeAdmin): Promise<ChallengeAdmin | null> {
         const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/add`, {
@@ -61,7 +60,7 @@ export class ChallengeApi {
         return data.challenge;
     }
 
-    static async updateChallenge(idChallenge: number,payload: Partial<ChallengeInterface>): Promise<ChallengeInterface | null> {
+    static async updateChallenge(idChallenge: number,payload: Partial<ChallengeAdmin>): Promise<ChallengeAdmin | null> {
         const accessToken = await AuthSessionManager.getAccessTokenAsync();
 
         const res = await fetch(`${BASE_URL}/${idChallenge}`, {

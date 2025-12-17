@@ -1,4 +1,6 @@
-export interface ChallengeInterface {
+import type {Badge} from "@/domain/interfaces/Badge.ts";
+
+export interface ChallengeAdmin {
     idChallenge: number;
     name: string;
     isGlobal: boolean;
@@ -10,4 +12,6 @@ export interface ChallengeInterface {
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
+    badge?: Badge | null;
+
 }
