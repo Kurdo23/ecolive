@@ -286,32 +286,31 @@ const AdminGroupManagement: React.FC = () => {
                             <div className="text-2xl font-bold">{stats?.activeGroups}</div>
                         </CardContent>
                     </Card>
-                    {
-                        /*
 
                         <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total membres</CardTitle>
+                            <CardTitle className="text-sm font-medium">Groupes inactifs</CardTitle>
                             <UserPlus className="h-4 w-4 text-purple-600" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">
-                                {groups.reduce((sum, g) => sum + g.memberCount, 0)}
+                                {stats?.inactiveGroups}
                             </div>
                         </CardContent>
                     </Card>
-                        <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Points totaux</CardTitle>
-                            <Trophy className="h-4 w-4 text-amber-600" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                {(groups.reduce((sum, g) => sum + g.totalPoints, 0) / 1000).toFixed(0)}k
-                            </div>
-                        </CardContent>
-                    </Card>
-                         */
+                    {  /*
+                       <Card>
+                       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                           <CardTitle className="text-sm font-medium">Points totaux</CardTitle>
+                           <Trophy className="h-4 w-4 text-amber-600" />
+                       </CardHeader>
+                       <CardContent>
+                           <div className="text-2xl font-bold">
+                               {(groups.reduce((sum, g) => sum + g.totalPoints, 0) / 1000).toFixed(0)}k
+                           </div>
+                       </CardContent>
+                   </Card>
+                        */
                     }
 
                 </div>
