@@ -110,91 +110,107 @@ export default function RankingPage() {
     if (error) return <div className="text-red-500 p-6">{error}</div>;
 
     return (
-        <div className="p-6 bg-gray-50 min-h-screen">
-            {/* TOGGLE */}
-            <div className="flex gap-4 mb-4">
-                <button
-                    className={`px-4 py-2 rounded shadow-sm transition-colors ${
-                        view === "users"
-                            ? "bg-green-500 text-white hover:bg-green-600"
-                            : "bg-gray-200 text-gray-800 hover:bg-gray-300"
-                    }`}
-                    onClick={() => setView("users")}
-                >
-                    Classement Utilisateurs
-                </button>
+        <div className="min-h-screen bg-gradient-to-br from-gray-50 via-green-50 to-gray-50">
+            <div className="max-w-7xl mx-auto p-6 space-y-6">
+                {/* HEADER */}
+                <div className="text-center py-6">
+                    <h1 className="text-4xl font-bold text-gray-800 mb-2">Classements</h1>
+                    <p className="text-gray-600">Découvrez les meilleurs contributeurs écologiques</p>
+                </div>
 
-                <button
-                    className={`px-4 py-2 rounded shadow-sm transition-colors ${
-                        view === "companies"
-                            ? "bg-green-500 text-white hover:bg-green-600"
-                            : "bg-gray-200 text-gray-800 hover:bg-gray-300"
-                    }`}
-                    onClick={() => setView("companies")}
-                >
-                    Classement Entreprises
-                </button>
-            </div>
+                {/* TOGGLE */}
+                <div className="flex justify-center gap-3 mb-6">
+                    <button
+                        className={`px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 ${
+                            view === "users"
+                                ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 transform scale-105"
+                                : "bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
+                        }`}
+                        onClick={() => setView("users")}
+                    >
+                        Classement Utilisateurs
+                    </button>
 
-            {/* SEARCH + FILTER */}
-            {view === "users" && (
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-                    <div className="flex items-center gap-4 w-full md:w-auto">
+                    <button
+                        className={`px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 ${
+                            view === "companies"
+                                ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 transform scale-105"
+                                : "bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
+                        }`}
+                        onClick={() => setView("companies")}
+                    >
+                        Classement Entreprises
+                    </button>
+                </div>
+
+                {/* SEARCH + FILTER */}
+                {view === "users" && (
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                        <div className="flex items-center gap-4 w-full md:w-auto">
+                            <SearchBar
+                                value={query}
+                                onChange={setQuery}
+                                placeholder="Rechercher un utilisateur"
+                            />
+
+                            <TypeToggle
+                                type={type}
+                                setType={setType}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                {view === "companies" && (
+                    <div className="flex mb-6 w-full md:w-96">
                         <SearchBar
                             value={query}
                             onChange={setQuery}
-                            placeholder="Rechercher un utilisateur"
-                        />
-
-                        <TypeToggle
-                            type={type}
-                            setType={setType}
+                            placeholder="Rechercher une entreprise"
                         />
                     </div>
-                </div>
-            )}
+                )}
 
-            {view === "companies" && (
-                <div className="flex mb-4 w-full md:w-80">
-                    <SearchBar
-                        value={query}
-                        onChange={setQuery}
-                        placeholder="Rechercher une entreprise"
-                    />
-                </div>
-            )}
+                {/* TABLE */}
+                {isInitialLoad ? (
+                    <div className="bg-white shadow-lg rounded-2xl border border-gray-200 p-12 flex justify-center items-center">
+                        <div className="flex flex-col items-center gap-3">
+                            <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-500 border-t-transparent"></div>
+                            <div className="text-gray-600 font-medium">Chargement des données...</div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="bg-white shadow-lg rounded-2xl border border-gray-200 overflow-hidden">
+                        {view === "users" ? (
+                            <RankingTable
+                                rows={filteredUsers}
+                                offset={0}
+                                currentUserId={currentUserId}
+                            />
+                        ) : (
+                            <CompanyRankingTable
+                                rows={filteredCompanies}
+                                offset={0}
+                            />
+                        )}
+                    </div>
+                )}
 
-            {/* TABLE */}
-            {isInitialLoad ? (
-                <div className="bg-white shadow rounded border p-8 flex justify-center items-center">
-                    <div className="text-gray-600">Chargement des données...</div>
-                </div>
-            ) : (
-                <div className="bg-white shadow rounded border">
-                    {view === "users" ? (
-                        <RankingTable
-                            rows={filteredUsers}
-                            offset={0}
-                            currentUserId={currentUserId}
-                        />
-                    ) : (
-                        <CompanyRankingTable
-                            rows={filteredCompanies}
-                            offset={0}
-                        />
-                    )}
-                </div>
-            )}
-
-            {/* LOADING INDICATOR & OBSERVER TARGET */}
-            {!isInitialLoad && (
-                <div ref={loadMoreRef} className="flex justify-center py-4">
-                    {loading && <div className="text-gray-600">Chargement...</div>}
-                    {!loading && (view === "users" ? !userHasMore : !companyHasMore) && (
-                        <div className="text-gray-500">Fin du classement</div>
-                    )}
-                </div>
-            )}
+                {/* LOADING INDICATOR & OBSERVER TARGET */}
+                {!isInitialLoad && (
+                    <div ref={loadMoreRef} className="flex justify-center py-6">
+                        {loading && (
+                            <div className="flex items-center gap-3">
+                                <div className="animate-spin rounded-full h-6 w-6 border-3 border-green-500 border-t-transparent"></div>
+                                <div className="text-gray-600">Chargement...</div>
+                            </div>
+                        )}
+                        {!loading && (view === "users" ? !userHasMore : !companyHasMore) && (
+                            <div className="text-gray-500 font-medium">Fin du classement</div>
+                        )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

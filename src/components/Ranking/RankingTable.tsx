@@ -50,41 +50,112 @@ export default function RankingTable({
     offset: number;
     currentUserId: string | null;
 }) {
-    if (!rows || rows.length === 0) return <div>Aucun utilisateur à afficher.</div>;
+    if (!rows || rows.length === 0) return <div className="text-gray-500 text-center py-8">Aucun utilisateur à afficher.</div>;
+
+    const topThree = offset === 0 ? rows.slice(0, 3) : [];
+    const remaining = offset === 0 ? rows.slice(3) : rows;
+
+    const getMedalIcon = (rank: number) => {
+        if (rank === 1) return "🥇";
+        if (rank === 2) return "🥈";
+        if (rank === 3) return "🥉";
+        return null;
+    };
+
+    const getPodiumGradient = (rank: number) => {
+        if (rank === 1) return "from-yellow-100 via-yellow-50 to-yellow-100 border-yellow-300";
+        if (rank === 2) return "from-gray-100 via-gray-50 to-gray-100 border-gray-300";
+        if (rank === 3) return "from-orange-100 via-orange-50 to-orange-100 border-orange-300";
+        return "";
+    };
 
     return (
-        <div className="overflow-x-auto">
-            <table className="min-w-full border border-gray-300 text-left">
-                <thead className="bg-gray-100">
-                <tr>
-                    <th className="px-4 py-2 border">#</th>
-                    <th className="px-4 py-2 border">Username</th>
-                    <th className="px-4 py-2 border">Badge</th>
-                    <th className="px-4 py-2 border">Empreinte carbone</th>
-                    <th className="px-4 py-2 border">Effort</th>
-                </tr>
-                </thead>
-                <tbody>
-                {rows.map((user, idx) => (
-                    <tr
-                        key={user.id}
-                        className={`hover:bg-gray-50 ${
-                            user.id === currentUserId ? "bg-green-100 font-bold" : ""
-                        }`}
-                    >
-                        <td className="px-4 py-2 border">{offset + idx + 1}</td>
-                        <td className="px-4 py-2 border">{user.username ?? "(Sans username)"}</td>
-                        <td className="px-4 py-2 border">{getXpBadge(user.xp ?? 0)}</td>
-                        <td className="px-4 py-2 border">
-                            {user.monthly_avg !== null ? user.monthly_avg.toFixed(2) : "-"}
-                        </td>
-                        <td className="px-4 py-2 border">
-                            {user.effort !== null ? user.effort.toFixed(2) : "-"}
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
+        <div className="space-y-6 p-6">
+            {topThree.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    {topThree.map((user, idx) => {
+                        const rank = offset + idx + 1;
+                        const isCurrentUser = user.id === currentUserId;
+                        return (
+                            <div
+                                key={user.id}
+                                className={`relative bg-gradient-to-br ${getPodiumGradient(rank)} border-2 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 ${
+                                    isCurrentUser ? "ring-4 ring-green-400" : ""
+                                }`}
+                            >
+                                <div className="flex flex-col items-center text-center space-y-3">
+                                    <div className="text-5xl">{getMedalIcon(rank)}</div>
+                                    <div className="text-3xl font-bold text-gray-800">#{rank}</div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="text-2xl">{getXpBadge(user.xp ?? 0)}</div>
+                                        <div className={`text-xl font-semibold ${isCurrentUser ? "text-green-700" : "text-gray-800"}`}>
+                                            {user.username ?? "(Sans username)"}
+                                        </div>
+                                    </div>
+                                    <div className="w-full pt-4 border-t border-gray-300 space-y-2">
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-sm text-gray-600">CO2 moy.</span>
+                                            <span className="font-semibold text-gray-900">
+                                                {user.monthly_avg !== null ? user.monthly_avg.toFixed(2) : "-"} kg
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-sm text-gray-600">Effort</span>
+                                            <span className="font-semibold text-green-600">
+                                                {user.effort !== null ? user.effort.toFixed(2) : "-"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            <div className="space-y-3">
+                {remaining.map((user, idx) => {
+                    const rank = offset + (topThree.length > 0 ? 3 : 0) + idx + 1;
+                    const isCurrentUser = user.id === currentUserId;
+                    return (
+                        <div
+                            key={user.id}
+                            className={`bg-white rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-all duration-200 ${
+                                isCurrentUser
+                                    ? "border-green-400 bg-green-50 shadow-green-100"
+                                    : "border-gray-200 hover:border-gray-300"
+                            }`}
+                        >
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-4 flex-1 min-w-0">
+                                    <div className={`text-2xl font-bold ${isCurrentUser ? "text-green-600" : "text-gray-400"} w-12 text-center shrink-0`}>
+                                        #{rank}
+                                    </div>
+                                    <div className="text-3xl shrink-0">{getXpBadge(user.xp ?? 0)}</div>
+                                    <div className={`text-lg font-medium truncate ${isCurrentUser ? "text-green-700" : "text-gray-800"}`}>
+                                        {user.username ?? "(Sans username)"}
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-6 shrink-0">
+                                    <div className="text-center">
+                                        <div className="text-xs text-gray-500 mb-1">CO2 moy.</div>
+                                        <div className="font-semibold text-gray-900">
+                                            {user.monthly_avg !== null ? user.monthly_avg.toFixed(2) : "-"} <span className="text-xs text-gray-500">kg</span>
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <div className="text-xs text-gray-500 mb-1">Effort</div>
+                                        <div className="font-semibold text-green-600">
+                                            {user.effort !== null ? user.effort.toFixed(2) : "-"}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }

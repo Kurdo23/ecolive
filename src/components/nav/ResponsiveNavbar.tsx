@@ -30,7 +30,7 @@ const NAV_AUTH = [
 export default function ResponsiveNavbar() {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
-    const [displayNewNav, setDisplayNewNav] = useState(false);
+    const [, setDisplayNewNav] = useState(false);
 
     const isAuthenticated = useIsAuthenticated();
     const user = useUserStore((state) => state.currentUser)
@@ -116,7 +116,7 @@ export default function ResponsiveNavbar() {
 
                         {isAuthenticated && user ? (
                             <>
-                                {displayNewNav && <NotificationBell />}
+                                <NotificationBell />
                                 <NavLink to="/profil" className={hoverPill}>
                                     <User2 className="w-5 h-5" /> Profil
                                 </NavLink>
