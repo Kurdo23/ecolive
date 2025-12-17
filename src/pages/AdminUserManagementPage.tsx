@@ -124,8 +124,6 @@ const AdminUserManagement: React.FC = () => {
         setTimeout(() => setSuccessMessage(''), 5000);
     };
 
-    const activeUsers = users.filter(u => u.status === 'active' && !u.isSoftDeleted).length;
-    const inactiveUsers = users.filter(u => u.status === 'inactive' && !u.isSoftDeleted).length;
     const deletedUsers = users.filter(u => u.isSoftDeleted).length;
 
     if (loading) {
@@ -156,8 +154,6 @@ const AdminUserManagement: React.FC = () => {
 
                 <UserStatsCards
                     totalUsers={users.length - deletedUsers}
-                    activeUsers={activeUsers}
-                    inactiveUsers={inactiveUsers}
                     deletedUsers={deletedUsers}
                 />
 

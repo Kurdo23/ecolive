@@ -1,5 +1,5 @@
 import type { Notification } from "@/domain/types/Notification";
-import type {SendNotificationPayload} from "@/api/notifications.ts";
+import type {SendNotificationPayload} from "@/domain/interfaces/SendNotificationPayload.ts";
 
 /**
  * Interface pour le store Zustand de gestion des notifications

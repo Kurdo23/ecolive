@@ -30,21 +30,6 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
         return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
     };
 
-    const getStatusBadge = (status: string) => {
-        const styles = {
-            active: 'bg-green-100 text-green-800',
-            inactive: 'bg-gray-100 text-gray-800',
-        };
-        const labels = {
-            active: 'Actif',
-            inactive: 'Inactif',
-        };
-        return (
-            <Badge className={styles[status as keyof typeof styles]}>
-                {labels[status as keyof typeof labels]}
-            </Badge>
-        );
-    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -69,7 +54,6 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                             </h3>
                             <p className="text-slate-600 mb-2">@{user.username}</p>
                             <div className="flex gap-2">
-                                {getStatusBadge(user.status)}
                                 {user.isAdmin && (
                                     <Badge className="bg-purple-100 text-purple-800">Admin</Badge>
                                 )}

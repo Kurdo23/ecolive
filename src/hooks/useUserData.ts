@@ -16,14 +16,6 @@ export const useUserData = () => {
             return date.toISOString();
         };
 
-        const lastLoginDate = dbUser.last_sign_in_at ? new Date(dbUser.last_sign_in_at) : null;
-        const now = new Date();
-        const daysSinceLogin = lastLoginDate
-            ? Math.floor((now.getTime() - lastLoginDate.getTime()) / (1000 * 60 * 60 * 24))
-            : 999;
-
-        const status: 'active' | 'inactive' = daysSinceLogin <= 30 ? 'active' : 'inactive';
-
         return {
             id: dbUser.idUser,
             username: dbUser.username || `${dbUser.name || 'user'}.${dbUser.lastname || 'unknown'}`.toLowerCase(),
@@ -32,7 +24,6 @@ export const useUserData = () => {
             lastName: dbUser.lastname || 'Nom',
             avatar: dbUser.avatar,
             joinDate: toISOString(dbUser.dateinscription),
-            status,
             points: dbUser.xp || 0,
             lastLogin: toISOString(dbUser.last_sign_in_at || dbUser.dateinscription),
             isAdmin: dbUser.isadmin || false,

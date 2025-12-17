@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Mail, Loader2 } from 'lucide-react';
 import type { User } from '@/domain/interfaces/User.ts';
+import type { SendNotificationPayload } from '@/domain/interfaces/SendNotificationPayload.ts';
 import { useNotificationStore } from '@/store/useNotificationStore';
 
 interface ContactUserDialogProps {
@@ -59,11 +60,11 @@ export const ContactUserDialog: React.FC<ContactUserDialogProps> = ({
         setIsSending(true);
 
         try {
-            const payload = {
+            const payload: SendNotificationPayload = {
                 recipientId: user.id,
                 subject: subject.trim(),
                 message: message.trim(),
-                type: 'admin_message',
+                type: 'admin_message' as const,
             };
 
             console.log('Payload envoyé:', payload);

@@ -7,8 +7,8 @@ import {
   declineGroupInvitation as apiDeclineInvitation,
   sendNotificationToUser as apiSendNotification,
 } from "@/api/notifications";
-import type { SendNotificationPayload } from "@/api/notifications";
 import type { NotificationState } from "@/domain/interfaces/NotificationState";
+import type {SendNotificationPayload} from "@/domain/interfaces/SendNotificationPayload.ts";
 
 const initialState = {
   notifications: [],
