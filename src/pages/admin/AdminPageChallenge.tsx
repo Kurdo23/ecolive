@@ -45,7 +45,7 @@ export default function AdminPageChallenge() {
     const [searchQuery, setSearchQuery] = useState("");
     const [filterBadge, setFilterBadge] = useState<"all" | "withBadge" | "withoutBadge">("all");
     const [filterDate, setFilterDate] = useState<"all" | "newest" | "oldest">("all");
-
+    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
 
     // Méthodes et stores zustand défis
     const isLoading = useChallengeStore((state) => state.isLoading)
@@ -71,6 +71,11 @@ export default function AdminPageChallenge() {
             filterBadge === "all" ||
             (filterBadge === "withBadge" && c.badge) ||
             (filterBadge === "withoutBadge" && !c.badge)
+        )
+        .filter(c =>
+            filterStatus === "all" ||
+            (filterStatus === "active" && c.isActive) ||
+            (filterStatus === "inactive" && !c.isActive)
         )
         .sort((a, b) => {
             if (filterDate === "all") return 0;
@@ -485,24 +490,27 @@ export default function AdminPageChallenge() {
                     </Button>
                 </div>
 
-                {/* Barre de recherche */}
-                <div className="flex flex-col md:flex-row md:items-center gap-4">
-                    <Input
-                        placeholder="Rechercher un défi..."
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className="flex-1"
-                    />
+                {/* Barre de recherche et filtres */}
+                <div className="flex flex-col md:flex-row md:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm">
+                    {/* Input de recherche */}
+                    <div className="flex-1">
+                        <Input
+                            placeholder="Rechercher un défi..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                        />
+                    </div>
 
-                    {/* Section filtres */}
-                    <div className="flex flex-col md:flex-row gap-2 md:gap-4">
+                    {/* Filtres */}
+                    <div className="flex flex-col md:flex-row gap-2 md:gap-4 mt-2 md:mt-0">
                         {/* Filtre Badge */}
                         <div className="flex items-center gap-2">
                             <span className="font-medium text-slate-700">Badge :</span>
                             <select
                                 value={filterBadge}
                                 onChange={e => setFilterBadge(e.target.value as "all" | "withBadge" | "withoutBadge")}
-                                className="border rounded-lg px-3 py-2"
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
                             >
                                 <option value="all">Tous</option>
                                 <option value="withBadge">Avec badge</option>
@@ -516,15 +524,31 @@ export default function AdminPageChallenge() {
                             <select
                                 value={filterDate}
                                 onChange={e => setFilterDate(e.target.value as "all" | "newest" | "oldest")}
-                                className="border rounded-lg px-3 py-2"
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
                             >
                                 <option value="all">Toutes</option>
                                 <option value="newest">Les plus récentes</option>
                                 <option value="oldest">Les plus anciennes</option>
                             </select>
                         </div>
+
+                        {/* Filtre Statut */}
+                        <div className="flex items-center gap-2">
+                            <span className="font-medium text-slate-700">Statut :</span>
+                            <select
+                                value={filterStatus}
+                                onChange={e => setFilterStatus(e.target.value as "all" | "active" | "inactive")}
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
+                            >
+                                <option value="all">Tous</option>
+                                <option value="active">Actifs</option>
+                                <option value="inactive">Inactifs</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
+
+
 
                 {/* Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
