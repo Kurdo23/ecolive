@@ -1,13 +1,15 @@
-import { create } from "zustand";
-import type { Badge } from "@/domain/interfaces/Badge.ts";
-import { BadgeApi } from "@/api/badgeService.ts";
+import {create} from "zustand";
+import type {Badge} from "@/domain/interfaces/Badge.ts";
+import {BadgeApi} from "@/api/badgeService.ts";
 
 interface BadgeState {
     badges: Badge[];
     isLoading: boolean;
     error: string | null;
 
-    fetchUserBadges: (idUser: string) => void;
+    fetchUserBadges: (idUser: string) => Promise<Badge[]>;
+    fetchFavoriteBadges: (idUser: string) => Promise<Badge[]>;
+    toggleFavoriteBadge: (idUser: string, idBadge: number, isFavorite: boolean) => Promise<boolean>; // ← Ajoute ici
     fetchAllBadges: () => Promise<void>;
     addBadge: (badge: Badge) => Promise<Badge | null>;
     linkBadgeToUser: (idUser: string, idBadge: number) => Promise<boolean>;
@@ -16,7 +18,6 @@ interface BadgeState {
     uploadBadgeImage: (badge: Badge, file: File) => Promise<string | null>;
     getUrlBadge: (avatarImgPath: string) => Promise<string | null>;
 }
-
 
 export const useBadgeStore = create<BadgeState>((set, get) => ({
     badges: [],
@@ -41,14 +42,16 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
     fetchUserBadges: async (idUser) => {
         set({ isLoading: true, error: null });
         try {
-            const badges: Badge[] = await BadgeApi.fetchUserBadges(idUser);
-            set({ badges: badges, isLoading: false });
+            const badges = await BadgeApi.fetchUserBadges(idUser);
+            set({ badges, isLoading: false });
+            return badges;
         } catch (e) {
             console.error("Erreur fetchUserBadges:", e);
             set({
                 isLoading: false,
                 error: "Impossible de charger les badges",
             });
+            return [];
         }
     },
 
@@ -71,6 +74,22 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
         }));
 
         return createdBadge;
+    },
+
+    fetchFavoriteBadges: async (idUser) => {
+        set({ isLoading: true, error: null });
+        try {
+            const badges = await BadgeApi.fetchFavoriteBadges(idUser);
+            set({ isLoading: false });
+            return badges;
+        } catch (e) {
+            console.error("Erreur fetchFavoriteBadges:", e);
+            set({
+                isLoading: false,
+                error: "Impossible de charger les badges favoris",
+            });
+            return [];
+        }
     },
 
     linkBadgeToUser: async (idUser, idBadge) => {
@@ -111,6 +130,30 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
         return true;
     },
 
+    toggleFavoriteBadge: async (idUser, idBadge, isFavorite) => {
+        set({ isLoading: true, error: null });
+        try {
+            const success = await BadgeApi.toggleFavoriteBadge(idUser, idBadge, isFavorite);
+            if (!success) {
+                set({
+                    isLoading: false,
+                    error: "Erreur lors de la mise à jour du favori",
+                });
+                return false;
+            }
+
+            set({ isLoading: false });
+            return true;
+        } catch (e) {
+            console.error("Erreur toggleFavoriteBadge:", e);
+            set({
+                isLoading: false,
+                error: "Impossible de mettre à jour le favori",
+            });
+            return false;
+        }
+    },
+
     deleteBadge: async (idBadge) => {
         set({ isLoading: true, error: null });
 
@@ -141,7 +184,7 @@ export const useBadgeStore = create<BadgeState>((set, get) => ({
             return null;
         }
 
-        return filePath; // ✅ clé
+        return filePath;
     },
 
 

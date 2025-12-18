@@ -23,15 +23,24 @@ export class BadgeApi {
         return data.badges;
     }
 
-    static async fetchUserBadges(idUser: string) {
+    static async fetchUserBadges(idUser: string): Promise<Badge[]> {
         const token = await AuthSessionManager.getAccessTokenAsync();
         const res = await fetch(`${BASE_URL}/user/${idUser}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
         });
-        return res.json();
+
+        const data = await res.json();
+
+        if (!res.ok || data.success === false) {
+            console.error("Erreur fetchUserBadges:", data.error || "Erreur inconnue");
+            return [];
+        }
+
+        return data.badges;
     }
+
 
     static async addBadge(badge: Badge): Promise<Badge | null> {
         const token = await AuthSessionManager.getAccessTokenAsync();
@@ -52,6 +61,45 @@ export class BadgeApi {
         }
 
         return data.badge;
+    }
+
+    static async fetchFavoriteBadges(idUser: string): Promise<Badge[]> {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+        const res = await fetch(`${BASE_URL}/user/${idUser}/favorites`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.success === false) {
+            console.error("Erreur fetchFavoriteBadges:", data.error || "Erreur inconnue");
+            return [];
+        }
+
+        return data.badges;
+    }
+
+    static async toggleFavoriteBadge(idUser: string, idBadge: number, isFavorite: boolean): Promise<boolean> {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+        const res = await fetch(`${BASE_URL}/user/${idUser}/favorite/${idBadge}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ isFavorite }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.success === false) {
+            console.error("Erreur toggleFavoriteBadge:", data.error || "Erreur inconnue");
+            return false;
+        }
+
+        return true;
     }
 
     static async linkBadgeToUser(idUser: string, idBadge: number): Promise<boolean> {

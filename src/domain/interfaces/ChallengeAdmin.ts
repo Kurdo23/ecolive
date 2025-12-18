@@ -12,6 +12,7 @@ export interface ChallengeAdmin {
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
+    experience: number;
     badge?: Badge | null;
 
 }
