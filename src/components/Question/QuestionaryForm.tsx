@@ -219,9 +219,29 @@ export default function QuestionaryForm() {
             )}
 
             <Tabs value={activeCategory || validCategories[0]?.name || ""} onValueChange={setActiveCategory}>
-                <TabsList className="flex flex-wrap gap-2">
+                {/* Version mobile : Select dropdown */}
+                <div className="block md:hidden mb-4">
+                    <select
+                        value={activeCategory}
+                        onChange={(e) => setActiveCategory(e.target.value)}
+                        className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-green-500"
+                    >
+                        {validCategories.map((cat) => (
+                            <option key={cat.idCategory} value={cat.name}>
+                                {cat.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                {/* Version desktop : Tabs horizontales */}
+                <TabsList className="hidden md:flex w-full gap-2">
                     {validCategories.map((cat) => (
-                        <TabsTrigger key={cat.idCategory} value={cat.name}>
+                        <TabsTrigger
+                            key={cat.idCategory}
+                            value={cat.name}
+                            className="flex-1 text-sm whitespace-nowrap"
+                        >
                             {cat.name}
                         </TabsTrigger>
                     ))}
