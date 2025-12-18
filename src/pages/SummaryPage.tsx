@@ -112,13 +112,13 @@ export default function SummaryPage() {
                     <div className="flex gap-2">
                         <button
                             onClick={() => navigate("/dashboard")}
-                            className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+                            className="px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
                         >
                             Quitter
                         </button>
                         <button
                             onClick={handleValidate}
-                            className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                            className="px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-lg transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                             disabled={validating || !questionaryId}
                         >
                             {validating ? "Validation en cours..." : "Valider le questionnaire"}

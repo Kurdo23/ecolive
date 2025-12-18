@@ -39,6 +39,7 @@ import { useEffect, useState } from "react";
 import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
 import { useNavigate } from "react-router-dom";
 import { useUserId } from "@/hooks/useAuth.ts";
+import { Leaf, TrendingDown, Target, ClipboardList } from "lucide-react";
 
 export default function DashboardPage() {
     const userId = useUserId();
@@ -47,6 +48,7 @@ export default function DashboardPage() {
     const navigate = useNavigate();
 
     const [dashboardKey, setDashboardKey] = useState(0);
+    const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
         if (userId) {
@@ -68,6 +70,28 @@ export default function DashboardPage() {
         }
     }, [success, userId, checkQuestionary]);
 
+    useEffect(() => {
+        // Détecter si on est sur mobile
+        const checkMobile = () => {
+            setIsMobile(window.innerWidth < 768);
+        };
+
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+
+        // Bloque le scroll du body sur desktop uniquement si pas de questionnaire
+        if (!isMobile && hasQuestionary === false) {
+            document.body.style.overflow = "hidden";
+        }
+
+        return () => {
+            if (hasQuestionary === false) {
+                document.body.style.overflow = "auto";
+            }
+            window.removeEventListener('resize', checkMobile);
+        };
+    }, [isMobile, hasQuestionary]);
+
     if (!userId) {
         return <p className="text-center p-10">Chargement de votre session...</p>;
     }
@@ -82,18 +106,66 @@ export default function DashboardPage() {
 
     if (hasQuestionary === false) {
         return (
-            <div className="flex flex-col items-center justify-center text-center p-10 space-y-4">
-                <h2 className="text-2xl font-semibold">Bienvenue !</h2>
-                <p className="text-gray-700 max-w-lg">
-                    Pour accéder à votre tableau de bord, vous devez d'abord remplir votre
-                    questionnaire d'empreinte carbone.
-                </p>
-                <button
-                    onClick={() => navigate("/questionary-intro")}
-                    className="px-6 py-3 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition"
-                >
-                    Commencer le questionnaire
-                </button>
+            <div className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4">
+                <Card className="max-w-2xl w-full text-center shadow-2xl border-0">
+                    <CardHeader className="space-y-4 pb-4">
+                        <div className="flex justify-center">
+                            <div className="relative">
+                                <div className="absolute inset-0 bg-green-400 rounded-full blur-xl opacity-30 animate-pulse"></div>
+                                <div className="relative bg-gradient-to-br from-green-400 to-emerald-500 p-4 rounded-full">
+                                    <ClipboardList className="w-12 h-12 text-white" />
+                                </div>
+                            </div>
+                        </div>
+                        <CardTitle className="text-3xl font-bold text-gray-800">
+                            Bienvenue sur votre tableau de bord !
+                        </CardTitle>
+                        <p className="text-gray-600 text-base">
+                            Commencez votre parcours écologique
+                        </p>
+                    </CardHeader>
+
+                    <CardContent className="space-y-6 px-8 pb-8">
+                        <p className="text-gray-700 text-base leading-relaxed">
+                            Pour accéder à votre tableau de bord et découvrir votre empreinte carbone,
+                            vous devez d'abord remplir votre questionnaire personnalisé.
+                        </p>
+
+                        {/* Trois points clés */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4">
+                            <div className="flex flex-col items-center gap-2 p-4 bg-green-50 rounded-xl">
+                                <Target className="w-8 h-8 text-green-600" />
+                                <h3 className="font-semibold text-sm text-gray-800">Analyse détaillée</h3>
+                                <p className="text-xs text-gray-600 text-center">Comprenez votre impact environnemental</p>
+                            </div>
+
+                            <div className="flex flex-col items-center gap-2 p-4 bg-blue-50 rounded-xl">
+                                <TrendingDown className="w-8 h-8 text-blue-600" />
+                                <h3 className="font-semibold text-sm text-gray-800">Suivi progressif</h3>
+                                <p className="text-xs text-gray-600 text-center">Visualisez votre évolution</p>
+                            </div>
+
+                            <div className="flex flex-col items-center gap-2 p-4 bg-emerald-50 rounded-xl">
+                                <Leaf className="w-8 h-8 text-emerald-600" />
+                                <h3 className="font-semibold text-sm text-gray-800">Conseils pratiques</h3>
+                                <p className="text-xs text-gray-600 text-center">Des recommandations personnalisées</p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4">
+                            <button
+                                onClick={() => navigate("/questionary")}
+                                className="inline-block px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-xl hover:from-green-600 hover:to-green-700 transform hover:scale-105"
+                            >
+                                Commencer le questionnaire
+                            </button>
+                        </div>
+
+                        <p className="text-xs text-gray-500 pt-2">
+                            ⏱️ Durée estimée : 5-10 minutes
+                        </p>
+                    </CardContent>
+                </Card>
             </div>
         );
     }
@@ -116,10 +188,10 @@ export default function DashboardPage() {
                         </motion.div>
                         Mon empreinte carbone
                     </CardTitle>
-                    {/* Nouveau bouton pour démarrer un nouveau questionnaire */}
+                    {/* Bouton stylisé comme dans RankingPage */}
                     <button
                         onClick={() => navigate("/questionary")}
-                        className="px-4 py-2 bg-green-500 text-white rounded-md shadow hover:bg-green-600 transition"
+                        className="px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-lg transform hover:scale-105"
                     >
                         Commencer un nouveau questionnaire
                     </button>

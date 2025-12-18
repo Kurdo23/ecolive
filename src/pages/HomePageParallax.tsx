@@ -471,7 +471,7 @@ export default function HomePageParallax() {
                         </p>
                         <div className="mt-8">
                             <Button asChild size="lg">
-                                <Link to="/questionnaire">Commencer le questionnaire</Link>
+                                <Link to="/questionary-intro">Commencer le questionnaire</Link>
                             </Button>
                         </div>
                     </div>
