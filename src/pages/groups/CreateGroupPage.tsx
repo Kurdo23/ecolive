@@ -21,7 +21,6 @@ export default function CreateGroupPage() {
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
     const [isPublic, setIsPublic] = useState(true);
-    const [isCertified, setIsCertified] = useState(false);
     const [isVisible, setIsVisible] = useState(true);
     const [formError, setFormError] = useState<string | null>(null);
 
@@ -73,7 +72,7 @@ export default function CreateGroupPage() {
                 description: description.trim() || undefined,
                 logo: undefined, // Sera mis à jour après l'upload
                 isPublic: isPublic,
-                isCertified: isCertified,
+                isCertified: false, // La certification doit être demandée séparément
                 isVisible: isVisible,
                 isSoftDelete: false,
                 timestamp: new Date().toISOString()
@@ -234,25 +233,35 @@ export default function CreateGroupPage() {
                             </div>
                         </div>
 
-                        {/* Communauté certifiée */}
+                        {/* Information sur la certification */}
                         <div className="space-y-3">
                             <label className="text-sm font-semibold text-[#112A46]">
-                                Options avancées
+                                Certification de communauté
                             </label>
-                            <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/30">
-                                <input
-                                    type="checkbox"
-                                    checked={isCertified}
-                                    onChange={(e) => setIsCertified(e.target.checked)}
-                                    className="mt-0.5"
-                                />
-                                <div className="flex-1">
-                                    <span className="font-semibold text-[#112A46]">Communauté certifiée</span>
-                                    <p className="text-xs text-gray-600 mt-0.5">
-                                        Pour les entreprises ou organisations officielles
-                                    </p>
+                            <div className="p-4 rounded-lg border-2 border-amber-200 bg-amber-50/30">
+                                <div className="flex items-start gap-3">
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-700 flex-shrink-0">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                        </svg>
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="text-sm font-semibold text-amber-900 mb-1">
+                                            Vous représentez une entreprise ou une organisation officielle ?
+                                        </p>
+                                        <p className="text-xs text-amber-800 mb-2">
+                                            Obtenez le badge certifié pour renforcer la crédibilité de votre communauté.
+                                        </p>
+                                        <p className="text-xs text-amber-700 italic">
+                                            Pour demander la certification, créez d'abord votre communauté, puis contactez notre équipe via la{" "}
+                                            <a href="/contact" className="underline font-semibold hover:text-amber-900">
+                                                page de contact
+                                            </a>
+                                            {" "}en précisant le nom de votre communauté et les documents justificatifs.
+                                        </p>
+                                    </div>
                                 </div>
-                            </label>
+                            </div>
                         </div>
 
                         {/* Visibilité dans la liste */}
