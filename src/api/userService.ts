@@ -140,52 +140,53 @@ export class UserApi {
         }
     }
 
-    static async getAvatarUrl(url: string) {
-        const {data} = supabase.storage.from("avatars").getPublicUrl(url);
+    static async getAvatarUrl(filePath: string) {
+        try {
+            // Génère une URL signée valide 1 heure (3600 sec)
+            const { data, error } = await supabase
+                .storage
+                .from("avatars")
+                .createSignedUrl(filePath, 3600);
 
-        if (!data?.publicUrl) {
-            console.error("Impossible de récupérer la photo de profil !");
+            if (error || !data?.signedUrl) {
+                console.error("Impossible de récupérer la photo de profil !", error);
+                return null;
+            }
+
+            return data.signedUrl;
+        } catch (err) {
+            console.error("Erreur inattendue :", err);
             return null;
         }
-
-        return data.publicUrl;
     }
 
     static async uploadAvatarImg(user: UserProfil, file: File) {
         try {
-
             // URL : <idUser>/<nom de l'image>
             const filePath = `${user.idUser}/${file.name}`;
 
-            /**
-             *  URL complète : avatar/<idUser>/<nom de l'image>, le upsert true remplace l'image si elle existe déjà
-             */
-            const {error: uploadError } = await supabase.storage.from("avatars").upload(filePath, file, {upsert: true});
+            // Upload avec upsert pour remplacer l'image si elle existe
+            const { error: uploadError } = await supabase
+                .storage
+                .from("avatars")
+                .upload(filePath, file, { upsert: true });
 
             if (uploadError) {
                 console.error("Erreur lors de l'upload de l'avatar :", uploadError.message);
                 return null;
             }
 
-            // Récupère l'url pour afficher dans le front l'image si besoin (return)
-            const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
-
-            if (!publicUrlData?.publicUrl) {
-                console.error("Impossible de récupérer l'image !");
-                return null;
-            }
-
-            const publicUrl = publicUrlData.publicUrl;
-
-            // Mettre à jour l'utiilisateur avec sa nouvelle URL avatar
+            // Mettre à jour l'utilisateur avec le chemin stocké
             await this.updateUser(user.idUser, { ...user, avatar: filePath });
 
-            // Return l'URL pour afficher l'image dans le front (par exemple upload d'une nouvell photo de profil)
-            return publicUrl;
+            // Génère une signed URL pour l'affichage côté front
+            const signedUrl = await this.getAvatarUrl(filePath);
 
+            return signedUrl;
         } catch (e) {
             console.error("Erreur inattendue :", e);
             return null;
         }
     }
+
 }

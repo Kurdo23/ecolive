@@ -37,6 +37,7 @@ export default function AdminPageChallenge() {
     const [endDate, setEndDate] = useState("")
     const [badgeName, setBadgeName] = useState("")
     const [badgeImage, setBadgeImage] = useState<File | null>(null)
+    const [badgeDescription, setBadgeDescription] = useState("");
     const [badgePreview, setBadgePreview] = useState<string | null>(null)
     const [badgeToUpdate, setBadgeToUpdate] = useState<Badge | null>(null)
     const [badgeUrls, setBadgeUrls] = useState<{ [idBadge: number]: string | null }>({});
@@ -45,7 +46,7 @@ export default function AdminPageChallenge() {
     const [searchQuery, setSearchQuery] = useState("");
     const [filterBadge, setFilterBadge] = useState<"all" | "withBadge" | "withoutBadge">("all");
     const [filterDate, setFilterDate] = useState<"all" | "newest" | "oldest">("all");
-
+    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
 
     // Méthodes et stores zustand défis
     const isLoading = useChallengeStore((state) => state.isLoading)
@@ -72,6 +73,11 @@ export default function AdminPageChallenge() {
             (filterBadge === "withBadge" && c.badge) ||
             (filterBadge === "withoutBadge" && !c.badge)
         )
+        .filter(c =>
+            filterStatus === "all" ||
+            (filterStatus === "active" && c.isActive) ||
+            (filterStatus === "inactive" && !c.isActive)
+        )
         .sort((a, b) => {
             if (filterDate === "all") return 0;
             if (filterDate === "newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -88,6 +94,7 @@ export default function AdminPageChallenge() {
         setEndDate("");
         setObjective("");
         setBadgeName("");
+        setBadgeDescription("");
         setBadgeImage(null);
         setBadgePreview(null);
         setBadgeToUpdate(null);
@@ -115,6 +122,7 @@ export default function AdminPageChallenge() {
         if (challenge.badge) {
             setBadgeToUpdate(challenge.badge)
             setBadgeName(challenge.badge.name)
+            setBadgeDescription(challenge.badge.description)
             const url = await getUrlBadge(challenge.badge.avatar_badge)
             setBadgePreview(url)
             // Sinon pas besoin, on crée un badge vide (important pour la gestion de l'update)
@@ -183,8 +191,10 @@ export default function AdminPageChallenge() {
         /**
          * 1.2 Vérifie que si l'utilisateur souhaite créer un badge qu'il renseigne un nom et une image
          */
-        if ((badgeName && !badgeImage) || (!badgeName && badgeImage)) {
-            toast.error("Le badge doit contenir un nom ET une image si vous souhaitez en créér un !");
+        const wantsBadge = badgeName || badgeDescription || badgeImage;
+
+        if (wantsBadge && (!badgeName || !badgeDescription || !badgeImage)) {
+            toast.error("Pour créer un badge, le nom, la description et l’image sont obligatoires.");
             return;
         }
 
@@ -201,6 +211,7 @@ export default function AdminPageChallenge() {
             isGlobal: true,
             createdAt: new Date(),
             updatedAt: new Date(),
+            experience: 0
         };
 
         setIsActionLoading(true);
@@ -223,7 +234,7 @@ export default function AdminPageChallenge() {
                 const badge: Badge = {
                     idBadge: 0,
                     name: badgeName,
-                    description: "Description du challenge associé : " + description,
+                    description: badgeDescription,
                     idChallenge: challengeId,
                     badgeDate: new Date(),
                     avatar_badge: "",
@@ -278,7 +289,6 @@ export default function AdminPageChallenge() {
      * Permet de mettre à jour un défi
      */
     const handleUpdateChallengeAsync = async () => {
-        closeDialog();
         if (!challengeToUpdate) return;
         /* =========================
            1. VALIDATIONS
@@ -299,12 +309,25 @@ export default function AdminPageChallenge() {
 
         const hasExistingBadge = !!badgeToUpdate;
 
-        if ((!hasExistingBadge && badgeName && !badgeImage) || (!hasExistingBadge && !badgeName && badgeImage)) {
-            toast.error("Le badge doit contenir un nom ET une image");
-            return;
+        /* =========================
+            VALIDATION BADGE
+        ========================= */
+        const wantsBadge = badgeName || badgeDescription || badgeImage;
+
+        if (wantsBadge) {
+            if (!badgeName || !badgeDescription) {
+                toast.error("Le nom et la description du badge sont obligatoires.");
+                return;
+            }
+
+            // image requise seulement à la création
+            if (!hasExistingBadge && !badgeImage) {
+                toast.error("L’image du badge est obligatoire à la création.");
+                return;
+            }
         }
 
-
+        closeDialog();
         /* =========================
            2. PREPARATION DU CHALLENGE
         ========================= */
@@ -329,7 +352,7 @@ export default function AdminPageChallenge() {
                 finalBadge = {
                     ...badgeToUpdate!,
                     name: badgeName || badgeToUpdate!.name,
-                    description: "Description du challenge associé : " + description,
+                    description: badgeDescription,
                     badgeDate: new Date(),
                 };
 
@@ -343,7 +366,7 @@ export default function AdminPageChallenge() {
                 const badgeToCreate: Badge = {
                     idBadge: 0,
                     name: badgeName,
-                    description: "Description du challenge associé : " + description,
+                    description: badgeDescription,
                     idChallenge: challengeToUpdate.idChallenge,
                     badgeDate: new Date(),
                     avatar_badge: "",
@@ -485,24 +508,27 @@ export default function AdminPageChallenge() {
                     </Button>
                 </div>
 
-                {/* Barre de recherche */}
-                <div className="flex flex-col md:flex-row md:items-center gap-4">
-                    <Input
-                        placeholder="Rechercher un défi..."
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className="flex-1"
-                    />
+                {/* Barre de recherche et filtres */}
+                <div className="flex flex-col md:flex-row md:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm">
+                    {/* Input de recherche */}
+                    <div className="flex-1">
+                        <Input
+                            placeholder="Rechercher un défi..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                        />
+                    </div>
 
-                    {/* Section filtres */}
-                    <div className="flex flex-col md:flex-row gap-2 md:gap-4">
+                    {/* Filtres */}
+                    <div className="flex flex-col md:flex-row gap-2 md:gap-4 mt-2 md:mt-0">
                         {/* Filtre Badge */}
                         <div className="flex items-center gap-2">
                             <span className="font-medium text-slate-700">Badge :</span>
                             <select
                                 value={filterBadge}
                                 onChange={e => setFilterBadge(e.target.value as "all" | "withBadge" | "withoutBadge")}
-                                className="border rounded-lg px-3 py-2"
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
                             >
                                 <option value="all">Tous</option>
                                 <option value="withBadge">Avec badge</option>
@@ -516,11 +542,25 @@ export default function AdminPageChallenge() {
                             <select
                                 value={filterDate}
                                 onChange={e => setFilterDate(e.target.value as "all" | "newest" | "oldest")}
-                                className="border rounded-lg px-3 py-2"
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
                             >
                                 <option value="all">Toutes</option>
                                 <option value="newest">Les plus récentes</option>
                                 <option value="oldest">Les plus anciennes</option>
+                            </select>
+                        </div>
+
+                        {/* Filtre Statut */}
+                        <div className="flex items-center gap-2">
+                            <span className="font-medium text-slate-700">Statut :</span>
+                            <select
+                                value={filterStatus}
+                                onChange={e => setFilterStatus(e.target.value as "all" | "active" | "inactive")}
+                                className="rounded-2xl border border-gray-300 bg-white px-4 py-2 text-slate-700 shadow-sm hover:shadow-md transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-400"
+                            >
+                                <option value="all">Tous</option>
+                                <option value="active">Actifs</option>
+                                <option value="inactive">Inactifs</option>
                             </select>
                         </div>
                     </div>
@@ -724,7 +764,6 @@ export default function AdminPageChallenge() {
                                     />
                                 </div>
                                 {/* Badge */}
-                                {/* Badge */}
                                 <div className="border rounded-lg p-4 space-y-4 mt-4">
                                     <h3 className="font-semibold text-slate-800">Badge associé au défi (facultatif)</h3>
 
@@ -734,6 +773,16 @@ export default function AdminPageChallenge() {
                                             placeholder="Ex : Champion du climat"
                                             value={badgeName}
                                             onChange={e => setBadgeName(e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label>Description du badge</Label>
+                                        <Textarea
+                                            placeholder="Décrivez le badge..."
+                                            rows={2}
+                                            value={badgeDescription}
+                                            onChange={e => setBadgeDescription(e.target.value)}
                                         />
                                     </div>
 
@@ -858,6 +907,16 @@ export default function AdminPageChallenge() {
                             </div>
 
                             <div className="space-y-2">
+                                <Label>Description du badge</Label>
+                                <Textarea
+                                    placeholder="Décrivez le badge..."
+                                    rows={2}
+                                    value={badgeDescription}
+                                    onChange={e => setBadgeDescription(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
                                 <Label>Image du badge</Label>
                                 <div className="flex items-center gap-4">
                                     <Button
@@ -880,7 +939,7 @@ export default function AdminPageChallenge() {
                                                         setBadgeImage(null);
                                                         setBadgePreview(null);
                                                         setBadgeName("");
-                                                        // Supprimer le badge en BD si il existait
+                                                        setBadgeDescription("");
                                                         if (badgeToUpdate) {
                                                             await deleteBadge(badgeToUpdate.idBadge);
                                                             setBadgeToUpdate(null);
