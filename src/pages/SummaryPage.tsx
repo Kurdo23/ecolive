@@ -38,7 +38,7 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useComparisonStore } from "@/store/useComparisonStore.ts";
@@ -62,6 +62,15 @@ export default function SummaryPage() {
     const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
     const { questionaryId, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
     const navigate = useNavigate();
+
+    const [activeTab, setActiveTab] = useState("summary");
+
+    const tabs = [
+        { value: "summary", label: "Résumé", disabled: false },
+        { value: "overview", label: "Vue d'ensemble", disabled: !data.length },
+        { value: "category", label: "Par catégorie", disabled: false },
+        { value: "evolution", label: "Évolution", disabled: !data.length },
+    ];
 
     useEffect(() => {
         resetValidation();
@@ -95,10 +104,30 @@ export default function SummaryPage() {
     };
 
     return (
-        <div className="space-y-6">
-            <Tabs defaultValue="summary" className="w-full">
-                <div className="flex justify-between items-center mb-4">
-                    <TabsList className="grid grid-cols-4 gap-2">
+        <div className="space-y-6 p-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-4">
+                    {/* Version mobile : Select dropdown */}
+                    <div className="block md:hidden w-full">
+                        <select
+                            value={activeTab}
+                            onChange={(e) => setActiveTab(e.target.value)}
+                            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-green-500"
+                        >
+                            {tabs.map((tab) => (
+                                <option
+                                    key={tab.value}
+                                    value={tab.value}
+                                    disabled={tab.disabled}
+                                >
+                                    {tab.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Version desktop : Tabs horizontales */}
+                    <TabsList className="hidden md:grid grid-cols-4 gap-2">
                         <TabsTrigger value="summary">Résumé</TabsTrigger>
                         <TabsTrigger value="overview" disabled={!hasComparison}>
                             Vue d'ensemble
@@ -109,19 +138,19 @@ export default function SummaryPage() {
                         </TabsTrigger>
                     </TabsList>
 
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap md:flex-nowrap">
                         <button
                             onClick={() => navigate("/dashboard")}
-                            className="px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
+                            className="flex-1 md:flex-none px-4 md:px-6 py-2 md:py-3 rounded-xl font-medium text-sm md:text-base shadow-md transition-all duration-200 bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
                         >
                             Quitter
                         </button>
                         <button
                             onClick={handleValidate}
-                            className="px-6 py-3 rounded-xl font-medium shadow-md transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-lg transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            className="flex-1 md:flex-none px-4 md:px-6 py-2 md:py-3 rounded-xl font-medium text-sm md:text-base shadow-md transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-lg transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                             disabled={validating || !questionaryId}
                         >
-                            {validating ? "Validation en cours..." : "Valider le questionnaire"}
+                            {validating ? "Validation..." : "Valider"}
                         </button>
                     </div>
                 </div>

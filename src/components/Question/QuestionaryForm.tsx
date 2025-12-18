@@ -1,260 +1,199 @@
+/**
+ * Page de résumé et validation du questionnaire utilisateur.
+ *
+ * Fonctionnalités principales :
+ * - Affichage des onglets pour :
+ *   - Résumé des réponses (`Résumé`)
+ *   - Comparatif avec le précédent questionnaire (`Vue d'ensemble`)
+ *   - Répartition des émissions par catégorie (`Par catégorie`)
+ *   - Évolution de l'empreinte carbone (`Évolution`)
+ * - Validation du questionnaire via un bouton dédié.
+ * - Affichage conditionnel des onglets en fonction de la disponibilité des données comparatives.
+ *
+ * Hooks utilisés :
+ * - `useComparisonStore` : récupère les données de comparaison entre questionnaires.
+ * - `useValidateQuestionaryStore` : gère la validation du questionnaire.
+ * - `useLastQuestionaryStore` : récupère l'ID du dernier questionnaire.
+ * - `useAuthStore` : récupère l'utilisateur connecté.
+ *
+ * Composants utilisés :
+ * - `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` pour la navigation par onglets.
+ * - `Card`, `CardHeader`, `CardTitle`, `CardContent` pour la mise en page.
+ * - `QuestionarySummary` pour afficher le résumé des réponses.
+ * - `ComparisonChart` pour visualiser les comparatifs avec l'ancien questionnaire.
+ * - `CategoryChart` pour visualiser la répartition par catégorie.
+ * - `EvolutionChart` pour visualiser l'évolution de l'empreinte carbone.
+ *
+ * Gestion des effets :
+ * - `useEffect` pour récupérer les données de comparaison et l'ID du dernier questionnaire.
+ * - `useEffect` pour rediriger vers le dashboard après validation réussie.
+ *
+ * @returns JSX de la page de résumé et validation.
+ *
+ * @example
+ * ```tsx
+ * <SummaryPage />
+ * ```
+ */
+
 "use client";
-import { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQuestionStore } from "@/store/useQuestionStore.ts";
-import { useQuestionaryStore } from "@/store/useQuestionaryStore.ts";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+
+import { useEffect, useState } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Alert } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { Question } from "@/domain/types/Question.ts";
-import {useSession} from "@/hooks/useAuth.ts";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useComparisonStore } from "@/store/useComparisonStore.ts";
+import { useValidateQuestionaryStore } from "@/store/useValidateQuestionaryStore";
+import { useLastQuestionaryStore } from "@/store/useLastQuestionaryStore";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { useNavigate } from "react-router-dom";
+import CategoryChart from "@/components/Dashboard/CategoryChart";
+import EvolutionChart from "@/components/Dashboard/EvolutionChart";
+import ComparisonChart from "@/components/Question/ComparisonChart";
+import QuestionarySummary from "@/components/Question/QuestionarySummary";
+import { resetDashboardStores } from "@/utils/resetDashboardStores";
+import {useSession, useUserId} from "@/hooks/useAuth.ts";
 
-export default function QuestionaryForm() {
-    const navigate = useNavigate();
+
+export default function SummaryPage() {
+    const userId = useUserId();
     const session = useSession();
-    const { questions, categories, loading, error, fetchQuestions, lastAnswers, fetchLastAnswers} = useQuestionStore();
-    const {
-        submitQuestionary,
-        loading: sending,
-        error: sendError,
-        reset: resetQuestionaryStore,
-        resetSuccess,
-    } = useQuestionaryStore();
+    const isSessionExist = useAuthStore((state) => state.checkSessionExist);
+    const { data, fetchComparisonData } = useComparisonStore();
+    const { validating, validateQuestionary, reset: resetValidation } = useValidateQuestionaryStore();
+    const { questionaryId, fetchLastQuestionaryId, reset: resetQuestionary } = useLastQuestionaryStore();
+    const navigate = useNavigate();
 
-    const [activeCategory, setActiveCategory] = useState<string>("");
-    const [answers, setAnswers] = useState<Record<number, { value: string | number; isMultipleChoice: boolean }>>({});
+    const [activeTab, setActiveTab] = useState("summary");
 
-    const validCategories = useMemo(() => {
-        return categories
-            .map((cat, index) => {
-                if (typeof cat === 'string') {
-                    return { idCategory: index, name: cat };
-                }
-                return cat;
-            })
-            .filter((cat) => cat && cat.name);
-    }, [categories]);
-
-    const filteredQuestions = useMemo(() => {
-        return questions.filter(
-            (q) => (q.TypeQuestion?.name ?? "Autres") === activeCategory
-        );
-    }, [questions, activeCategory]);
-
-    const totalCarbonFootprint = useMemo(() => {
-        let total = 0;
-        Object.entries(answers).forEach(([questionId, answer]) => {
-            const question = questions.find(q => q.idQuestion === Number(questionId));
-            if (!question) return;
-
-            if (answer.isMultipleChoice) {
-                const selectedChoice = question.MultipleChoicesAnswer?.find(
-                    choice => choice.idMultipleChoicesAnswer === Number(answer.value)
-                );
-                total += selectedChoice?.value ?? 0;
-            } else {
-                const numericValue = Number(answer.value);
-                if (!isNaN(numericValue) && question.Coeficient.length > 0) {
-                    const coefficient = question.Coeficient[0].value ?? 1;
-                    total += numericValue * coefficient;
-                }
-            }
-        });
-        return total;
-    }, [answers, questions]);
+    const tabs = [
+        { value: "summary", label: "Résumé", disabled: false },
+        { value: "overview", label: "Vue d'ensemble", disabled: !data.length },
+        { value: "category", label: "Par catégorie", disabled: false },
+        { value: "evolution", label: "Évolution", disabled: !data.length },
+    ];
 
     useEffect(() => {
-        resetQuestionaryStore();
-        resetSuccess();
-        setAnswers({});
-    }, [resetQuestionaryStore, resetSuccess]);
+        resetValidation();
+        resetQuestionary();
+    }, [resetValidation, resetQuestionary]);
 
     useEffect(() => {
-        fetchQuestions();
-    }, [fetchQuestions]);
+        if (!isSessionExist) return;
 
-    useEffect(() => {
-        if (session?.user?.id) {
-            fetchLastAnswers(session.user.id);
+        if (typeof userId === "string") {
+            fetchComparisonData(userId);
         }
-    }, [session, fetchLastAnswers]);
-
-    useEffect(() => {
-        if (Object.keys(lastAnswers).length > 0) {
-            setAnswers(lastAnswers);
+        if (typeof userId === "string") {
+            fetchLastQuestionaryId(userId);
         }
-    }, [lastAnswers]);
+    }, [session, fetchComparisonData, fetchLastQuestionaryId]);
 
-    useEffect(() => {
-        if (validCategories.length > 0 && !activeCategory) {
-            setActiveCategory(validCategories[0].name);
-        }
-    }, [validCategories, activeCategory]);
+    if (!session) return <p className="text-red-500">Utilisateur non connecté.</p>;
 
-    if (!session) {
-        return (
-            <Alert variant="destructive">
-                Vous devez être connecté pour remplir ce questionnaire.
-            </Alert>
-        );
-    }
+    const hasComparison = data.length > 0;
 
-    if (loading) return <Skeleton className="h-10 w-full" />;
-
-    if (error) return <Alert variant="destructive">Erreur : {error}</Alert>;
-
-    if (validCategories.length === 0) {
-        return (
-            <Alert>
-                Aucune catégorie disponible. Vérifiez que les données sont correctement chargées.
-            </Alert>
-        );
-    }
-
-
-    const handleAnswerChange = (idQuestion: number, value: string | number, isMultipleChoice: boolean) => {
-        setAnswers(prev => ({ ...prev, [idQuestion]: { value, isMultipleChoice } }));
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const userId = session.user?.id;
-        if (!userId) {
-            alert("Erreur : utilisateur non authentifié.");
-            return;
-        }
+    const handleValidate = async () => {
+        if (!questionaryId) return;
         try {
-            resetSuccess();
-            await submitQuestionary(userId, answers);
-            resetQuestionaryStore();
-            setAnswers({});
-            setActiveCategory(validCategories.length > 0 ? validCategories[0].name : "");
-            navigate("/summary");
+            await validateQuestionary(questionaryId);
+            resetDashboardStores();
+            navigate("/dashboard");
         } catch (err) {
-            console.error("submitQuestionary failed:", err);
+            console.error("Erreur lors de la validation :", err);
         }
-    };
-
-    const isQuestionVisible = (q: Question): boolean => {
-        if (!q.questiondependency?.length) return true;
-        return q.questiondependency.every(dep => {
-            const parentAnswer = answers[dep.idparentquestion]?.value;
-
-            if (parentAnswer === undefined || parentAnswer === null || parentAnswer === '') {
-                return false;
-            }
-
-            if (dep.freetextcondition?.length) {
-                const numericParent = Number(parentAnswer);
-                const expectedValue = Number(dep.freetextcondition[0].expectedValue);
-
-                if (isNaN(numericParent) || isNaN(expectedValue)) return false;
-                return numericParent >= expectedValue;
-            }
-
-            if (dep.multiplechoicecondition?.length) {
-                return Number(parentAnswer) === Number(dep.multiplechoicecondition[0].expectedchoice);
-            }
-
-            return false;
-        });
-    };
-
-    const renderQuestion = (q: Question) => {
-        return (
-            <Card key={q.idQuestion} className="p-4 space-y-4">
-                <CardHeader>
-                    <CardTitle>{q.description}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {q.MultipleChoicesAnswer?.length ? (
-                        <RadioGroup
-                            onValueChange={(val) => handleAnswerChange(q.idQuestion, Number(val), true)}
-                            value={String(answers[q.idQuestion]?.value ?? "")}
-                        >
-                            {q.MultipleChoicesAnswer.map((choice) => (
-                                <div key={choice.idMultipleChoicesAnswer} className="flex items-center space-x-2">
-                                    <RadioGroupItem value={String(choice.idMultipleChoicesAnswer)} />
-                                    <label>{choice.name}</label>
-                                </div>
-                            ))}
-                        </RadioGroup>
-                    ) : (
-                        <Input
-                            type="number"
-                            placeholder="Votre réponse"
-                            value={answers[q.idQuestion]?.value ?? ""}
-                            onChange={(e) => handleAnswerChange(q.idQuestion, e.target.value, false)}
-                        />
-                    )}
-                </CardContent>
-            </Card>
-        );
     };
 
     return (
-        <div className="space-y-8">
-
-            {totalCarbonFootprint > 0 && (
-                <Card className="bg-primary/10 border-primary">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-lg font-semibold">Empreinte Carbone Estimée</h3>
-                                <p className="text-sm text-muted-foreground">Basée sur vos réponses actuelles</p>
-                            </div>
-                            <div className="text-right">
-                                <p className="text-3xl font-bold text-primary">
-                                    {totalCarbonFootprint.toFixed(2)}
-                                </p>
-                                <p className="text-sm text-muted-foreground">kg CO₂</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            )}
-
-            <Tabs value={activeCategory || validCategories[0]?.name || ""} onValueChange={setActiveCategory}>
-                <TabsList className="flex flex-wrap gap-2">
-                    {validCategories.map((cat) => (
-                        <TabsTrigger key={cat.idCategory} value={cat.name}>
-                            {cat.name}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-
-                <TabsContent value={activeCategory}>
-                    <form onSubmit={handleSubmit} className="space-y-6 mt-6">
-                        {filteredQuestions
-                            .filter((q) => !q.questiondependency?.length)
-                            .map((parent) => (
-                                <div key={parent.idQuestion} className="space-y-4">
-                                    {renderQuestion(parent)}
-                                    {questions
-                                        .filter((child) =>
-                                            child.questiondependency?.some((dep) => dep.idparentquestion === parent.idQuestion)
-                                        )
-                                        .filter(isQuestionVisible)
-                                        .map((child) => (
-                                            <div className="ml-6" key={child.idQuestion}>
-                                                {renderQuestion(child)}
-                                            </div>
-                                        ))}
-                                </div>
+        <div className="space-y-6 p-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-4">
+                    {/* Version mobile : Select dropdown */}
+                    <div className="block md:hidden w-full">
+                        <select
+                            value={activeTab}
+                            onChange={(e) => setActiveTab(e.target.value)}
+                            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-green-500"
+                        >
+                            {tabs.map((tab) => (
+                                <option
+                                    key={tab.value}
+                                    value={tab.value}
+                                    disabled={tab.disabled}
+                                >
+                                    {tab.label}
+                                </option>
                             ))}
-                        <Button type="submit" className="w-full" disabled={sending}>
-                            {sending ? "Envoi en cours..." : "Envoyer"}
-                        </Button>
-                    </form>
-                    {sendError && (
-                        <Alert variant="destructive" className="mt-4">
-                            ⚠ Erreur lors de l'envoi : {sendError}
-                        </Alert>
-                    )}
+                        </select>
+                    </div>
+
+                    {/* Version desktop : Tabs horizontales */}
+                    <TabsList className="hidden md:grid grid-cols-4 gap-2">
+                        <TabsTrigger value="summary">Résumé</TabsTrigger>
+                        <TabsTrigger value="overview" disabled={!hasComparison}>
+                            Vue d'ensemble
+                        </TabsTrigger>
+                        <TabsTrigger value="category">Par catégorie</TabsTrigger>
+                        <TabsTrigger value="evolution" disabled={!hasComparison}>
+                            Évolution
+                        </TabsTrigger>
+                    </TabsList>
+
+                    <div className="flex gap-2 flex-wrap md:flex-nowrap">
+                        <button
+                            onClick={() => navigate("/dashboard")}
+                            className="flex-1 md:flex-none px-4 md:px-6 py-2 md:py-3 rounded-xl font-medium text-sm md:text-base shadow-md transition-all duration-200 bg-white text-gray-700 hover:bg-gray-50 hover:shadow-lg"
+                        >
+                            Quitter
+                        </button>
+                        <button
+                            onClick={handleValidate}
+                            className="flex-1 md:flex-none px-4 md:px-6 py-2 md:py-3 rounded-xl font-medium text-sm md:text-base shadow-md transition-all duration-200 bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-200 hover:shadow-lg transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            disabled={validating || !questionaryId}
+                        >
+                            {validating ? "Validation..." : "Valider"}
+                        </button>
+                    </div>
+                </div>
+
+                <TabsContent value="summary">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Résumé du questionnaire</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <QuestionarySummary userId={userId} />
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="overview">
+                    <ComparisonChart userId={userId} />
+                </TabsContent>
+
+                <TabsContent value="category">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Répartition par catégorie</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <CategoryChart userId={userId} includeSimulation={true} />
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="evolution">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Évolution</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {hasComparison ? (
+                                <EvolutionChart userId={userId} includeSimulation={true} />
+                            ) : (
+                                <p>Données indisponibles</p>
+                            )}
+                        </CardContent>
+                    </Card>
                 </TabsContent>
             </Tabs>
         </div>
