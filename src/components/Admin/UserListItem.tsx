@@ -2,7 +2,7 @@ import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Mail, Trash2, UserX, UserCheck } from 'lucide-react';
+import { Mail, Trash2, UserX, UserCheck, Shield } from 'lucide-react';
 import type { User } from '@/domain/interfaces/User.ts';
 
 interface UserListItemProps {
@@ -25,6 +25,8 @@ export const UserListItem: React.FC<UserListItemProps> = ({
     const getInitials = (firstName: string, lastName: string) => {
         return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
     };
+
+    const canDelete = !user.isAdmin;
 
     return (
         <div
@@ -49,9 +51,11 @@ export const UserListItem: React.FC<UserListItemProps> = ({
                                 Désactivé
                             </Badge>
                         )}
-                        {!user.isSoftDeleted}
                         {user.isAdmin && (
-                            <Badge className="bg-purple-100 text-purple-800">Admin</Badge>
+                            <Badge className="bg-purple-100 text-purple-800">
+                                <Shield className="h-3 w-3 mr-1" />
+                                Admin
+                            </Badge>
                         )}
                     </div>
                     <p className="text-sm text-slate-600">{user.email}</p>
@@ -74,19 +78,34 @@ export const UserListItem: React.FC<UserListItemProps> = ({
                         size="sm"
                         onClick={(e) => onContact(e, user)}
                         className="hover:bg-blue-50 hover:text-blue-600"
+                        disabled={user.isSoftDeleted}
                     >
                         <Mail className="h-4 w-4 mr-2" />
                         Contacter
                     </Button>
                 )}
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => onDelete(e, user)}
-                    className="hover:bg-red-50 hover:text-red-600"
-                >
-                    <Trash2 className="h-4 w-4" />
-                </Button>
+
+                <div className="relative group">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => canDelete && onDelete(e, user)}
+                        disabled={!canDelete}
+                        className={`${
+                            canDelete
+                                ? 'hover:bg-red-50 hover:text-red-600'
+                                : 'cursor-not-allowed opacity-50'
+                        }`}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                    {!canDelete && (
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                            Les administrateurs ne peuvent pas être supprimés
+                            <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-900"></div>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );
