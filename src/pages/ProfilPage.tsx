@@ -1,16 +1,21 @@
 import {useEffect, useState} from "react";
-import {NavLink} from "react-router-dom";
+import {NavLink, useNavigate} from "react-router-dom";
 import {useUserStore} from "@/store/useUserRepoStore.ts";
 import {useBadgeStore} from "@/store/useBadgeStore.ts";
 import {useChallengeStore} from "@/store/useChallengeAdminStore.ts";
 import {Skeleton} from "@/components/ui/skeleton.tsx";
 import {Card, CardContent} from "@/components/ui/card.tsx";
-import {Dialog, DialogContent, DialogTitle, DialogClose} from "@/components/ui/dialog.tsx";
+import {Dialog, DialogContent, DialogTitle, DialogClose, DialogHeader} from "@/components/ui/dialog.tsx";
 import type {Badge} from "@/domain/interfaces/Badge.ts";
 import type {ChallengeAdmin} from "@/domain/interfaces/ChallengeAdmin.ts";
 import defaultAvatar from "@/assets/avatar.png";
 import {toast} from "sonner";
-
+import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import {BadgeCheck, Mail, UserCircle, Lock} from "lucide-react";
 function ProfilPage() {
     // States de données
     const [userBadges, setUserBadges] = useState<Badge[]>([]);
@@ -22,13 +27,19 @@ function ProfilPage() {
     const [favoriteBadgeUrls, setFavoriteBadgeUrls] = useState<{ [idBadge: number]: string | null }>({});
     const [localFavorites, setLocalFavorites] = useState<Set<number>>(new Set());
     const [totalXpFromChallenges, setTotalXpFromChallenges] = useState<number>(0);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [formData, setFormData] = useState({name: "", lastname: "", username: "", password: "", confirmPassword: ""});
 
     // Store user
     const currentUser = useUserStore((state) => state.currentUser);
     const fetchUser = useUserStore((state) => state.fetchUser);
+    const updateUser = useUserStore((state) => state.updateUser);
     const avatarUrl = useUserStore((state) => state.avatarUrl);
     const getAvatarUrl = useUserStore((state) => state.getAvatarUrl);
     const uploadAvatar = useUserStore((state) => state.uploadAvatar);
+    const deleteUser = useUserStore((state) => state.deleteUser)
 
     // Store badge et challenge
     const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges);
@@ -38,6 +49,10 @@ function ProfilPage() {
     const fetchChallengeById = useChallengeStore((state) => state.fetchChallengeById);
     const fetchFavoriteBadges = useBadgeStore((state) => state.fetchFavoriteBadges);
     const toggleFavoriteBadge = useBadgeStore((state) => state.toggleFavoriteBadge);
+
+    // Store gestion authentification
+    const logout = useAuthStore((state) => state.logOut)
+    const navigate = useNavigate();
 
     // Récupère l'utilisateur courant
     useEffect(() => {
@@ -125,6 +140,19 @@ function ProfilPage() {
         setLocalFavorites(favoriteIds);
     }, [favoriteBadges]);
 
+    // UseEffect pour la partie modifiicatiion des données personnelle, affichera le formulaire si editDialogue change de valeur
+    useEffect(() => {
+        if (editDialogOpen && currentUser) {
+            setFormData({
+                name: currentUser.name || "",
+                lastname: currentUser.lastname || "",
+                username: currentUser.username || "",
+                password: "",
+                confirmPassword: ""
+            });
+        }
+    }, [editDialogOpen, currentUser]);
+
     /**
      * Gère le changement d'avatar
      */
@@ -195,6 +223,71 @@ function ProfilPage() {
         toast.success("Badge bien ajouté en favoris !")
     };
 
+    // Gère la suppresion d'un profil utilisateur
+    const handleDeleteProfile = async () => {
+        if (!currentUser?.idUser) return;
+
+        try {
+            setIsDeleting(true);
+            const success = await deleteUser(currentUser.idUser, "hard");
+            if (!success) {
+                toast.error("Suppression échouée");
+            }
+
+            toast.success("Profil supprimé avec succès");
+
+            await logout();
+            navigate("/");
+
+        } catch (err) {
+            console.error(err);
+            toast.error("Erreur lors de la suppression du profil");
+        } finally {
+            setIsDeleting(false);
+            setDeleteDialogOpen(false);
+        }
+    };
+
+    // Gère la modification des données d'un profil
+    const handleUpdateDataProfil= async () => {
+        if (!formData.password || !formData.confirmPassword) {
+            toast.error("Mot de passe requis");
+            return;
+        }
+
+        if (formData.password !== formData.confirmPassword) {
+            toast.error("Les mots de passe ne correspondent pas");
+            return;
+        }
+
+        try {
+            if(currentUser) {
+                const userUpdated: UserProfil = {
+                    idUser: currentUser?.idUser,
+                    name: formData?.name,
+                    lastname: formData.lastname,
+                    email: currentUser?.email,
+                    username: formData.username,
+                    xp: totalXpFromChallenges,
+                    isadmin: false,
+                    dateinscription: new Date(),
+                    lastmodified: new Date(),
+                    first_login: false
+                }
+
+                await updateUser(userUpdated);
+                useAuthStore.getState().updatePassword(formData.password);
+
+                toast.success("Profil mis à jour !");
+                setEditDialogOpen(false);
+                await fetchUser();
+            }
+
+        } catch {
+            toast.error("Erreur lors de la mise à jour");
+        }
+    }
+
     return (
         <div className="flex flex-col">
 
@@ -202,14 +295,13 @@ function ProfilPage() {
             <div className="flex flex-col items-center w-full mt-8 px-4">
                 <div
                     className="w-full max-w-6xl bg-white border border-gray-200 rounded-3xl shadow-2xl overflow-hidden">
-
                     {/* Bandeau supérieur avec gradient moderne */}
                     <div className="h-40 bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-400 relative">
                         <div className="absolute inset-0 bg-black/5"></div>
                     </div>
 
                     {/* Contenu principal */}
-                    <div className="px-8 pb-10 -mt-20 relative">
+                    <div className="px-8 pb-10 -mt-24 relative">
                         <div className="flex flex-col lg:flex-row gap-8">
 
                             {/* Colonne gauche - Avatar et actions */}
@@ -229,33 +321,34 @@ function ProfilPage() {
                                     </span>
                                 </div>
 
-                                <div className="flex gap-3 mt-6">
-                                    <label
-                                        className="cursor-pointer px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 text-sm font-semibold transition-all shadow-lg hover:shadow-xl hover:scale-105">
-                                        📷 Changer photo
-                                        <input type="file" accept="image/*" className="hidden"
-                                               onChange={handleFileChange}/>
-                                    </label>
-                                    <NavLink
-                                        to="/profilData"
-                                        className="px-5 py-2.5 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold transition-all hover:scale-105"
-                                    >
-                                        ✏️ Modifier
-                                    </NavLink>
+                                <div className="flex flex-col gap-3 mt-6">
+                                    <div className="flex gap-4">
+                                        <label
+                                            className="cursor-pointer px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 text-sm font-semibold transition-all shadow-lg hover:shadow-xl hover:scale-105">
+                                            📷 Changer photo
+                                            <input type="file" accept="image/*" className="hidden"
+                                                   onChange={handleFileChange}/>
+                                        </label>
+                                        <button onClick={() => setEditDialogOpen(true)} className="px-5 py-2.5 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold transition-all hover:scale-105">
+                                            ✏️ Modifier
+                                        </button>
+                                    </div>
+                                    <button onClick={() => setDeleteDialogOpen(true)} className="mt-4 w-full px-5 py-2.5 rounded-xl border-2 border-red-500 text-red-600 hover:bg-red-50 font-semibold transition-all hover:scale-105">
+                                        🗑️ Supprimer profil
+                                    </button>
                                 </div>
                             </div>
 
                             {/* Colonne droite - Informations */}
-                            <div className="flex-1 flex flex-col gap-6 lg:ml-4">
+                            <div className="flex-1 flex flex-col gap- lg:ml-4">
 
                                 {/* En-tête avec nom */}
                                 <div className="text-center lg:text-left mt-4 lg:mt-0">
-                                    <h1 className="text-4xl font-bold text-gray-900 tracking-tight">
+                                    <h1 className="text-5xl font-bold text-gray-900 tracking-tight">
                                         {currentUser?.name} {currentUser?.lastname}
                                     </h1>
-                                    <p className="text-gray-500 text-lg mt-2 flex items-center justify-center lg:justify-start gap-2">
-                                        <span
-                                            className="text-emerald-500">@</span>{currentUser?.username ?? "utilisateur"}
+                                    <p className="text-gray-500 text-2xl mt-2 flex items-center justify-center lg:justify-start gap-2 mb-2">
+                                        <span className="text-gray-500">@</span>{currentUser?.username ?? "utilisateur"}
                                     </p>
                                 </div>
 
@@ -554,6 +647,172 @@ function ProfilPage() {
                                 Fermer
                             </DialogClose>
                         </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/*Suppresion du compte*/}
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} >
+                <DialogContent className="max-w-md bg-white rounded-2xl p-6 border-2 border-red-200 shadow-2xl">
+                    <DialogTitle className="text-2xl font-black text-red-600 text-center">
+                        ⚠️ Supprimer le profil
+                    </DialogTitle>
+
+                    <div className="mt-4 text-center space-y-3">
+                        <p className="text-gray-700 font-medium">
+                            Es-tu sûr de vouloir supprimer ton profil ?
+                        </p>
+                        <p className="text-sm text-gray-500">
+                            Cette action est <span className="font-bold text-red-600">irréversible</span>.
+                            Tous tes badges, défis et données seront définitivement supprimés.
+                        </p>
+                    </div>
+
+                    <div className="flex gap-3 mt-6">
+                        <button onClick={() => setDeleteDialogOpen(false)} className="flex-1 px-4 py-2 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold transition">
+                            Annuler
+                        </button>
+                        <button onClick={handleDeleteProfile} disabled={isDeleting} className="flex-1 px-4 py-2 rounded-xl bg-red-500 text-white hover:bg-red-600 font-semibold transition disabled:opacity-50">
+                            {isDeleting ? "Suppression..." : "Supprimer définitivement"}
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Affichage du formulaire de modification des données personnelle */}
+
+            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogContent className="max-w-md rounded-3xl bg-white p-8 shadow-2xl border-none">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-black text-center text-emerald-600 flex items-center justify-center gap-2">
+                            <UserCircle className="h-7 w-7" /> Mes informations
+                        </DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-6 mt-4">
+
+                        {/* Groupe Nom & Prénom sur une ligne */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                                    Nom
+                                </Label>
+                                <div className="relative">
+                                    <Input
+                                        id="name"
+                                        className="rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500 bg-slate-50/50"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        placeholder="Doe"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="lastname" className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                                    Prénom
+                                </Label>
+                                <Input
+                                    id="lastname"
+                                    className="rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500 bg-slate-50/50"
+                                    value={formData.lastname}
+                                    onChange={(e) => setFormData({ ...formData, lastname: e.target.value })}
+                                    placeholder="John"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Pseudo avec icône */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="username" className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                                Nom d'utilisateur
+                            </Label>
+                            <div className="relative">
+                                <BadgeCheck className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                                <Input
+                                    id="username"
+                                    className="pl-10 rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500 bg-slate-50/50"
+                                    value={formData.username}
+                                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                                    placeholder="johndoe_92"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Email (Lecture seule stylisée) */}
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                                Adresse email (non modifiable)
+                            </Label>
+                            <div className="relative">
+                                <Mail className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                                <Input
+                                    id="email"
+                                    value={currentUser?.email || ""}
+                                    disabled
+                                    className="pl-10 rounded-xl bg-slate-100 border-transparent text-slate-500 cursor-not-allowed opacity-70"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="relative py-2">
+                            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100"></span></div>
+                            <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-medium">Sécurité</span></div>
+                        </div>
+
+                        {/* Section Mot de passe */}
+                        <div className="space-y-4">
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1 flex justify-between">
+                                    Mot de passe <span className="text-emerald-500">Requis</span>
+                                </Label>
+                                <div className="relative">
+                                    <Lock className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        className="pl-10 rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500"
+                                        value={formData.password}
+                                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                                    Confirmation
+                                </Label>
+                                <div className="relative">
+                                    <Lock className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                                    <Input
+                                        id="confirmPassword"
+                                        type="password"
+                                        className="pl-10 rounded-xl border-slate-200 focus:ring-emerald-500 focus:border-emerald-500"
+                                        value={formData.confirmPassword}
+                                        onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Boutons d'actions */}
+                    <div className="flex gap-3 mt-10">
+                        <Button
+                            variant="ghost"
+                            onClick={() => setEditDialogOpen(false)}
+                            className="flex-1 rounded-2xl font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-all"
+                        >
+                            Annuler
+                        </Button>
+
+                        <Button
+                            onClick={handleUpdateDataProfil}
+                            className="flex-1 rounded-2xl bg-emerald-500 text-white font-bold hover:bg-emerald-600 shadow-lg shadow-emerald-200 transition-all hover:-translate-y-0.5"
+                        >
+                            Enregistrer
+                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>

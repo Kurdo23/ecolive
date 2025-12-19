@@ -11,7 +11,7 @@ interface UserState {
     fetchUser: () => Promise<UserProfil>;
     fetchAll: () => void;
     addUser: (user: UserProfil) => Promise<boolean>;
-    updateUser: (user: UserProfil) => void;
+    updateUser: (user: UserProfil) => Promise<void>;
     deleteUser: (userId: string, deleteType?: 'soft' | 'hard') => Promise<boolean>;
     restoreUser: (userId: string) => Promise<boolean>;
     uploadAvatar: (user: UserProfil, file : File) => void;
@@ -56,6 +56,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         const result = await UserApi.deleteUser(userId, deleteType);
 
         if (!result.success) {
+            console.log(result.error)
             set({ error: result.error || "Erreur lors de la suppression de l'utilisateur" });
             return false;
         }

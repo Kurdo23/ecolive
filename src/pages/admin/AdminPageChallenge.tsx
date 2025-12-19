@@ -736,290 +736,348 @@ export default function AdminPageChallenge() {
                 </div>
 
                 {/* Création d'un défi*/}
-                <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
-                    if (!open) resetFormStates();
-                    setIsCreateDialogOpen(open);
-                }}
+                <Dialog
+                    open={isCreateDialogOpen}
+                    onOpenChange={(open) => {
+                        if (!open) resetFormStates()
+                        setIsCreateDialogOpen(open)
+                    }}
                 >
-                    <DialogContent className="max-w-2xl bg-white">
-                        <div>
-                            <DialogHeader>
-                                <DialogTitle>Créer un nouveau défi</DialogTitle>
-                                <DialogDescription>
-                                    Renseignez les informations du défi.
-                                </DialogDescription>
-                            </DialogHeader>
-
-                            <div className="space-y-4 py-4">
-                                <div className="space-y-2">
-                                    <Label>Titre du défi</Label>
-                                    <Input placeholder="Ex : Transport vert" value={title}
-                                           onChange={e => setTitle(e.target.value)}/>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label>Description</Label>
-                                    <Textarea placeholder="Décrivez le défi..." rows={3} value={description}
-                                              onChange={e => setDescription(e.target.value)}/>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Date de début</Label>
-                                        <Input type="date" value={startDate}
-                                               onChange={e => setStartDate(e.target.value)}/>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label>Date de fin</Label>
-                                        <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}/>
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Points d'expérience</Label>
-                                    <Input
-                                        type="number"
-                                        placeholder="Ex : 50"
-                                        value={experience}
-                                        onChange={e => setExperience(e.target.value === "" ? "" : Number(e.target.value))}
-                                    />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label>Objectif de réduction d'émission de Co2 (pourcentage)</Label>
-                                    <Input
-                                        type="number"
-                                        placeholder="Ex : 5 pour 5%"
-                                        value={objective}
-                                        onChange={e => setObjective(e.target.value)}
-                                    />
-                                </div>
-                                {/* Badge */}
-                                <div className="border rounded-lg p-4 space-y-4 mt-4">
-                                    <h3 className="font-semibold text-slate-800">Badge associé au défi (facultatif)</h3>
-
-                                    <div className="space-y-2">
-                                        <Label>Nom du badge</Label>
-                                        <Input
-                                            placeholder="Ex : Champion du climat"
-                                            value={badgeName}
-                                            onChange={e => setBadgeName(e.target.value)}
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label>Description du badge</Label>
-                                        <Textarea
-                                            placeholder="Décrivez le badge..."
-                                            rows={2}
-                                            value={badgeDescription}
-                                            onChange={e => setBadgeDescription(e.target.value)}
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label>Image du badge</Label>
-                                        <div className="flex items-center gap-4">
-                                            <Button
-                                                variant="outline" className="bg-white"
-                                                onClick={() => document.getElementById('badgeFileInputCreate')?.click()}
-                                            >
-                                                {badgePreview ? "Changer l'image" : "Choisir une image"}
-                                            </Button>
-
-                                            {badgePreview && (
-                                                <div className="relative">
-                                                    <img
-                                                        src={badgePreview}
-                                                        alt="Prévisualisation badge"
-                                                        className="h-16 w-16 object-cover rounded-md border"
-                                                    />
-                                                    <Button
-                                                        size="icon"
-                                                        variant="destructive"
-                                                        className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
-                                                        onClick={() => {
-                                                            setBadgeImage(null);
-                                                            setBadgePreview(null);
-                                                            setBadgeName("");
-                                                        }}
-                                                    >
-                                                        <Trash2 className="h-4 w-4"/>
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <input
-                                            id="badgeFileInputCreate"
-                                            type="file"
-                                            accept="image/*"
-                                            className="hidden"
-                                            onChange={handleSelectBadgeImage}
-                                        />
-                                    </div>
-                                </div>
-
-
-                            </div>
-
-                            <DialogFooter>
-                                <Button variant="outline" onClick={closeDialog} className="bg-white">
-                                    Annuler
-                                </Button>
-
-                                <Button className="bg-green-600 hover:bg-green-700"
-                                        onClick={handleCreateChallengeAsync}>
-                                    Créer le défi
-                                </Button>
-                            </DialogFooter>
-                        </div>
-                    </DialogContent>
-                </Dialog>
-
-                {/* Modification d'un défi*/}
-                <Dialog open={isUpdateDialogOpen} onOpenChange={(open) => {
-                    if (!open) resetFormStates();
-                    setIsUpdateDialogOpen(open);
-                }}
-                >
-                    <DialogContent className="max-w-2xl bg-white">
-                        <DialogHeader>
-                            <DialogTitle>Modifier le défi</DialogTitle>
-                            <DialogDescription>
-                                Modifiez les informations du défi.
+                    <DialogContent className="max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-xl">
+                        <DialogHeader className="pb-4 border-b border-slate-200">
+                            <DialogTitle className="text-2xl font-bold text-slate-900">
+                                Créer un nouveau défi
+                            </DialogTitle>
+                            <DialogDescription className="text-slate-500">
+                                Renseignez les informations du défi.
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="space-y-4 py-4">
+
+                        <div className="space-y-5 py-4">
+                            {/* Titre */}
                             <div className="space-y-2">
-                                <Label>Titre du défi</Label>
-                                <Input placeholder="Ex : Transport vert" value={title}
-                                       onChange={e => setTitle(e.target.value)}/>
+                                <Label className="text-slate-700 font-medium">Titre du défi</Label>
+                                <Input
+                                    placeholder="Ex : Transport vert"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
                             </div>
 
+                            {/* Description */}
                             <div className="space-y-2">
-                                <Label>Description</Label>
-                                <Textarea placeholder="Décrivez le défi..." rows={3} value={description}
-                                          onChange={e => setDescription(e.target.value)}/>
+                                <Label className="text-slate-700 font-medium">Description</Label>
+                                <Textarea
+                                    placeholder="Décrivez le défi..."
+                                    rows={3}
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
                             </div>
 
+                            {/* Dates */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label>Date de début</Label>
-                                    <Input type="date" value={startDate}
-                                           onChange={e => setStartDate(e.target.value)}/>
+                                    <Label className="text-slate-700 font-medium">Date de début</Label>
+                                    <Input
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                    />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label>Date de fin</Label>
-                                    <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}/>
+                                    <Label className="text-slate-700 font-medium">Date de fin</Label>
+                                    <Input
+                                        type="date"
+                                        value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                        className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                    />
                                 </div>
                             </div>
+
+                            {/* XP */}
                             <div className="space-y-2">
-                                <Label>Points d'expérience</Label>
+                                <Label className="text-slate-700 font-medium">Points d’expérience</Label>
                                 <Input
                                     type="number"
                                     placeholder="Ex : 50"
                                     value={experience}
-                                    onChange={e => setExperience(e.target.value === "" ? "" : Number(e.target.value))}
+                                    onChange={(e) =>
+                                        setExperience(e.target.value === "" ? "" : Number(e.target.value))
+                                    }
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
                                 />
                             </div>
 
+                            {/* Objectif */}
                             <div className="space-y-2">
-                                <Label>Objectif de réduction d'émission de Co2 (pourcentage)</Label>
+                                <Label className="text-slate-700 font-medium">
+                                    Objectif de réduction CO₂ (%)
+                                </Label>
                                 <Input
                                     type="number"
-                                    placeholder="Ex : 5 pour 5%"
+                                    placeholder="Ex : 5"
                                     value={objective}
-                                    onChange={e => setObjective(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                        {/* Badge */}
-                        <div className="border rounded-lg p-4 space-y-4 mt-4">
-                            <h3 className="font-semibold text-slate-800">Badge associé au défi</h3>
-
-                            <div className="space-y-2">
-                                <Label>Nom du badge</Label>
-                                <Input
-                                    placeholder="Ex : Champion du climat"
-                                    value={badgeName}
-                                    onChange={e => setBadgeName(e.target.value)}
+                                    onChange={(e) => setObjective(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
                                 />
                             </div>
 
-                            <div className="space-y-2">
-                                <Label>Description du badge</Label>
-                                <Textarea
-                                    placeholder="Décrivez le badge..."
-                                    rows={2}
-                                    value={badgeDescription}
-                                    onChange={e => setBadgeDescription(e.target.value)}
-                                />
-                            </div>
+                            {/* BADGE */}
+                            <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50/50 p-5 space-y-4">
+                                <h3 className="font-semibold text-blue-800 flex items-center gap-2">
+                                    <Target className="h-5 w-5 text-blue-600" />
+                                    Badge associé (facultatif)
+                                </h3>
 
-                            <div className="space-y-2">
-                                <Label>Image du badge</Label>
+                                <div className="space-y-2">
+                                    <Label>Nom du badge</Label>
+                                    <Input
+                                        value={badgeName}
+                                        onChange={(e) => setBadgeName(e.target.value)}
+                                        className="bg-white border-slate-300"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label>Description du badge</Label>
+                                    <Textarea rows={2} value={badgeDescription} onChange={(e) => setBadgeDescription(e.target.value)} className="bg-white border-slate-300"/>
+                                </div>
+
                                 <div className="flex items-center gap-4">
-                                    <Button
-                                        variant="outline" className="bg-white"
-                                        onClick={() => document.getElementById('badgeFileInput')?.click()}
-                                    >
-                                        {badgePreview ? "Changer l'image" : "Choisir une image"}
+                                    <Button variant="outline" className="bg-white"
+                                            onClick={() =>
+                                                document.getElementById("badgeFileInputCreate")?.click()
+                                            }>
+                                        Choisir une image
                                     </Button>
 
                                     {badgePreview && (
-                                        <div className="relative">
-                                            <img
-                                                src={badgePreview}
-                                                alt="Prévisualisation badge"
-                                                className="h-16 w-16 object-cover rounded-md border"
-                                            />
-                                            <Button size="icon" variant="destructive"
-                                                    className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
-                                                    onClick={async () => {
-                                                        setBadgeImage(null);
-                                                        setBadgePreview(null);
-                                                        setBadgeName("");
-                                                        setBadgeDescription("");
-                                                        if (badgeToUpdate) {
-                                                            await deleteBadge(badgeToUpdate.idBadge);
-                                                            setBadgeToUpdate(null);
-                                                        }
-                                                    }}
-                                            >
-                                                <Trash2 className="h-4 w-4"/>
-                                            </Button>
-                                        </div>
+                                        <img src={badgePreview} className="h-16 w-16 rounded-xl object-cover border shadow-sm"/>
                                     )}
                                 </div>
-                                <input
-                                    id="badgeFileInput"
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={handleSelectBadgeImage}
-                                />
+
+                                <input id="badgeFileInputCreate" type="file" className="hidden" accept="image/*" onChange={handleSelectBadgeImage}/>
                             </div>
                         </div>
 
-
-                        <DialogFooter>
-                            <Button variant="outline" className="bg-white" onClick={() => {
-                                setIsUpdateDialogOpen(false)
-                                setChallengeToUpdate(null)
-                                resetFormStates()
-                            }}
-                            >
+                        <DialogFooter className="pt-4 border-t border-slate-200">
+                            <Button variant="outline" className="bg-white border-slate-300" onClick={closeDialog}>
                                 Annuler
                             </Button>
-                            <Button className="bg-green-600 hover:bg-green-700" onClick={handleUpdateChallengeAsync}>
-                                Enregistrer les modifications
+                            <Button
+                                className="bg-emerald-600 hover:bg-emerald-700 shadow-md"
+                                onClick={handleCreateChallengeAsync}
+                            >
+                                Créer le défi
                             </Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
 
+                {/* Modification d'un défi*/}
+                <Dialog
+                    open={isUpdateDialogOpen}
+                    onOpenChange={(open) => {
+                        if (!open) resetFormStates()
+                        setIsUpdateDialogOpen(open)
+                    }}
+                >
+                    <DialogContent className="max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-xl">
+                        {/* HEADER */}
+                        <DialogHeader className="pb-4 border-b border-slate-200">
+                            <DialogTitle className="text-2xl font-bold text-slate-900">
+                                Modifier le défi
+                            </DialogTitle>
+                            <DialogDescription className="text-slate-500">
+                                Modifiez les informations du défi sélectionné.
+                            </DialogDescription>
+                        </DialogHeader>
 
+                        {/* FORMULAIRE */}
+                        <div className="space-y-5 py-4">
+                            {/* Titre */}
+                            <div className="space-y-2">
+                                <Label className="text-slate-700 font-medium">Titre du défi</Label>
+                                <Input
+                                    placeholder="Ex : Transport vert"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
+                            </div>
+
+                            {/* Description */}
+                            <div className="space-y-2">
+                                <Label className="text-slate-700 font-medium">Description</Label>
+                                <Textarea
+                                    placeholder="Décrivez le défi..."
+                                    rows={3}
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
+                            </div>
+
+                            {/* Dates */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label className="text-slate-700 font-medium">Date de début</Label>
+                                    <Input
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label className="text-slate-700 font-medium">Date de fin</Label>
+                                    <Input
+                                        type="date"
+                                        value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                        className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* XP */}
+                            <div className="space-y-2">
+                                <Label className="text-slate-700 font-medium">Points d’expérience</Label>
+                                <Input
+                                    type="number"
+                                    placeholder="Ex : 50"
+                                    value={experience}
+                                    onChange={(e) =>
+                                        setExperience(e.target.value === "" ? "" : Number(e.target.value))
+                                    }
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
+                            </div>
+
+                            {/* Objectif */}
+                            <div className="space-y-2">
+                                <Label className="text-slate-700 font-medium">
+                                    Objectif de réduction CO₂ (%)
+                                </Label>
+                                <Input
+                                    type="number"
+                                    placeholder="Ex : 5"
+                                    value={objective}
+                                    onChange={(e) => setObjective(e.target.value)}
+                                    className="bg-slate-50 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                                />
+                            </div>
+
+                            {/* BADGE */}
+                            <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50/50 p-5 space-y-4">
+                                <h3 className="font-semibold text-blue-800 flex items-center gap-2">
+                                    <Target className="h-5 w-5 text-blue-600" />
+                                    Badge associé au défi
+                                </h3>
+
+                                <div className="space-y-2">
+                                    <Label>Nom du badge</Label>
+                                    <Input
+                                        placeholder="Ex : Champion du climat"
+                                        value={badgeName}
+                                        onChange={(e) => setBadgeName(e.target.value)}
+                                        className="bg-white border-slate-300"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label>Description du badge</Label>
+                                    <Textarea
+                                        placeholder="Décrivez le badge..."
+                                        rows={2}
+                                        value={badgeDescription}
+                                        onChange={(e) => setBadgeDescription(e.target.value)}
+                                        className="bg-white border-slate-300"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label>Image du badge</Label>
+                                    <div className="flex items-center gap-4">
+                                        <Button
+                                            variant="outline"
+                                            className="bg-white"
+                                            onClick={() =>
+                                                document.getElementById("badgeFileInputUpdate")?.click()
+                                            }
+                                        >
+                                            {badgePreview ? "Changer l’image" : "Choisir une image"}
+                                        </Button>
+
+                                        {badgePreview && (
+                                            <div className="relative">
+                                                <img
+                                                    src={badgePreview}
+                                                    alt="Prévisualisation badge"
+                                                    className="h-16 w-16 object-cover rounded-xl border border-slate-300 shadow-sm"
+                                                />
+                                                <Button
+                                                    size="icon"
+                                                    variant="destructive"
+                                                    className="absolute -top-2 -right-2 h-6 w-6 p-0 rounded-full"
+                                                    onClick={async () => {
+                                                        setBadgeImage(null)
+                                                        setBadgePreview(null)
+                                                        setBadgeName("")
+                                                        setBadgeDescription("")
+                                                        if (badgeToUpdate) {
+                                                            await deleteBadge(badgeToUpdate.idBadge)
+                                                            setBadgeToUpdate(null)
+                                                        }
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <input
+                                        id="badgeFileInputUpdate"
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={handleSelectBadgeImage}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* FOOTER */}
+                        <DialogFooter className="pt-4 border-t border-slate-200">
+                            <Button
+                                variant="outline"
+                                className="bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                                onClick={() => {
+                                    setIsUpdateDialogOpen(false)
+                                    setChallengeToUpdate(null)
+                                    resetFormStates()
+                                }}
+                            >
+                                Annuler
+                            </Button>
+
+                            <Button
+                                className="bg-emerald-600 hover:bg-emerald-700 shadow-md"
+                                onClick={handleUpdateChallengeAsync}
+                            >
+                                Enregistrer les modifications
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
                 {/* Suppresion d'un défi*/}
                 <Dialog open={!!challengeToDelete} onOpenChange={(open) => {
                     if (!open) setChallengeToDelete(null)
