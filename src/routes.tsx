@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import AppShell from "@/components/AppShell";
+import { ProtectedRoute, AdminRoute } from "@/components/ProtectedRoute.tsx";
 import HomePageParallax from "@/pages/HomePageParallax.tsx";
 import DashboardPage from "@/pages/DashboardPage";
 import RankingPage from "@/pages/RankingPage";
@@ -23,6 +24,7 @@ import CreateChallengePage from "@/pages/challenges/CreateChallengePage.tsx";
 import ChallengeDetailPage from "@/pages/challenges/ChallengeDetailPage.tsx";
 import EditChallengePage from "@/pages/challenges/EditChallengePage.tsx";
 import ProfilPage from "@/pages/ProfilPage.tsx";
+import ContactPage from "@/pages/ContactPage.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -32,29 +34,34 @@ export const router = createBrowserRouter([
         path: "/",
         element: <AppShell />,
         children: [
-            //todo version simple { index: true, element: <HomePage /> },
+            // Public routes
             { index: true, element: <HomePageParallax /> },
-            { path: "dashboard", element: <DashboardPage /> },
             { path: "ranking", element: <RankingPage /> },
             { path: "signin", element: <SignInPage /> },
             { path: "signup", element: <SignUpPage /> },
             { path: "auth/callback", element: <AuthCallbackPage /> },
-            { path: "questionary-intro", element: <QuestionaryIntroPage /> },
-            { path: "questionary", element: <QuestionaryPage /> },
-            { path: "summary", element: <SummaryPage/> },
-            { path : "groups", element : <GroupsListPage />},
-            { path : "groups/:id", element : <GroupDetailPage />},
-            { path : "groups/create", element : <CreateGroupPage />},
-            { path : "groups/:idGroup/challenges/create", element : <CreateChallengePage />},
-            { path : "challenges/:idChallenge", element : <ChallengeDetailPage />},
-            { path : "challenges/:idChallenge/edit", element : <EditChallengePage />},
-            { path : "setUpProfil", element : <SetUpProfil />},
-            { path : "profil", element : <ProfilPage />},
-            { path : "create-challenge", element : <AdminCreateChallengePage />},
-            { path : "admin-dashboard", element : <AdminDashboardPage />},
-            { path : "group-management", element : <AdminGroupManagementPage />},
-            { path : "user-management", element : <AdminUserManagementPage />},
+            { path: "contact", element: <ContactPage /> },
 
+            // Protected routes (require authentication)
+            { path: "dashboard", element: <ProtectedRoute><DashboardPage /></ProtectedRoute> },
+            { path: "questionary-intro", element: <ProtectedRoute><QuestionaryIntroPage /></ProtectedRoute> },
+            { path: "questionary", element: <ProtectedRoute><QuestionaryPage /></ProtectedRoute> },
+            { path: "summary", element: <ProtectedRoute><SummaryPage /></ProtectedRoute> },
+            { path: "groups", element: <ProtectedRoute><GroupsListPage /></ProtectedRoute> },
+            { path: "groups/:id", element: <ProtectedRoute><GroupDetailPage /></ProtectedRoute> },
+            { path: "groups/create", element: <ProtectedRoute><CreateGroupPage /></ProtectedRoute> },
+            { path: "groups/:idGroup/challenges/create", element: <ProtectedRoute><CreateChallengePage /></ProtectedRoute> },
+            { path: "challenges/:idChallenge", element: <ProtectedRoute><ChallengeDetailPage /></ProtectedRoute> },
+            { path: "challenges/:idChallenge/edit", element: <ProtectedRoute><EditChallengePage /></ProtectedRoute> },
+            { path: "setUpProfil", element: <ProtectedRoute><SetUpProfil /></ProtectedRoute> },
+            { path: "profil", element: <ProtectedRoute><ProfilPage /></ProtectedRoute> },
+            { path: "contact", element: <ProtectedRoute><ContactPage /></ProtectedRoute> },
+
+            // Admin routes (require admin role)
+            { path: "create-challenge", element: <AdminRoute><AdminCreateChallengePage /></AdminRoute> },
+            { path: "admin-dashboard", element: <AdminRoute><AdminDashboardPage /></AdminRoute> },
+            { path: "group-management", element: <AdminRoute><AdminGroupManagementPage /></AdminRoute> },
+            { path: "user-management", element: <AdminRoute><AdminUserManagementPage /></AdminRoute> },
         ],
     },
 ]);
