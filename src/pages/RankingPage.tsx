@@ -28,7 +28,8 @@ export default function RankingPage() {
         hasMore: userHasMore,
         fetchMore: fetchMoreUsers,
         reset: resetUsers,
-        setSortBy
+        setSortBy,
+        setUserId
     } = useRankingStore();
 
     const {
@@ -47,6 +48,7 @@ export default function RankingPage() {
         if (!isInitialized) {
             resetUsers();
             resetCompanies();
+            setUserId(currentUserId);
             fetchMoreUsers();
             fetchMoreCompanies();
             setIsInitialized(true);
@@ -54,66 +56,26 @@ export default function RankingPage() {
     }, [isInitialized]);
 
     useEffect(() => {
+        if (currentUserId) {
+            setUserId(currentUserId);
+        }
+    }, [currentUserId]);
+
+    useEffect(() => {
         if (isInitialized) {
             setSortBy(type);
         }
     }, [type, isInitialized]);
 
-    // Ajouter le rang réel à chaque utilisateur
-    const usersWithRanks = useMemo(() => {
-        return users.map((user, index) => ({
-            ...user,
-            rank: index + 1
-        }));
-    }, [users]);
-
-    // Filtrer les utilisateurs avec leurs rangs réels
+    // Filtrer les utilisateurs par nom (les rangs sont déjà inclus depuis le backend)
     const filteredUsers = useMemo(() => {
-        const filtered = usersWithRanks.filter((u) =>
+        if (!query.trim()) {
+            return users;
+        }
+        return users.filter((u) =>
             (u.username ?? "").toLowerCase().includes(query.toLowerCase())
         );
-
-        // Si pas de recherche, retourner tous les utilisateurs
-        if (!query.trim()) {
-            return filtered;
-        }
-
-        // Si recherche active, vérifier si l'utilisateur actuel est dans les résultats
-        const currentUserIndex = filtered.findIndex(u => u.id === currentUserId);
-        const currentUser = currentUserIndex >= 0 ? filtered[currentUserIndex] : null;
-
-        // Si l'utilisateur actuel est trouvé et son rang réel > 10
-        if (currentUser && currentUser.rank && currentUser.rank > 10) {
-            // Vérifier si l'utilisateur est déjà dans les 10 premiers résultats filtrés
-            const userFilteredIndex = filtered.findIndex(u => u.id === currentUserId);
-
-            // Si l'utilisateur n'est pas dans les 10 premiers résultats filtrés
-            if (userFilteredIndex >= 10) {
-                const top10 = filtered.slice(0, 10);
-
-                // Créer un marqueur de séparation
-                const separator = {
-                    id: 'separator',
-                    username: '...',
-                    xp: 0,
-                    monthly_avg: null,
-                    previous_month_avg: null,
-                    effort: null,
-                    rank: -1, // Marqueur spécial
-                    isSeparator: true
-                };
-
-                // Prendre 2 au-dessus, l'utilisateur, 2 en-dessous dans les résultats filtrés
-                const contextStart = Math.max(0, userFilteredIndex - 2);
-                const contextEnd = Math.min(filtered.length, userFilteredIndex + 3);
-                const userContext = filtered.slice(contextStart, contextEnd);
-
-                return [...top10, separator, ...userContext] as any;
-            }
-        }
-
-        return filtered;
-    }, [usersWithRanks, query, currentUserId]);
+    }, [users, query]);
 
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) =>
