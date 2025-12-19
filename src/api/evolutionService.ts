@@ -1,10 +1,12 @@
 import type { EvolutionPoint } from "@/domain/interfaces/EvolutionPoint.ts";
-import { supabase } from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
+
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
 /**
  * Récupère les données d'évolution pour un utilisateur.
  *
- * Cette fonction appelle la fonction Supabase `getEvolution` via RPC
+ * Cette fonction appelle la fonction Supabase `getEvolution` via fetch
  * en fournissant l'identifiant de l'utilisateur et une option pour inclure
  * ou non les données de simulation. Elle renvoie un tableau de points
  * d'évolution représentant les changements au fil du temps.
@@ -28,13 +30,22 @@ export async function getEvolutionData(
     userId: string,
     includeSimulation: boolean = false
 ): Promise<EvolutionPoint[]> {
-    const { data, error } = await supabase.functions.invoke<EvolutionPoint[]>("getEvolution", {
-        body: { userId, includeSimulation },
+    const token = await AuthSessionManager.getAccessTokenAsync();
+
+    const response = await fetch(`${API_BASE_URL}/getEvolution`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ userId, includeSimulation }),
     });
 
-    if (error) {
-        throw new Error(error.message);
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
     }
 
-    return data!;
+    const data = await response.json();
+    return data as EvolutionPoint[];
 }

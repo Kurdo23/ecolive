@@ -1,10 +1,12 @@
 import type { ComparisonData } from "@/domain/interfaces/ComparisonData.ts";
-import { supabase } from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
+
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
 /**
  * Récupère les données de comparaison pour un utilisateur.
  *
- * Cette fonction appelle la fonction Supabase `getComparison` via RPC
+ * Cette fonction appelle la fonction Supabase `getComparison` via fetch
  * en fournissant l'identifiant de l'utilisateur. Elle renvoie un tableau
  * contenant les données actuelles et précédentes pour différentes catégories.
  *
@@ -23,13 +25,23 @@ import { supabase } from "@/api/supabaseClient.ts";
  * ```
  */
 export async function getComparisonData(userId: string): Promise<ComparisonData[]> {
-    const { data, error } = await supabase.functions.invoke<ComparisonData[]>("getComparison", {
-        body: { userId },
+    const token = await AuthSessionManager.getAccessTokenAsync();
+
+    const response = await fetch(`${API_BASE_URL}/getComparison`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ userId }),
     });
 
-    if (error) {
-        throw new Error(error.message);
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
     }
+
+    const data = await response.json();
 
     if (!data || data.length === 0) {
         return [
@@ -41,5 +53,5 @@ export async function getComparisonData(userId: string): Promise<ComparisonData[
         ];
     }
 
-    return data;
+    return data as ComparisonData[];
 }

@@ -1,10 +1,12 @@
 import type { CategoryData } from "@/domain/interfaces/CategoryData.ts";
-import { supabase } from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
+
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
 /**
  * Récupère le résumé carbone pour un utilisateur.
  *
- * Cette fonction appelle la fonction Supabase `getSummary` via RPC
+ * Cette fonction appelle la fonction Supabase `getSummary` via fetch
  * en lui passant l'identifiant de l'utilisateur et une option pour inclure ou non
  * la simulation. Elle renvoie un tableau contenant les données par catégorie.
  *
@@ -27,14 +29,22 @@ export async function getCarbonSummary(
     userId: string,
     includeSimulation: boolean = false
 ): Promise<CategoryData[]> {
-    const { data, error } = await supabase.functions.invoke<CategoryData[]>("getSummary", {
-        body: { userId, includeSimulation },
+    const token = await AuthSessionManager.getAccessTokenAsync();
+
+    const response = await fetch(`${API_BASE_URL}/getSummary`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ userId, includeSimulation }),
     });
 
-    if (error) {
-        throw new Error(error.message);
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
     }
 
-
-    return data!;
+    const data = await response.json();
+    return data as CategoryData[];
 }

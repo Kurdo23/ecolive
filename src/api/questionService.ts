@@ -1,13 +1,15 @@
-import { supabase } from "@/api/supabaseClient.ts";
 import type { AnswerToQuestion } from "@/domain/interfaces/AnswerToQuestion.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
+
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
 /**
  * Récupère la liste des questions et des catégories depuis Supabase.
  *
- * Cette fonction appelle la fonction Supabase `getQuestions` via RPC
+ * Cette fonction appelle la fonction Supabase `getQuestions` via fetch
  * et renvoie toutes les questions ainsi que leurs catégories associées.
  *
- * @returns Un objet `QuestionResponse` contenant :
+ * @returns Un objet `AnswerToQuestion` contenant :
  * - `questions` : un tableau d'objets `Question`
  * - `categories` : un tableau d'objets `Category`
  *
@@ -21,13 +23,23 @@ import type { AnswerToQuestion } from "@/domain/interfaces/AnswerToQuestion.ts";
  * ```
  */
 export async function getQuestions(): Promise<AnswerToQuestion> {
-    const { data, error } = await supabase.functions.invoke<AnswerToQuestion>("getQuestions");
+    const token = await AuthSessionManager.getAccessTokenAsync();
 
-    if (error) {
-        throw new Error(error.message);
+    const response = await fetch(`${API_BASE_URL}/getQuestions`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
     }
 
-    return data!;
+    const data = await response.json();
+    return data as AnswerToQuestion;
 }
 
 /**
@@ -43,14 +55,23 @@ export async function getQuestions(): Promise<AnswerToQuestion> {
  * ```
  */
 export async function getLastAnswers(userId: string): Promise<Record<number, { value: string | number; isMultipleChoice: boolean }>> {
-    const { data, error } = await supabase.functions.invoke("getLastAnswers", {
-        body: { userId }
+    const token = await AuthSessionManager.getAccessTokenAsync();
+
+    const response = await fetch(`${API_BASE_URL}/getLastAnswers`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ userId }),
     });
 
-    if (error) {
-        console.error("Erreur lors de la récupération des dernières réponses:", error);
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        console.error("Erreur lors de la récupération des dernières réponses:", errorData);
         return {};
     }
 
+    const data = await response.json();
     return data?.answers || {};
 }

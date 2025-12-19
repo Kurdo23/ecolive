@@ -1,5 +1,7 @@
 import type { UserRank } from "@/domain/interfaces/UserRank.ts";
-import { supabase } from "@/api/supabaseClient.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
+
+const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
 
 /**
  * Récupère le classement des utilisateurs depuis Supabase avec pagination et tri.
@@ -22,15 +24,24 @@ export async function getUserRanks(
 ): Promise<{ users: UserRank[]; hasMore: boolean }> {
     console.log('🔍 Calling getRanking with:', { offset, limit, sortBy });
 
-    const { data, error } = await supabase.functions.invoke<{ users: UserRank[]; hasMore: boolean }>("getRanking", {
-        body: { offset, limit, sortBy }
+    const token = await AuthSessionManager.getAccessTokenAsync();
+
+    const response = await fetch(`${API_BASE_URL}/getRanking`, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ offset, limit, sortBy }),
     });
 
-    console.log('🔍 getRanking response:', { data, error });
-
-    if (error) {
-        throw new Error(error.message);
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
+        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
     }
+
+    const data = await response.json();
+    console.log('🔍 getRanking response:', { data });
 
     return data || { users: [], hasMore: false };
 }
