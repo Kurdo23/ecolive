@@ -45,15 +45,19 @@ export default function RankingTable({
                                          rows,
                                          offset,
                                          currentUserId,
+                                         hasSearchQuery = false,
                                      }: {
     rows: UserRank[];
     offset: number;
     currentUserId: string | null;
+    hasSearchQuery?: boolean;
 }) {
     if (!rows || rows.length === 0) return <div className="text-gray-500 text-center py-8">Aucun utilisateur à afficher.</div>;
 
-    const topThree = offset === 0 ? rows.slice(0, 3) : [];
-    const remaining = offset === 0 ? rows.slice(3) : rows;
+    // Ne pas afficher le podium lors d'une recherche
+    const showPodium = !hasSearchQuery && offset === 0;
+    const topThree = showPodium ? rows.slice(0, 3) : [];
+    const remaining = showPodium ? rows.slice(3) : rows;
 
     const getMedalIcon = (rank: number) => {
         if (rank === 1) return "🥇";
@@ -74,7 +78,7 @@ export default function RankingTable({
             {topThree.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     {topThree.map((user, idx) => {
-                        const rank = offset + idx + 1;
+                        const rank = user.rank ?? (offset + idx + 1);
                         const isCurrentUser = user.id === currentUserId;
                         return (
                             <div
@@ -115,7 +119,21 @@ export default function RankingTable({
 
             <div className="space-y-3">
                 {remaining.map((user, idx) => {
-                    const rank = offset + (topThree.length > 0 ? 3 : 0) + idx + 1;
+                    // Vérifier si c'est un séparateur
+                    const isSeparator = (user as any).isSeparator === true;
+
+                    if (isSeparator) {
+                        return (
+                            <div
+                                key={user.id}
+                                className="text-center py-4"
+                            >
+                                <div className="text-3xl font-bold text-gray-400">...</div>
+                            </div>
+                        );
+                    }
+
+                    const rank = user.rank ?? (offset + (topThree.length > 0 ? 3 : 0) + idx + 1);
                     const isCurrentUser = user.id === currentUserId;
                     return (
                         <div
