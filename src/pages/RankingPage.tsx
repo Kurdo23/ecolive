@@ -59,11 +59,61 @@ export default function RankingPage() {
         }
     }, [type, isInitialized]);
 
+    // Ajouter le rang réel à chaque utilisateur
+    const usersWithRanks = useMemo(() => {
+        return users.map((user, index) => ({
+            ...user,
+            rank: index + 1
+        }));
+    }, [users]);
+
+    // Filtrer les utilisateurs avec leurs rangs réels
     const filteredUsers = useMemo(() => {
-        return users.filter((u) =>
+        const filtered = usersWithRanks.filter((u) =>
             (u.username ?? "").toLowerCase().includes(query.toLowerCase())
         );
-    }, [users, query]);
+
+        // Si pas de recherche, retourner tous les utilisateurs
+        if (!query.trim()) {
+            return filtered;
+        }
+
+        // Si recherche active, vérifier si l'utilisateur actuel est dans les résultats
+        const currentUserIndex = filtered.findIndex(u => u.id === currentUserId);
+        const currentUser = currentUserIndex >= 0 ? filtered[currentUserIndex] : null;
+
+        // Si l'utilisateur actuel est trouvé et son rang réel > 10
+        if (currentUser && currentUser.rank && currentUser.rank > 10) {
+            // Vérifier si l'utilisateur est déjà dans les 10 premiers résultats filtrés
+            const userFilteredIndex = filtered.findIndex(u => u.id === currentUserId);
+
+            // Si l'utilisateur n'est pas dans les 10 premiers résultats filtrés
+            if (userFilteredIndex >= 10) {
+                const top10 = filtered.slice(0, 10);
+
+                // Créer un marqueur de séparation
+                const separator = {
+                    id: 'separator',
+                    username: '...',
+                    xp: 0,
+                    monthly_avg: null,
+                    previous_month_avg: null,
+                    effort: null,
+                    rank: -1, // Marqueur spécial
+                    isSeparator: true
+                };
+
+                // Prendre 2 au-dessus, l'utilisateur, 2 en-dessous dans les résultats filtrés
+                const contextStart = Math.max(0, userFilteredIndex - 2);
+                const contextEnd = Math.min(filtered.length, userFilteredIndex + 3);
+                const userContext = filtered.slice(contextStart, contextEnd);
+
+                return [...top10, separator, ...userContext] as any;
+            }
+        }
+
+        return filtered;
+    }, [usersWithRanks, query, currentUserId]);
 
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) =>
@@ -186,6 +236,7 @@ export default function RankingPage() {
                                 rows={filteredUsers}
                                 offset={0}
                                 currentUserId={currentUserId}
+                                hasSearchQuery={!!query.trim()}
                             />
                         ) : (
                             <CompanyRankingTable
