@@ -1,7 +1,5 @@
 import type { UserRank } from "@/domain/interfaces/UserRank.ts";
-import AuthSessionManager from "@/api/AuthSessionManager.ts";
-
-const API_BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL ?? "";
+import { supabase } from "@/api/supabaseClient.ts";
 
 /**
  * Récupère le classement des utilisateurs depuis Supabase avec pagination et tri.
@@ -24,24 +22,33 @@ export async function getUserRanks(
 ): Promise<{ users: UserRank[]; hasMore: boolean }> {
     console.log('🔍 Calling getRanking with:', { offset, limit, sortBy });
 
-    const token = await AuthSessionManager.getAccessTokenAsync();
+    try {
+        const { data, error } = await supabase.functions.invoke<{ users: UserRank[]; hasMore: boolean }>(
+            "getRanking",
+            {
+                body: { offset, limit, sortBy }
+            }
+        );
 
-    const response = await fetch(`${API_BASE_URL}/getRanking`, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ offset, limit, sortBy }),
-    });
+        console.log('✅ getRanking response:', { data, error });
 
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "Erreur inconnue" }));
-        throw new Error(errorData.error || `Erreur HTTP ${response.status}`);
+        if (error) {
+            console.error('❌ Error from getRanking:', error);
+            throw new Error(`Erreur lors de la récupération du classement: ${error.message}`);
+        }
+
+        if (!data) {
+            console.warn('⚠️ No data returned from getRanking');
+            return { users: [], hasMore: false };
+        }
+
+        return data;
+    } catch (err) {
+        console.error('❌ Exception in getUserRanks:', err);
+        throw new Error(
+            err instanceof Error
+                ? err.message
+                : 'Erreur inconnue lors de la récupération du classement'
+        );
     }
-
-    const data = await response.json();
-    console.log('🔍 getRanking response:', { data });
-
-    return data || { users: [], hasMore: false };
 }
