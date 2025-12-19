@@ -189,4 +189,25 @@ export class UserApi {
         }
     }
 
+    // Récupérer les groupes d'un utilisateur
+    static async fetchUserGroups(userId: string) {
+        const token = await AuthSessionManager.getAccessTokenAsync();
+
+        const res = await fetch(`${BASE_URL}/groups/${userId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.success === false) {
+            console.error("Erreur fetchUserGroups:", data.error || "Erreur inconnue");
+            return { success: false, error: data.error || "Impossible de récupérer les groupes", groups: [] };
+        }
+
+        return { success: true, groups: data.groups };
+    }
+
+
 }

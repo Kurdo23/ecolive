@@ -1,6 +1,7 @@
-import { create } from "zustand";
-import type { UserProfil } from "@/domain/interfaces/UserProfil.ts";
-import { UserApi } from "@/api/userService.ts";
+import {create} from "zustand";
+import type {UserProfil} from "@/domain/interfaces/UserProfil.ts";
+import {UserApi} from "@/api/userService.ts";
+import type {Group} from "@/domain/interfaces/Group.ts";
 
 interface UserState {
     currentUser: UserProfil | null;
@@ -11,11 +12,13 @@ interface UserState {
     fetchUser: () => Promise<UserProfil>;
     fetchAll: () => void;
     addUser: (user: UserProfil) => Promise<boolean>;
-    updateUser: (user: UserProfil) => void;
+    updateUser: (user: UserProfil) => Promise<void>;
     deleteUser: (userId: string, deleteType?: 'soft' | 'hard') => Promise<boolean>;
     restoreUser: (userId: string) => Promise<boolean>;
-    uploadAvatar: (user: UserProfil, file : File) => void;
+    uploadAvatar: (user: UserProfil, file: File) => void;
     getAvatarUrl: (userAvatarUrl: string) => void;
+    userGroups: Group[];
+    fetchUserGroups: (userId: string) => Promise<void>;
 }
 
 export const useUserStore = create<UserState>((set, get) => ({
@@ -23,6 +26,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     users: null,
     error: null,
     avatarUrl: undefined,
+    userGroups: [],
 
     fetchUser: async () => {
         const result = await UserApi.fetchUser();
@@ -36,27 +40,28 @@ export const useUserStore = create<UserState>((set, get) => ({
 
     fetchAll: async () => {
         const allUsers = await UserApi.fetchAll();
-        if (!allUsers) set({ error: "Impossible de récupérer les utilisateurs" });
-        else set({ users: allUsers, error: null });
+        if (!allUsers) set({error: "Impossible de récupérer les utilisateurs"});
+        else set({users: allUsers, error: null});
     },
 
     addUser: async (user) => {
         const success = await UserApi.addUser(user);
-        if (!success) set({ error: "Impossible d'ajouter l'utilisateur" });
-        else set({ error: null });
+        if (!success) set({error: "Impossible d'ajouter l'utilisateur"});
+        else set({error: null});
         return success;
     },
 
     updateUser: async (user: UserProfil) => {
         const result = await UserApi.updateUser(user.idUser, user);
-        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
+        if (!result) set({error: "Erreur lors de la modification de l'utilisateur"});
     },
 
     deleteUser: async (userId: string, deleteType: 'soft' | 'hard' = 'soft') => {
         const result = await UserApi.deleteUser(userId, deleteType);
 
         if (!result.success) {
-            set({ error: result.error || "Erreur lors de la suppression de l'utilisateur" });
+            console.log(result.error)
+            set({error: result.error || "Erreur lors de la suppression de l'utilisateur"});
             return false;
         }
 
@@ -65,7 +70,7 @@ export const useUserStore = create<UserState>((set, get) => ({
             if (deleteType === 'soft') {
                 set({
                     users: currentUsers.map(u =>
-                        u.idUser === userId ? { ...u, isSoftDelete: true } : u
+                        u.idUser === userId ? {...u, isSoftDelete: true} : u
                     ),
                     error: null
                 });
@@ -84,7 +89,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         const result = await UserApi.restoreUser(userId);
 
         if (!result.success) {
-            set({ error: result.error || "Erreur lors de la restauration de l'utilisateur" });
+            set({error: result.error || "Erreur lors de la restauration de l'utilisateur"});
             return false;
         }
 
@@ -92,7 +97,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         if (currentUsers) {
             set({
                 users: currentUsers.map(u =>
-                    u.idUser === userId ? { ...u, isSoftDelete: false } : u
+                    u.idUser === userId ? {...u, isSoftDelete: false} : u
                 ),
                 error: null
             });
@@ -101,10 +106,10 @@ export const useUserStore = create<UserState>((set, get) => ({
         return true;
     },
 
-    uploadAvatar: async (user: UserProfil, file : File) => {
+    uploadAvatar: async (user: UserProfil, file: File) => {
         const result = await UserApi.uploadAvatarImg(user, file);
-        if (!result) set({ error: "Erreur lors de la création de l'espace avatar" });
-        else set({ avatarUrl: result, error: null });
+        if (!result) set({error: "Erreur lors de la création de l'espace avatar"});
+        else set({avatarUrl: result, error: null});
     },
 
     getAvatarUrl: async (userAvatarUrl) => {
@@ -112,16 +117,23 @@ export const useUserStore = create<UserState>((set, get) => ({
             const url = await UserApi.getAvatarUrl(userAvatarUrl);
 
             if (!url) {
-                set({ error: "Impossible de récupérer l'avatar", avatarUrl: undefined });
+                set({error: "Impossible de récupérer l'avatar", avatarUrl: undefined});
                 return;
             }
 
-            set({ avatarUrl: url, error: null });
+            set({avatarUrl: url, error: null});
 
         } catch (err) {
             console.error(err);
-            set({ error: "Erreur lors de la récupération de l'avatar", avatarUrl: undefined });
+            set({error: "Erreur lors de la récupération de l'avatar", avatarUrl: undefined});
         }
     },
-
+    fetchUserGroups: async (userId: string) => {
+        const result = await UserApi.fetchUserGroups(userId);
+        if (!result.success) {
+            set({ error: result.error, userGroups: [] });
+        } else {
+            set({ userGroups: result.groups, error: null });
+        }
+    },
 }));
