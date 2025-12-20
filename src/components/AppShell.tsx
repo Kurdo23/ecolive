@@ -1,14 +1,19 @@
 ﻿import { Outlet } from "react-router-dom";
 import ResponsiveNavbar from "@/components/nav/ResponsiveNavbar.tsx";
+import AdminNavbar from "@/components/nav/AdminNavbar.tsx";
 import Breadcrumb from "@/components/ui/Breadcrumb.tsx";
 import GlobalBackground from "@/components/GlobalBackground";
+import { useUserStore } from "@/store/useUserRepoStore.ts";
 
 export default function AppShell() {
+    const user = useUserStore((state) => state.currentUser);
+    const isAdmin = user?.isadmin === true;
+
     return (
         <>
             <GlobalBackground />
             <div className="min-h-dvh text-foreground flex flex-col relative">
-                <ResponsiveNavbar />
+                {isAdmin ? <AdminNavbar /> : <ResponsiveNavbar />}
                 <main className="flex-1 container mx-auto px-4 py-8">
                     <Breadcrumb />
                     <Outlet />

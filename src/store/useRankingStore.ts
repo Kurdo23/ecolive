@@ -9,9 +9,11 @@ interface RankingState {
     hasMore: boolean;
     offset: number;
     sortBy: "co2" | "effort";
+    userId: string | null;
     fetchMore: () => Promise<void>;
     reset: () => void;
     setSortBy: (sortBy: "co2" | "effort") => void;
+    setUserId: (userId: string | null) => void;
 }
 
 const PAGE_SIZE = 20;
@@ -34,6 +36,7 @@ export const useRankingStore = create<RankingState>((set, get) => ({
     hasMore: true,
     offset: 0,
     sortBy: "co2",
+    userId: null,
 
     /**
      * Charge plus d'utilisateurs depuis le service.
@@ -46,23 +49,46 @@ export const useRankingStore = create<RankingState>((set, get) => ({
      * ```
      */
     fetchMore: async () => {
-        const { loading, hasMore, offset, sortBy } = get();
+        const { loading, hasMore, offset, sortBy, userId } = get();
 
         if (loading || !hasMore) return;
 
         set({ loading: true, error: null });
 
         try {
-            const result = await getUserRanks(offset, PAGE_SIZE, sortBy);
+            const result = await getUserRanks(offset, PAGE_SIZE, sortBy, userId);
             const newUsers = result?.users || [];
+            const contextUsers = result?.contextUsers || [];
             const moreAvailable = result?.hasMore ?? false;
 
             set(state => {
                 const existingIds = new Set(state.users.map(u => u.id));
                 const uniqueNewUsers = newUsers.filter(u => !existingIds.has(u.id));
 
+                let allNewUsers = uniqueNewUsers;
+
+                // Si on a des contextUsers (et que c'est le premier chargement avec offset=0)
+                if (contextUsers.length > 0 && offset === 0) {
+                    // Créer un séparateur
+                    const separator: any = {
+                        id: 'separator',
+                        username: '...',
+                        xp: 0,
+                        monthly_avg: null,
+                        previous_month_avg: null,
+                        effort: null,
+                        rank: -1,
+                        isSeparator: true
+                    };
+
+                    // Filtrer les contextUsers pour ne pas dupliquer ceux déjà dans top 10
+                    const uniqueContextUsers = contextUsers.filter(u => !existingIds.has(u.id));
+
+                    allNewUsers = [...uniqueNewUsers, separator, ...uniqueContextUsers];
+                }
+
                 return {
-                    users: [...state.users, ...uniqueNewUsers],
+                    users: [...state.users, ...allNewUsers],
                     offset: state.offset + newUsers.length,
                     hasMore: moreAvailable,
                     loading: false,
@@ -105,4 +131,9 @@ export const useRankingStore = create<RankingState>((set, get) => ({
         hasMore: true,
         offset: 0
     }),
+
+    /**
+     * Définit l'ID de l'utilisateur actuel
+     */
+    setUserId: (userId: string | null) => set({ userId }),
 }));

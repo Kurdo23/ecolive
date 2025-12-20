@@ -7,7 +7,7 @@ import {
     UserPlus,
     Menu,
     X,
-    User2,
+    User2, Mail,
 } from "lucide-react";
 import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
@@ -18,6 +18,7 @@ import { useIsAuthenticated } from "@/hooks/useAuth.ts";
 const NAV_PUBLIC = [
     { to: "/", label: "Accueil", icon: Home },
     { to: "/ranking", label: "Classement", icon: Trophy },
+    { to: "/contact", label: "Contact", icon: Mail },
 ];
 
 const NAV_AUTH = [
@@ -25,6 +26,7 @@ const NAV_AUTH = [
     { to: "/dashboard", label: "Tableau de bord", icon: BarChart3 },
     { to: "/groups", label: "Communauté", icon: UserPlus },
     { to: "/ranking", label: "Classement", icon: Trophy },
+    { to: "/contact", label: "Contact", icon: Mail },
 ];
 
 export default function ResponsiveNavbar() {

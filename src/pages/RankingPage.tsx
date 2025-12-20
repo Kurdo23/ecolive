@@ -28,7 +28,8 @@ export default function RankingPage() {
         hasMore: userHasMore,
         fetchMore: fetchMoreUsers,
         reset: resetUsers,
-        setSortBy
+        setSortBy,
+        setUserId
     } = useRankingStore();
 
     const {
@@ -47,6 +48,7 @@ export default function RankingPage() {
         if (!isInitialized) {
             resetUsers();
             resetCompanies();
+            setUserId(currentUserId);
             fetchMoreUsers();
             fetchMoreCompanies();
             setIsInitialized(true);
@@ -54,12 +56,22 @@ export default function RankingPage() {
     }, [isInitialized]);
 
     useEffect(() => {
+        if (currentUserId) {
+            setUserId(currentUserId);
+        }
+    }, [currentUserId]);
+
+    useEffect(() => {
         if (isInitialized) {
             setSortBy(type);
         }
     }, [type, isInitialized]);
 
+    // Filtrer les utilisateurs par nom (les rangs sont déjà inclus depuis le backend)
     const filteredUsers = useMemo(() => {
+        if (!query.trim()) {
+            return users;
+        }
         return users.filter((u) =>
             (u.username ?? "").toLowerCase().includes(query.toLowerCase())
         );
@@ -186,6 +198,7 @@ export default function RankingPage() {
                                 rows={filteredUsers}
                                 offset={0}
                                 currentUserId={currentUserId}
+                                hasSearchQuery={!!query.trim()}
                             />
                         ) : (
                             <CompanyRankingTable

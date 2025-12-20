@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavigate } from "react-router-dom";
 import type { UserRank } from "@/domain/interfaces/UserRank.ts";
 
 //TODO : mettre les vraies valeurs d'XP pour les badges
@@ -45,15 +46,29 @@ export default function RankingTable({
                                          rows,
                                          offset,
                                          currentUserId,
+                                         hasSearchQuery = false,
                                      }: {
     rows: UserRank[];
     offset: number;
     currentUserId: string | null;
+    hasSearchQuery?: boolean;
 }) {
+    const navigate = useNavigate();
+
     if (!rows || rows.length === 0) return <div className="text-gray-500 text-center py-8">Aucun utilisateur à afficher.</div>;
 
-    const topThree = offset === 0 ? rows.slice(0, 3) : [];
-    const remaining = offset === 0 ? rows.slice(3) : rows;
+    // Ne pas afficher le podium lors d'une recherche
+    const showPodium = !hasSearchQuery && offset === 0;
+    const topThree = showPodium ? rows.slice(0, 3) : [];
+    const remaining = showPodium ? rows.slice(3) : rows;
+
+    const handleUserClick = (userId: string) => {
+        // Pour l'instant, navigue vers /profil (affiche le profil de l'utilisateur connecté)
+        // TODO: Créer une route /user/:id pour voir le profil d'autres utilisateurs
+        if (userId === currentUserId) {
+            navigate("/profil");
+        }
+    };
 
     const getMedalIcon = (rank: number) => {
         if (rank === 1) return "🥇";
@@ -74,13 +89,14 @@ export default function RankingTable({
             {topThree.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     {topThree.map((user, idx) => {
-                        const rank = offset + idx + 1;
+                        const rank = user.rank ?? (offset + idx + 1);
                         const isCurrentUser = user.id === currentUserId;
                         return (
                             <div
                                 key={user.id}
+                                onClick={() => handleUserClick(user.id)}
                                 className={`relative bg-gradient-to-br ${getPodiumGradient(rank)} border-2 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 ${
-                                    isCurrentUser ? "ring-4 ring-green-400" : ""
+                                    isCurrentUser ? "ring-4 ring-green-400 cursor-pointer" : ""
                                 }`}
                             >
                                 <div className="flex flex-col items-center text-center space-y-3">
@@ -115,14 +131,29 @@ export default function RankingTable({
 
             <div className="space-y-3">
                 {remaining.map((user, idx) => {
-                    const rank = offset + (topThree.length > 0 ? 3 : 0) + idx + 1;
+                    // Vérifier si c'est un séparateur
+                    const isSeparator = (user as any).isSeparator === true;
+
+                    if (isSeparator) {
+                        return (
+                            <div
+                                key={user.id}
+                                className="text-center py-4"
+                            >
+                                <div className="text-3xl font-bold text-gray-400">...</div>
+                            </div>
+                        );
+                    }
+
+                    const rank = user.rank ?? (offset + (topThree.length > 0 ? 3 : 0) + idx + 1);
                     const isCurrentUser = user.id === currentUserId;
                     return (
                         <div
                             key={user.id}
+                            onClick={() => handleUserClick(user.id)}
                             className={`bg-white rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-all duration-200 ${
                                 isCurrentUser
-                                    ? "border-green-400 bg-green-50 shadow-green-100"
+                                    ? "border-green-400 bg-green-50 shadow-green-100 cursor-pointer"
                                     : "border-gray-200 hover:border-gray-300"
                             }`}
                         >
