@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import * as AuthApi from "@/api/AuthApi.ts"
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
+import { useUserStore } from "@/store/useUserRepoStore.ts";
 
 interface AuthState {
     error: string | null;
@@ -80,6 +81,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (result?.error) {
             return set({ error: result.error });
         }
+        // Nettoyer l'état utilisateur pour éviter que la navbar reste en mode admin
+        useUserStore.setState({ currentUser: null });
         set({ error: null });
     },
 
