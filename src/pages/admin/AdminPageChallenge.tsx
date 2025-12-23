@@ -136,7 +136,7 @@ export default function AdminPageChallenge() {
         } else {
             setBadgeToUpdate(null);
             setBadgeName("");
-            setBadgeDescription(""); // Ajouté pour être propre
+            setBadgeDescription("");
             setBadgePreview(null);
         }
 
@@ -756,7 +756,6 @@ export default function AdminPageChallenge() {
                     badgeDescription={badgeDescription}
                     setBadgeDescription={setBadgeDescription}
                     badgePreview={badgePreview}
-                    setBadgePreview={setBadgePreview}
                     handleSelectBadgeImage={handleSelectBadgeImage}
                     onDeleteBadge={handleRemoveBadgeImage}
 
