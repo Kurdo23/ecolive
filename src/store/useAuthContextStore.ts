@@ -5,6 +5,7 @@ import { useUserStore } from "@/store/useUserRepoStore.ts";
 
 interface AuthState {
     error: string | null;
+    isInitializing: boolean;
     checkSessionExist: () => boolean;
     initialize: () => Promise<() => void>;
     signIn: (email: string, password: string) => Promise<void>;
@@ -20,6 +21,7 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set) => ({
     error: null,
+    isInitializing: true,
 
     /**
      * Méthode qui vérifie si une session existe
@@ -33,8 +35,16 @@ export const useAuthStore = create<AuthState>((set) => ({
      * Méthode utilisée dans le AuthProvider pour initialiser la session
      */
     initialize: async () => {
-        // met directement à jour AuthSessionManager
-        return await AuthApi.initializeSession();
+        set({ isInitializing: true });
+        try {
+            // met directement à jour AuthSessionManager
+            const cleanup = await AuthApi.initializeSession();
+            set({ isInitializing: false });
+            return cleanup;
+        } catch (error) {
+            set({ isInitializing: false });
+            throw error;
+        }
     },
 
     /**

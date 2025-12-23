@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUserStore } from '@/store/useUserRepoStore.ts';
+import AuthSessionManager from '@/api/AuthSessionManager.ts';
 import { toast } from 'sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { AlertTriangle } from 'lucide-react';
 const ForceProfileEditPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { updateUser, currentUser } = useUserStore();
+    const { updateUser, fetchUser, currentUser } = useUserStore();
 
     const [name, setName] = useState(currentUser?.name || '');
     const [lastname, setLastname] = useState(currentUser?.lastname || '');
@@ -36,10 +37,53 @@ const ForceProfileEditPage: React.FC = () => {
             return;
         }
 
+        // Vérifier que l'utilisateur a modifié au moins un champ
+        const hasChanged =
+            name.trim() !== currentUser.name ||
+            lastname.trim() !== (currentUser.lastname || '') ||
+            username.trim() !== (currentUser.username || '');
+
+        if (!hasChanged) {
+            toast.error('Vous devez modifier au moins une information');
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {
-            // Mettre à jour le profil et débloquer
+            // Pré-vérifier avec l'API Perspective si le nouveau contenu est acceptable
+            console.log('🔍 Pré-vérification du nouveau contenu...');
+            const token = await AuthSessionManager.getAccessTokenAsync();
+            const analysisResponse = await fetch(
+                `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/analyze-user-content`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        userId: currentUser.idUser,
+                        name: name.trim(),
+                        lastname: lastname.trim(),
+                        username: username.trim()
+                    }),
+                }
+            );
+
+            const analysisResult = await analysisResponse.json();
+            console.log('✅ Résultat analyse:', analysisResult);
+
+            // Si le contenu est toujours signalé, bloquer la validation
+            if (analysisResult.reportCreated) {
+                toast.error('Le contenu que vous avez saisi est toujours inapproprié. Veuillez choisir d\'autres informations.', {
+                    duration: 5000
+                });
+                setIsSubmitting(false);
+                return;
+            }
+
+            // Si l'analyse est OK, mettre à jour le profil
             const updatedUser = {
                 ...currentUser,
                 name: name.trim(),
@@ -50,6 +94,9 @@ const ForceProfileEditPage: React.FC = () => {
             };
 
             await updateUser(updatedUser);
+
+            // Rafraîchir le profil pour s'assurer que ProfileGuard voit les changements
+            await fetchUser();
 
             toast.success('Profil mis à jour avec succès');
 

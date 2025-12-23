@@ -1,15 +1,33 @@
 import { create } from "zustand";
 import type { UserProfil } from "@/domain/interfaces/UserProfil.ts";
+import type { Group } from "@/domain/interfaces/Group.ts";
 import { UserApi } from "@/api/userService.ts";
 import { analyzeUserContent } from "@/api/contentAnalysis.ts";
+import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 /**
  * Déclenche l'analyse automatique du contenu utilisateur
  * Fire-and-forget : ne bloque pas le flux utilisateur
  */
 async function triggerContentAnalysis(user: UserProfil): Promise<void> {
+    console.log('🎯 triggerContentAnalysis appelée pour:', { name: user.name, username: user.username });
+
+    // Si userId est vide, récupérer depuis la session
+    let userId = user.idUser;
+    if (!userId) {
+        console.log('⚠️ userId vide, récupération depuis la session...');
+        userId = await AuthSessionManager.getUserIdAsync() || "";
+        console.log('🔑 userId récupéré:', userId);
+    }
+
+    if (!userId) {
+        console.warn('❌ Impossible d\'analyser le contenu: userId manquant');
+        return;
+    }
+
+    console.log('✅ Appel analyzeUserContent avec userId:', userId);
     analyzeUserContent({
-        userId: user.idUser,
+        userId: userId,
         name: user.name,
         lastname: user.lastname,
         username: user.username
@@ -65,7 +83,6 @@ export const useUserStore = create<UserState>((set, get) => ({
             set({ error: "Impossible d'ajouter l'utilisateur" });
         } else {
             set({ error: null });
-            // Déclencher l'analyse automatique du contenu
             triggerContentAnalysis(user);
         }
         return success;
@@ -78,6 +95,9 @@ export const useUserStore = create<UserState>((set, get) => ({
         if (!result) {
             set({ error: "Erreur lors de la modification de l'utilisateur" });
         } else {
+            // Mettre à jour currentUser dans le store
+            set({ currentUser: user, error: null });
+
             // Analyser seulement si name/lastname/username ont changé
             const contentChanged =
                 oldUser?.name !== user.name ||
@@ -88,7 +108,6 @@ export const useUserStore = create<UserState>((set, get) => ({
                 triggerContentAnalysis(user);
             }
         }
-        if (!result) set({error: "Erreur lors de la modification de l'utilisateur"});
     },
 
     deleteUser: async (userId: string, deleteType: 'soft' | 'hard' = 'soft') => {

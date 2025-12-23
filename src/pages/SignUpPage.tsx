@@ -4,7 +4,6 @@ import { LogIn, Mail } from "lucide-react";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent.tsx";
 import InputSignInUp from "@/components/ui/ui_loginAndRegister/InputSignInUp.tsx";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
-import { analyzeUserContent } from "@/api/contentAnalysis.ts";
 import { toast } from "sonner";
 import AuthBackground from "@/components/auth/AuthBackground";
 
@@ -92,7 +91,7 @@ function SignUpPage() {
 
         try {
             // Créer le compte dans Supabase Auth avec les métadonnées utilisateur
-            const userId = await signUp(email, password, {
+            await signUp(email, password, {
                 name: prenom,
                 lastname: nom,
                 username: pseudo
@@ -119,19 +118,6 @@ function SignUpPage() {
                 }
                 setIsLoading(false);
                 return;
-            }
-
-            // 🆕 Déclencher l'analyse automatique du contenu utilisateur
-            if (userId) {
-                analyzeUserContent({
-                    userId: userId,
-                    name: prenom,
-                    lastname: nom,
-                    username: pseudo
-                }).catch(error => {
-                    // Log silencieux : ne pas bloquer le flux d'inscription
-                    console.error('Erreur analyse contenu (non-bloquante):', error);
-                });
             }
 
             // Afficher l'écran de confirmation

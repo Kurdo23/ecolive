@@ -21,11 +21,12 @@ export interface AnalyzeContentRequest {
  * @param data - Données utilisateur à analyser
  */
 export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<void> {
-
     try {
+        console.log('🔍 Déclenchement analyse contenu:', data);
         const token = await AuthSessionManager.getAccessTokenAsync();
 
         const url = `${API_BASE_URL}/analyze-user-content`;
+        console.log('📡 URL appelée:', url);
 
         const response = await fetch(url, {
             method: 'POST',
@@ -36,9 +37,13 @@ export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<v
             body: JSON.stringify(data),
         });
 
-        const responseData = await response.text();
-        console.log('📦 Réponse:', responseData);
+        const result = await response.json();
+        console.log('✅ Réponse analyse:', result);
+
+        // Fire-and-forget : on ne gère pas la réponse
+        // Les erreurs sont loggées côté serveur
     } catch (error) {
-        console.error('❌ ERREUR lors de l\'analyse:', error);
+        // Log pour debug - à retirer en production
+        console.error('❌ Erreur analyse contenu:', error);
     }
 }

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import AuthSessionManager from "@/api/AuthSessionManager";
+import { analyzeUserContent } from "@/api/contentAnalysis";
+import { UserApi } from "@/api/userService";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent";
 import AuthBackground from "@/components/auth/AuthBackground";
 
@@ -28,6 +30,34 @@ function AuthCallbackPage() {
                 }
 
                 // Le profil est créé automatiquement par le trigger Supabase
+                // Récupérer le profil utilisateur pour l'analyser
+                try {
+                    console.log('📥 Récupération du profil utilisateur...');
+                    const userProfile = await UserApi.fetchUser();
+                    console.log('👤 Profil récupéré:', userProfile);
+
+                    if (userProfile && !userProfile.error) {
+                        // Déclencher l'analyse du contenu du profil
+                        console.log('🔍 Analyse du profil après confirmation email...', {
+                            userId: userProfile.idUser,
+                            name: userProfile.name,
+                            lastname: userProfile.lastname,
+                            username: userProfile.username
+                        });
+
+                        analyzeUserContent({
+                            userId: userProfile.idUser,
+                            name: userProfile.name,
+                            lastname: userProfile.lastname,
+                            username: userProfile.username
+                        }).catch(error => console.error('❌ Erreur analyse contenu:', error));
+                    } else {
+                        console.warn('⚠️ Profil non récupéré ou erreur:', userProfile);
+                    }
+                } catch (error) {
+                    console.error('❌ Erreur récupération profil:', error);
+                }
+
                 setStatus("success");
                 setMessage("Compte confirmé avec succès ! Vous allez être redirigé...");
                 toast.success("Bienvenue ! Votre compte a été créé.");
