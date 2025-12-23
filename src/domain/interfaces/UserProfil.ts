@@ -11,5 +11,7 @@ export interface UserProfil {
     isSoftDelete?: boolean;
     last_sign_in_at?: Date;
     avatar?: string;
-    first_login: boolean
+    first_login: boolean;
+    profile_modification_required?: boolean;
+    profile_modification_reason?: string;
 }

@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import {useAuthStore} from "@/store/useAuthContextStore.ts";
+import { useAuthStore } from "@/store/useAuthContextStore.ts";
+import { useUserStore } from "@/store/useUserRepoStore.ts";
 
 interface AuthProviderProps {
     children: React.ReactNode;
@@ -13,7 +14,8 @@ interface AuthProviderProps {
  */
 export const AuthProvider = ({ children }: AuthProviderProps) => {
 
-    const initializeSession = useAuthStore((state) => state.initialize)
+    const initializeSession = useAuthStore((state) => state.initialize);
+    const fetchUser = useUserStore((state) => state.fetchUser);
 
     /**
      * Le useEffect a un rôle précis, récupérer la promesse de démontage lors de l'initialisation de la session de l'utilisateur.
@@ -23,6 +25,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
         initializeSession().then((fn) => {
             cleanup = fn;
+            // Charger le profil utilisateur après initialisation de la session
+            fetchUser().catch(err => console.error('Erreur chargement profil:', err));
         });
 
         /**
@@ -32,7 +36,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         return () => {
             if (cleanup) cleanup();
         };
-    }, [initializeSession]);
+    }, [initializeSession, fetchUser]);
 
     return children;
 

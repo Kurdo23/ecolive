@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import {Home, BarChart3, LogIn, Menu, X, User, Users, Trophy, User2} from "lucide-react";
+import {Home, BarChart3, LogIn, Menu, X, User, Users, Trophy, User2, AlertTriangle} from "lucide-react";
 import { NavLink, Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthContextStore.ts";
 import { NotificationBell } from "@/components/notifications";
@@ -10,6 +10,7 @@ const NAV_ADMIN = [
     { to: "/", label: "Accueil", icon: Home },
     { to: "/admin-dashboard", label: "Dashboard Admin", icon: BarChart3 },
     { to: "/user-management", label: "Gestion utilisateurs", icon: User },
+    { to: "/reports-management", label: "Signalements", icon: AlertTriangle },
     { to: "/group-management", label: "Gestion communautés", icon: Users },
     { to: "/ranking", label: "Classement", icon: Trophy },
 ];

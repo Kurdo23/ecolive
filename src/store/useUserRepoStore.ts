@@ -1,6 +1,20 @@
 import { create } from "zustand";
 import type { UserProfil } from "@/domain/interfaces/UserProfil.ts";
 import { UserApi } from "@/api/userService.ts";
+import { analyzeUserContent } from "@/api/contentAnalysis.ts";
+
+/**
+ * Déclenche l'analyse automatique du contenu utilisateur
+ * Fire-and-forget : ne bloque pas le flux utilisateur
+ */
+async function triggerContentAnalysis(user: UserProfil): Promise<void> {
+    analyzeUserContent({
+        userId: user.idUser,
+        name: user.name,
+        lastname: user.lastname,
+        username: user.username
+    }).catch(error => console.error('Erreur analyse contenu:', error));
+}
 
 interface UserState {
     currentUser: UserProfil | null;
@@ -42,14 +56,33 @@ export const useUserStore = create<UserState>((set, get) => ({
 
     addUser: async (user) => {
         const success = await UserApi.addUser(user);
-        if (!success) set({ error: "Impossible d'ajouter l'utilisateur" });
-        else set({ error: null });
+        if (!success) {
+            set({ error: "Impossible d'ajouter l'utilisateur" });
+        } else {
+            set({ error: null });
+            // Déclencher l'analyse automatique du contenu
+            triggerContentAnalysis(user);
+        }
         return success;
     },
 
     updateUser: async (user: UserProfil) => {
+        const oldUser = get().currentUser;
         const result = await UserApi.updateUser(user.idUser, user);
-        if (!result) set({ error: "Erreur lors de la modification de l'utilisateur" });
+
+        if (!result) {
+            set({ error: "Erreur lors de la modification de l'utilisateur" });
+        } else {
+            // Analyser seulement si name/lastname/username ont changé
+            const contentChanged =
+                oldUser?.name !== user.name ||
+                oldUser?.lastname !== user.lastname ||
+                oldUser?.username !== user.username;
+
+            if (contentChanged) {
+                triggerContentAnalysis(user);
+            }
+        }
     },
 
     deleteUser: async (userId: string, deleteType: 'soft' | 'hard' = 'soft') => {
