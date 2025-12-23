@@ -1,4 +1,4 @@
-import {type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGroupsStore } from "@/store/useGroupsStore";
 import {
@@ -11,87 +11,98 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2, Users } from "lucide-react";
 import { uploadGroupLogo, updateGroupLogo } from "@/api/groups";
+import { useFormState } from "@/hooks/useFormState";
+import { FormField } from "@/components/ui/form/FormField";
+import { required, fileType, fileSize } from "@/utils/validation";
+import type { FormFieldConfig } from "@/types/form.types";
 
 export default function CreateGroupPage() {
     const navigate = useNavigate();
     const { createGroup, isLoadingAction, actionError } = useGroupsStore();
 
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
-    const [logoFile, setLogoFile] = useState<File | null>(null);
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
-    const [isPublic, setIsPublic] = useState(true);
-    const [isVisible, setIsVisible] = useState(true);
     const [formError, setFormError] = useState<string | null>(null);
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
+    // Configuration des champs de base
+    const basicFields: FormFieldConfig[] = [
+        {
+            name: "name",
+            label: "Nom de la communauté",
+            type: "text",
+            placeholder: "Ex: Équipe Développement, Green Team, etc.",
+            required: true,
+        },
+        {
+            name: "description",
+            label: "Description",
+            type: "textarea",
+            placeholder: "Expliquez le but de la communauté, les règles, etc.",
+            rows: 4,
+        },
+    ];
 
-        // Validation de type
-        if (!file.type.startsWith('image/')) {
-            setFormError("Veuillez sélectionner une image valide.");
-            return;
+    // Hook de formulaire
+    const form = useFormState({
+        initialValues: {
+            name: "",
+            description: "",
+            logoFile: null,
+            isPublic: true,
+            isVisible: true,
+        },
+        validationRules: {
+            name: [required("Le nom de la communauté est obligatoire")],
+            logoFile: [fileType(['image/*']), fileSize(5)],
+        },
+        onSubmit: async (values) => {
+            setFormError(null);
+
+            try {
+                // Étape 1 : Créer le groupe
+                const group = await createGroup({
+                    name: (values.name as string).trim(),
+                    description: values.description ? (values.description as string).trim() : undefined,
+                    logo: undefined,
+                    isPublic: values.isPublic as boolean,
+                    isCertified: false,
+                    isVisible: values.isVisible as boolean,
+                    isSoftDelete: false,
+                    timestamp: new Date().toISOString()
+                });
+
+                // Étape 2 : Upload du logo si présent
+                if (values.logoFile) {
+                    const logoPath = await uploadGroupLogo(group.idGroup, values.logoFile as File);
+                    if (logoPath) {
+                        await updateGroupLogo(group.idGroup, logoPath);
+                    }
+                }
+
+                // Étape 3 : Redirection
+                navigate(`/groups/${group.idGroup}`);
+            } catch (err) {
+                console.error(err);
+                setFormError("Une erreur est survenue lors de la création de la communauté.");
+            }
+        },
+    });
+
+    const handleLogoChange = (file: File | null) => {
+        form.setValue("logoFile", file);
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setLogoPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        } else {
+            setLogoPreview(null);
         }
-
-        // Validation de taille (5MB max)
-        if (file.size > 5 * 1024 * 1024) {
-            setFormError("L'image ne doit pas dépasser 5 Mo.");
-            return;
-        }
-
-        setLogoFile(file);
-        setFormError(null);
-
-        // Créer la preview
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setLogoPreview(reader.result as string);
-        };
-        reader.readAsDataURL(file);
     };
 
     const handleRemoveLogo = () => {
-        setLogoFile(null);
-        setLogoPreview(null);
-    };
-
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
-        setFormError(null);
-
-        if (!name.trim()) {
-            setFormError("Le nom de la communauté est obligatoire.");
-            return;
-        }
-
-        try {
-            // Étape 1 : Créer le groupe d'abord
-            const group = await createGroup({
-                name: name.trim(),
-                description: description.trim() || undefined,
-                logo: undefined, // Sera mis à jour après l'upload
-                isPublic: isPublic,
-                isCertified: false, // La certification doit être demandée séparément
-                isVisible: isVisible,
-                isSoftDelete: false,
-                timestamp: new Date().toISOString()
-            });
-
-            // Étape 2 : Upload du logo si présent
-            if (logoFile) {
-                const logoPath = await uploadGroupLogo(group.idGroup, logoFile);
-                if (logoPath) {
-                    await updateGroupLogo(group.idGroup, logoPath);
-                }
-            }
-
-            // Étape 3 : Redirection vers la page de la nouvelle communauté
-            navigate(`/groups/${group.idGroup}`);
-        } catch (err) {
-            console.error(err);
-            setFormError("Une erreur est survenue lors de la création de la communauté.");
-        }
+        handleLogoChange(null);
     };
 
     return (
@@ -110,32 +121,18 @@ export default function CreateGroupPage() {
                     </p>
                 </CardHeader>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={form.handleSubmit}>
                     <CardContent className="space-y-5">
-                        {/* Nom */}
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-[#112A46]">
-                                Nom de la communauté <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all"
-                                placeholder="Ex: Équipe Développement, Green Team, etc."
+                        {/* Champs de base */}
+                        {basicFields.map((field) => (
+                            <FormField
+                                key={field.name}
+                                config={field}
+                                value={form.values[field.name]}
+                                error={form.errors[field.name]}
+                                onChange={(value) => form.setValue(field.name, value)}
                             />
-                        </div>
-
-                        {/* Description */}
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-[#112A46]">Description</label>
-                            <textarea
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                className="w-full min-h-[100px] rounded-lg border-2 border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#112A46] focus:border-transparent transition-all resize-none"
-                                placeholder="Expliquez le but de la communauté, les règles, etc."
-                            />
-                        </div>
+                        ))}
 
                         {/* Logo Upload Section */}
                         <div className="space-y-2">
@@ -151,9 +148,9 @@ export default function CreateGroupPage() {
                                         className="w-20 h-20 rounded-full object-cover border-2 border-gray-300"
                                     />
                                     <div className="flex-1">
-                                        <p className="text-sm font-medium">{logoFile?.name}</p>
+                                        <p className="text-sm font-medium">{(form.values.logoFile as File)?.name}</p>
                                         <p className="text-xs text-gray-500">
-                                            {logoFile ? (logoFile.size / 1024).toFixed(1) : 0} Ko
+                                            {form.values.logoFile ? ((form.values.logoFile as File).size / 1024).toFixed(1) : 0} Ko
                                         </p>
                                     </div>
                                     <Button
@@ -182,9 +179,16 @@ export default function CreateGroupPage() {
                                         type="file"
                                         accept="image/*"
                                         className="hidden"
-                                        onChange={handleFileChange}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0] || null;
+                                            handleLogoChange(file);
+                                        }}
                                     />
                                 </label>
+                            )}
+
+                            {form.errors.logoFile && (
+                                <p className="text-sm text-red-600">{form.errors.logoFile}</p>
                             )}
 
                             <p className="text-xs text-gray-500">
@@ -203,8 +207,8 @@ export default function CreateGroupPage() {
                                     <input
                                         type="radio"
                                         name="visibility"
-                                        checked={isPublic}
-                                        onChange={() => setIsPublic(true)}
+                                        checked={form.values.isPublic as boolean}
+                                        onChange={() => form.setValue("isPublic", true)}
                                         className="mt-0.5"
                                     />
                                     <div>
@@ -219,8 +223,8 @@ export default function CreateGroupPage() {
                                     <input
                                         type="radio"
                                         name="visibility"
-                                        checked={!isPublic}
-                                        onChange={() => setIsPublic(false)}
+                                        checked={!(form.values.isPublic as boolean)}
+                                        onChange={() => form.setValue("isPublic", false)}
                                         className="mt-0.5"
                                     />
                                     <div>
@@ -269,8 +273,8 @@ export default function CreateGroupPage() {
                             <label className="flex items-start gap-3 p-3 rounded-lg border-2 border-gray-200 cursor-pointer hover:bg-gray-50/50 transition-all has-[:checked]:border-[#112A46] has-[:checked]:bg-blue-50/30">
                                 <input
                                     type="checkbox"
-                                    checked={isVisible}
-                                    onChange={(e) => setIsVisible(e.target.checked)}
+                                    checked={form.values.isVisible as boolean}
+                                    onChange={(e) => form.setValue("isVisible", e.target.checked)}
                                     className="mt-0.5"
                                 />
                                 <div className="flex-1">
@@ -283,11 +287,6 @@ export default function CreateGroupPage() {
                         </div>
 
                         {/* Erreurs */}
-                        {formError && (
-                            <div className="p-3 rounded-lg bg-red-50 border border-red-200">
-                                <p className="text-sm text-red-700 font-medium">{formError}</p>
-                            </div>
-                        )}
                         {actionError && (
                             <div className="p-3 rounded-lg bg-red-50 border border-red-200">
                                 <p className="text-sm text-red-700 font-medium">
@@ -308,10 +307,10 @@ export default function CreateGroupPage() {
                         </Button>
                         <Button
                             type="submit"
-                            disabled={isLoadingAction}
+                            disabled={form.isSubmitting || isLoadingAction}
                             className="bg-[#112A46] text-white hover:bg-[#1a3f5e] shadow-md hover:shadow-lg transition-all"
                         >
-                            {isLoadingAction && (
+                            {(form.isSubmitting || isLoadingAction) && (
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                             )}
                             Créer la communauté

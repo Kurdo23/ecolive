@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mail, User, MessageSquare, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, User, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useFormState } from '@/hooks/useFormState';
+import { FormField } from '@/components/ui/form/FormField';
+import { required, email, minLength } from '@/utils/validation';
+import type { FormFieldConfig } from '@/types/form.types';
 
 // Types
 interface User {
@@ -14,140 +15,113 @@ interface User {
     isConnected: boolean;
 }
 
-interface ContactFormData {
-    name: string;
-    email: string;
-    subject: string;
-    message: string;
-}
-
-interface FormErrors {
-    name?: string;
-    email?: string;
-    subject?: string;
-    message?: string;
-}
-
 // Composant principal
 const ContactForm: React.FC = () => {
     // État utilisateur simulé (à remplacer par votre contexte/props)
     const [user, setUser] = useState<User | null>(null);
-
-    const [formData, setFormData] = useState<ContactFormData>({
-        name: '',
-        email: '',
-        subject: '',
-        message: '',
-    });
-
-    const [errors, setErrors] = useState<FormErrors>({});
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+
+    // Configuration des champs du formulaire
+    const fields: FormFieldConfig[] = [
+        {
+            name: "name",
+            label: "Nom",
+            type: "text",
+            placeholder: "Votre nom complet",
+            required: true,
+            disabled: user?.isConnected,
+        },
+        {
+            name: "email",
+            label: "Adresse email",
+            type: "email",
+            placeholder: "votre.email@example.com",
+            required: true,
+            disabled: user?.isConnected,
+        },
+        {
+            name: "subject",
+            label: "Objet du message",
+            type: "text",
+            placeholder: "Résumez votre demande en quelques mots",
+            required: true,
+        },
+        {
+            name: "message",
+            label: "Message",
+            type: "textarea",
+            placeholder: "Décrivez votre question ou votre problème en détail...",
+            rows: 6,
+            required: true,
+        },
+    ];
+
+    // Configuration du formulaire
+    const form = useFormState({
+        initialValues: {
+            name: "",
+            email: "",
+            subject: "",
+            message: "",
+        },
+        validationRules: {
+            name: [required("Le nom est requis")],
+            email: [required("L'adresse email est requise"), email("Format d'email invalide")],
+            subject: [required("L'objet est requis")],
+            message: [required("Le message est requis"), minLength(10, "Le message doit contenir au moins 10 caractères")],
+        },
+        onSubmit: async (values) => {
+            setSubmitStatus('idle');
+
+            try {
+                // Appel à l'API backend pour envoyer l'email via Resend
+                const response = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: values.name,
+                        email: values.email,
+                        subject: values.subject,
+                        message: values.message,
+                    }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || 'Erreur lors de l\'envoi');
+                }
+
+                setSubmitStatus('success');
+
+                // Réinitialiser le formulaire après succès
+                setTimeout(() => {
+                    if (!user?.isConnected) {
+                        form.reset();
+                    } else {
+                        form.setMultipleValues({ subject: '', message: '' });
+                    }
+                    setSubmitStatus('idle');
+                }, 5000);
+
+            } catch (error) {
+                console.error('Erreur d\'envoi:', error);
+                setSubmitStatus('error');
+                setTimeout(() => setSubmitStatus('idle'), 5000);
+            }
+        },
+    });
 
     // Pré-remplir le formulaire si l'utilisateur est connecté
     useEffect(() => {
         if (user?.isConnected) {
-            setFormData(prev => ({
-                ...prev,
+            form.setMultipleValues({
                 name: user.name,
                 email: user.email,
-            }));
+            });
         }
     }, [user]);
-
-    // Validation de l'email
-    const isValidEmail = (email: string): boolean => {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    };
-
-    // Validation du formulaire
-    const validateForm = (): boolean => {
-        const newErrors: FormErrors = {};
-
-        if (!formData.name.trim()) {
-            newErrors.name = 'Le nom est requis';
-        }
-
-        if (!formData.email.trim()) {
-            newErrors.email = 'L\'adresse email est requise';
-        } else if (!isValidEmail(formData.email)) {
-            newErrors.email = 'Format d\'email invalide';
-        }
-
-        if (!formData.subject.trim()) {
-            newErrors.subject = 'L\'objet est requis';
-        }
-
-        if (!formData.message.trim()) {
-            newErrors.message = 'Le message est requis';
-        } else if (formData.message.trim().length < 10) {
-            newErrors.message = 'Le message doit contenir au moins 10 caractères';
-        }
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    // Gestion de la soumission
-    const handleSubmit = async () => {
-        setSubmitStatus('idle');
-
-        if (!validateForm()) {
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            // Appel à l'API backend pour envoyer l'email via Resend
-            const response = await fetch('/api/contact', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    name: formData.name,
-                    email: formData.email,
-                    subject: formData.subject,
-                    message: formData.message,
-                }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Erreur lors de l\'envoi');
-            }
-
-            setSubmitStatus('success');
-
-            // Réinitialiser le formulaire après succès
-            setTimeout(() => {
-                if (!user?.isConnected) {
-                    setFormData({ name: '', email: '', subject: '', message: '' });
-                } else {
-                    setFormData(prev => ({ ...prev, subject: '', message: '' }));
-                }
-                setSubmitStatus('idle');
-            }, 5000);
-
-        } catch (error) {
-            console.error('Erreur d\'envoi:', error);
-            setSubmitStatus('error');
-            setTimeout(() => setSubmitStatus('idle'), 5000);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    // Gestion des changements de champs
-    const handleChange = (field: keyof ContactFormData, value: string) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
-        // Effacer l'erreur du champ modifié
-        if (errors[field]) {
-            setErrors(prev => ({ ...prev, [field]: undefined }));
-        }
-    };
 
     return (
         <div className="min-h-screen bg-background p-4 md:p-8">
@@ -222,115 +196,43 @@ const ContactForm: React.FC = () => {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-6">
-                            {/* Nom */}
-                            <div className="space-y-2">
-                                <Label htmlFor="name" className="text-foreground">
-                                    Nom <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="relative">
-                                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        id="name"
-                                        type="text"
-                                        placeholder="Votre nom complet"
-                                        value={formData.name}
-                                        onChange={(e) => handleChange('name', e.target.value)}
-                                        className={`pl-10 bg-card ${errors.name ? 'border-destructive' : ''}`}
-                                        disabled={user?.isConnected}
-                                    />
-                                </div>
-                                {errors.name && (
-                                    <p className="text-sm text-destructive">{errors.name}</p>
-                                )}
-                            </div>
-
-                            {/* Email */}
-                            <div className="space-y-2">
-                                <Label htmlFor="email" className="text-foreground">
-                                    Adresse email <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="votre.email@example.com"
-                                        value={formData.email}
-                                        onChange={(e) => handleChange('email', e.target.value)}
-                                        className={`pl-10 bg-card ${errors.email ? 'border-destructive' : ''}`}
-                                        disabled={user?.isConnected}
-                                    />
-                                </div>
-                                {errors.email && (
-                                    <p className="text-sm text-destructive">{errors.email}</p>
-                                )}
-                            </div>
-
-                            {/* Objet */}
-                            <div className="space-y-2">
-                                <Label htmlFor="subject" className="text-foreground">
-                                    Objet du message <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="relative">
-                                    <MessageSquare className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        id="subject"
-                                        type="text"
-                                        placeholder="Résumez votre demande en quelques mots"
-                                        value={formData.subject}
-                                        onChange={(e) => handleChange('subject', e.target.value)}
-                                        className={`pl-10 bg-card ${errors.subject ? 'border-destructive' : ''}`}
-                                    />
-                                </div>
-                                {errors.subject && (
-                                    <p className="text-sm text-destructive">{errors.subject}</p>
-                                )}
-                            </div>
-
-                            {/* Message */}
-                            <div className="space-y-2">
-                                <Label htmlFor="message" className="text-foreground">
-                                    Message <span className="text-destructive">*</span>
-                                </Label>
-                                <Textarea
-                                    id="message"
-                                    placeholder="Décrivez votre question ou votre problème en détail..."
-                                    value={formData.message}
-                                    onChange={(e) => handleChange('message', e.target.value)}
-                                    className={`min-h-[150px] bg-card ${errors.message ? 'border-destructive' : ''}`}
+                        <form onSubmit={form.handleSubmit} className="space-y-6">
+                            {/* Champs du formulaire */}
+                            {fields.map((field) => (
+                                <FormField
+                                    key={field.name}
+                                    config={field}
+                                    value={form.values[field.name]}
+                                    error={form.errors[field.name]}
+                                    onChange={(value) => form.setValue(field.name, value)}
                                 />
-                                {errors.message && (
-                                    <p className="text-sm text-destructive">{errors.message}</p>
-                                )}
-                                <p className="text-xs text-muted-foreground">
-                                    {formData.message.length} caractères (minimum 10)
-                                </p>
-                            </div>
+                            ))}
+
+                            {/* Compteur de caractères pour le message */}
+                            <p className="text-xs text-muted-foreground">
+                                {(form.values.message as string || '').length} caractères (minimum 10)
+                            </p>
 
                             {/* Bouton d'envoi */}
-                            <div className="space-y-2">
                             <Button
-                                onClick={handleSubmit}
+                                type="submit"
                                 className="w-full"
-                                disabled={isSubmitting}
+                                disabled={form.isSubmitting}
                             >
-                                {isSubmitting ? (
+                                {form.isSubmitting ? (
                                     <>
                                         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
                                         Envoi en cours...
                                     </>
                                 ) : (
                                     <>
-                                        <Send className="w-4 h-4 mr-2" />
+                                        <MessageSquare className="w-4 h-4 mr-2" />
                                         Envoyer le message
                                     </>
                                 )}
                             </Button>
-                        </div>
-
-            </div>
-        </CardContent>
+                        </form>
+                    </CardContent>
                 </Card>
 
                 {/* Footer informations */}
