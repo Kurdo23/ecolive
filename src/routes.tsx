@@ -14,7 +14,6 @@ import GroupDetailPage from "@/pages/groups/GroupDetailPage.tsx";
 import GroupsListPage from "@/pages/groups/GroupsListPage.tsx";
 import CreateGroupPage from "@/pages/groups/CreateGroupPage.tsx";
 import SetUpProfil from "@/pages/SetUpProfil.tsx";
-import AdminCreateChallengePage from "@/pages/AdminCreateChallengePage.tsx";
 import AdminDashboardPage from "@/pages/AdminDashboardPage.tsx";
 import AdminGroupManagementPage from "@/pages/AdminGroupManagementPage.tsx";
 import AdminUserManagementPage from "@/pages/AdminUserManagementPage.tsx";
@@ -23,6 +22,7 @@ import CreateChallengePage from "@/pages/challenges/CreateChallengePage.tsx";
 import ChallengeDetailPage from "@/pages/challenges/ChallengeDetailPage.tsx";
 import EditChallengePage from "@/pages/challenges/EditChallengePage.tsx";
 import ProfilPage from "@/pages/ProfilPage.tsx";
+import AdminPageChallenge from "@/pages/admin/AdminPageChallenge.tsx";
 
 // todo import HomePage from "@/pages/HomePage"; version simple
 
@@ -50,7 +50,7 @@ export const router = createBrowserRouter([
             { path : "challenges/:idChallenge/edit", element : <EditChallengePage />},
             { path : "setUpProfil", element : <SetUpProfil />},
             { path : "profil", element : <ProfilPage />},
-            { path : "create-challenge", element : <AdminCreateChallengePage />},
+            { path : "create-challenge", element : <AdminPageChallenge />},
             { path : "admin-dashboard", element : <AdminDashboardPage />},
             { path : "group-management", element : <AdminGroupManagementPage />},
             { path : "user-management", element : <AdminUserManagementPage />},
