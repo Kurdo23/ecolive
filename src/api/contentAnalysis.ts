@@ -21,10 +21,13 @@ export interface AnalyzeContentRequest {
  * @param data - Données utilisateur à analyser
  */
 export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<void> {
+
     try {
         const token = await AuthSessionManager.getAccessTokenAsync();
 
-        await fetch(`${API_BASE_URL}/analyze-user-content`, {
+        const url = `${API_BASE_URL}/analyze-user-content`;
+
+        const response = await fetch(url, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -33,10 +36,9 @@ export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<v
             body: JSON.stringify(data),
         });
 
-        // Fire-and-forget : on ne gère pas la réponse
-        // Les erreurs sont loggées côté serveur
+        const responseData = await response.text();
+        console.log('📦 Réponse:', responseData);
     } catch (error) {
-        // Log silencieux : on ne veut pas bloquer le flux utilisateur
-        console.debug('Erreur analyse contenu (non-bloquante):', error);
+        console.error('❌ ERREUR lors de l\'analyse:', error);
     }
 }
