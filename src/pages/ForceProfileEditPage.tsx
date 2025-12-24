@@ -52,7 +52,6 @@ const ForceProfileEditPage: React.FC = () => {
 
         try {
             // Pré-vérifier avec l'API Perspective si le nouveau contenu est acceptable
-            console.log('🔍 Pré-vérification du nouveau contenu...');
             const token = await AuthSessionManager.getAccessTokenAsync();
             const analysisResponse = await fetch(
                 `${import.meta.env.VITE_SUPABASE_FUNCTIONS_URL}/analyze-user-content`,
@@ -72,7 +71,6 @@ const ForceProfileEditPage: React.FC = () => {
             );
 
             const analysisResult = await analysisResponse.json();
-            console.log('✅ Résultat analyse:', analysisResult);
 
             // Si le contenu est toujours signalé, bloquer la validation
             if (analysisResult.reportCreated) {

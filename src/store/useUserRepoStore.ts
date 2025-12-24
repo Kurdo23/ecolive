@@ -10,28 +10,22 @@ import AuthSessionManager from "@/api/AuthSessionManager.ts";
  * Fire-and-forget : ne bloque pas le flux utilisateur
  */
 async function triggerContentAnalysis(user: UserProfil): Promise<void> {
-    console.log('🎯 triggerContentAnalysis appelée pour:', { name: user.name, username: user.username });
-
     // Si userId est vide, récupérer depuis la session
     let userId = user.idUser;
     if (!userId) {
-        console.log('⚠️ userId vide, récupération depuis la session...');
         userId = await AuthSessionManager.getUserIdAsync() || "";
-        console.log('🔑 userId récupéré:', userId);
     }
 
     if (!userId) {
-        console.warn('❌ Impossible d\'analyser le contenu: userId manquant');
         return;
     }
 
-    console.log('✅ Appel analyzeUserContent avec userId:', userId);
     analyzeUserContent({
         userId: userId,
         name: user.name,
         lastname: user.lastname,
         username: user.username
-    }).catch(error => console.error('Erreur analyse contenu:', error));
+    });
 }
 
 interface UserState {
@@ -66,6 +60,18 @@ export const useUserStore = create<UserState>((set, get) => ({
             return null;
         }
         set({currentUser: result, error: null});
+
+        // Déclencher l'analyse du contenu au premier login
+        if (result?.first_login === true) {
+            // Analyser le contenu de l'utilisateur
+            triggerContentAnalysis(result);
+
+            // Mettre à jour first_login à false
+            const updatedUser = { ...result, first_login: false };
+            await UserApi.updateUser(result.idUser, updatedUser);
+            set({currentUser: updatedUser, error: null});
+        }
+
         return result;
     },
 

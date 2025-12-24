@@ -32,30 +32,19 @@ function AuthCallbackPage() {
                 // Le profil est créé automatiquement par le trigger Supabase
                 // Récupérer le profil utilisateur pour l'analyser
                 try {
-                    console.log('📥 Récupération du profil utilisateur...');
                     const userProfile = await UserApi.fetchUser();
-                    console.log('👤 Profil récupéré:', userProfile);
 
                     if (userProfile && !userProfile.error) {
                         // Déclencher l'analyse du contenu du profil
-                        console.log('🔍 Analyse du profil après confirmation email...', {
-                            userId: userProfile.idUser,
-                            name: userProfile.name,
-                            lastname: userProfile.lastname,
-                            username: userProfile.username
-                        });
-
                         analyzeUserContent({
                             userId: userProfile.idUser,
                             name: userProfile.name,
                             lastname: userProfile.lastname,
                             username: userProfile.username
-                        }).catch(error => console.error('❌ Erreur analyse contenu:', error));
-                    } else {
-                        console.warn('⚠️ Profil non récupéré ou erreur:', userProfile);
+                        });
                     }
                 } catch (error) {
-                    console.error('❌ Erreur récupération profil:', error);
+                    // Ignorer silencieusement les erreurs
                 }
 
                 setStatus("success");
