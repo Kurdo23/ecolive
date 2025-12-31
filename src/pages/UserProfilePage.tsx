@@ -10,6 +10,7 @@ import { useBadgeStore } from "@/store/useBadgeStore";
 import { useUserStore } from "@/store/useUserRepoStore";
 import type { UserProfil } from "@/domain/interfaces/UserProfil";
 import type { Badge } from "@/domain/interfaces/Badge";
+import type { Group } from "@/domain/interfaces/Group";
 import defaultAvatar from "@/assets/avatar.png";
 import { getXpBadge } from "@/utils/xpBadge";
 
@@ -27,7 +28,7 @@ function UserProfilePage() {
     const [userBadges, setUserBadges] = useState<Badge[]>([]);
     const [badgeUrls, setBadgeUrls] = useState<{ [idBadge: number]: string | null }>({});
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-    const [userGroups, setUserGroups] = useState<any[]>([]);
+    const [userGroups, setUserGroups] = useState<Group[]>([]);
 
     const currentUser = useUserStore((state) => state.currentUser);
     const fetchBadgeUser = useBadgeStore((state) => state.fetchUserBadges);
@@ -73,17 +74,16 @@ function UserProfilePage() {
                     }
                 }
 
-                // Récupérer les badges publics uniquement
+                // Récupérer les badges de l'utilisateur
                 const badges = await fetchBadgeUser(id);
-                const publicBadges = badges.filter(badge => badge.ispublic);
-                setUserBadges(publicBadges);
+                setUserBadges(badges);
 
                 // Récupérer les URLs des badges
                 const urls: { [idBadge: number]: string | null } = {};
                 await Promise.all(
-                    publicBadges.map(async (badge) => {
-                        const url = await getUrlBadge(badge.idbadge);
-                        urls[badge.idbadge] = url;
+                    badges.map(async (badge) => {
+                        const url = await getUrlBadge(badge.avatar_badge);
+                        urls[badge.idBadge] = url;
                     })
                 );
                 setBadgeUrls(urls);
@@ -257,13 +257,13 @@ function UserProfilePage() {
                                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
                                     {userBadges.map((badge) => (
                                         <div
-                                            key={badge.idbadge}
+                                            key={badge.idBadge}
                                             className="group relative flex flex-col items-center p-4 bg-gradient-to-br from-white to-gray-50 rounded-2xl border-2 border-gray-200 hover:border-yellow-400 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer"
                                         >
                                             <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/0 to-orange-500/0 group-hover:from-yellow-400/10 group-hover:to-orange-500/10 rounded-2xl transition-all duration-300"></div>
-                                            {badgeUrls[badge.idbadge] ? (
+                                            {badgeUrls[badge.idBadge] ? (
                                                 <img
-                                                    src={badgeUrls[badge.idbadge]!}
+                                                    src={badgeUrls[badge.idBadge]!}
                                                     alt={badge.name}
                                                     className="relative w-16 h-16 object-contain mb-2 group-hover:scale-110 transition-transform duration-300"
                                                 />
