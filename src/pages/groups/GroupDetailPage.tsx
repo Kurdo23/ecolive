@@ -608,7 +608,14 @@ export default function GroupDetailPage() {
                                 return (
                                     <div
                                         key={m.idUser}
-                                        className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50/50 shadow-sm bg-white transition-all"
+                                        onClick={() => {
+                                            if (isCurrentUser) {
+                                                navigate('/profil');
+                                            } else {
+                                                navigate(`/user/${m.idUser}`);
+                                            }
+                                        }}
+                                        className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50/50 shadow-sm bg-white transition-all cursor-pointer hover:border-green-300"
                                     >
                                         <div className="flex items-center gap-3">
                                             <Avatar className="h-10 w-10 border-2 border-gray-100">
@@ -881,7 +888,10 @@ export default function GroupDetailPage() {
                                         >
                                             <CardContent className="p-4">
                                                 <div className="flex items-center justify-between gap-4">
-                                                    <div className="flex items-center gap-3 flex-1">
+                                                    <div
+                                                        className="flex items-center gap-3 flex-1 cursor-pointer hover:bg-gray-50/50 rounded-lg p-2 -m-2 transition-colors"
+                                                        onClick={() => navigate(`/user/${request.idUser}`)}
+                                                    >
                                                         <Avatar className="h-12 w-12 border-2 border-gray-100">
                                                             <AvatarFallback className="bg-blue-50 text-[#112A46] font-medium">
                                                                 {(

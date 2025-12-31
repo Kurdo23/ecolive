@@ -6,6 +6,12 @@ import { analyzeUserContent } from "@/api/contentAnalysis.ts";
 import AuthSessionManager from "@/api/AuthSessionManager.ts";
 
 /**
+ * Flag global pour éviter les analyses multiples (protection contre React StrictMode)
+ * Map userId -> boolean
+ */
+const globalAnalysisLock = new Map<string, boolean>();
+
+/**
  * Déclenche l'analyse automatique du contenu utilisateur
  * Fire-and-forget : ne bloque pas le flux utilisateur
  */
@@ -20,12 +26,28 @@ async function triggerContentAnalysis(user: UserProfil): Promise<void> {
         return;
     }
 
+    // Protection synchrone contre les appels multiples
+    if (globalAnalysisLock.get(userId)) {
+        console.log('[triggerContentAnalysis] Analyse déjà en cours pour', userId, '- SKIP');
+        return;
+    }
+
+    // Verrouiller immédiatement (AVANT l'appel async)
+    globalAnalysisLock.set(userId, true);
+    console.log('[triggerContentAnalysis] Déclenchement analyse pour', userId);
+
     analyzeUserContent({
         userId: userId,
         name: user.name,
         lastname: user.lastname,
         username: user.username
     });
+
+    // Libérer le verrou après 3 secondes
+    setTimeout(() => {
+        globalAnalysisLock.delete(userId);
+        console.log('[triggerContentAnalysis] Verrou libéré pour', userId);
+    }, 3000);
 }
 
 interface UserState {
@@ -61,12 +83,14 @@ export const useUserStore = create<UserState>((set, get) => ({
         }
         set({currentUser: result, error: null});
 
-        // Déclencher l'analyse du contenu au premier login
+        // Déclencher l'analyse au premier login (une seule fois grâce à first_login)
         if (result?.first_login === true) {
-            // Analyser le contenu de l'utilisateur
+            console.log('[fetchUser] first_login détecté, déclenchement analyse');
+
+            // Lancer l'analyse en arrière-plan (protégé par globalAnalysisLock)
             triggerContentAnalysis(result);
 
-            // Mettre à jour first_login à false
+            // Mettre à jour first_login à false pour éviter les futures analyses
             const updatedUser = { ...result, first_login: false };
             await UserApi.updateUser(result.idUser, updatedUser);
             set({currentUser: updatedUser, error: null});
@@ -83,8 +107,6 @@ export const useUserStore = create<UserState>((set, get) => ({
 
     addUser: async (user) => {
         const success = await UserApi.addUser(user);
-        if (!success) set({error: "Impossible d'ajouter l'utilisateur"});
-        else set({error: null});
         if (!success) {
             set({ error: "Impossible d'ajouter l'utilisateur" });
         } else {

@@ -78,7 +78,7 @@ body, #root {
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-background: var(--background); /*TODO : 77DD77FF vert pale et voici le nouveau code vert pale B0F2C2FF et voici un vert très très pale mais jolie quand meme #d7f7d7*/
+  --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);

@@ -21,12 +21,14 @@ export interface AnalyzeContentRequest {
  * @param data - Données utilisateur à analyser
  */
 export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<void> {
+    console.log('[analyzeUserContent] Appel API pour userId:', data.userId, 'Timestamp:', new Date().toISOString());
+
     try {
         const token = await AuthSessionManager.getAccessTokenAsync();
 
         const url = `${API_BASE_URL}/analyze-user-content`;
 
-        await fetch(url, {
+        const response = await fetch(url, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -35,9 +37,13 @@ export async function analyzeUserContent(data: AnalyzeContentRequest): Promise<v
             body: JSON.stringify(data),
         });
 
+        const result = await response.json();
+        console.log('[analyzeUserContent] Réponse API:', response.status, result);
+
         // Fire-and-forget : on ne gère pas la réponse
         // Les erreurs sont loggées côté serveur
     } catch (error) {
+        console.error('[analyzeUserContent] Erreur:', error);
         // Ignorer silencieusement les erreurs pour ne pas bloquer le flux utilisateur
     }
 }

@@ -16,8 +16,25 @@ import {Label} from "@/components/ui/label"
 import {Input} from "@/components/ui/input"
 import {Button} from "@/components/ui/button"
 import {BadgeCheck, Mail, UserCircle, Lock} from "lucide-react";
+import { getXpBadge } from "@/utils/xpBadge";
 
 function ProfilPage() {
+    // Fonction pour obtenir le niveau basé sur l'XP
+    const getLevel = (xp: number) => {
+        if (xp < 50) return { name: "Débutant", color: "from-green-400 to-emerald-500" };
+        if (xp < 150) return { name: "Confirmé", color: "from-blue-400 to-cyan-500" };
+        if (xp < 300) return { name: "Expert", color: "from-purple-400 to-pink-500" };
+        return { name: "Maître", color: "from-orange-400 to-red-500" };
+    };
+
+    // Fonction pour calculer le pourcentage de progression vers le prochain niveau
+    const getProgressPercentage = (xp: number) => {
+        if (xp < 50) return (xp / 50) * 100;        // 0-50 XP -> 0-100%
+        if (xp < 150) return ((xp - 50) / 100) * 100;  // 50-150 XP -> 0-100%
+        if (xp < 300) return ((xp - 150) / 150) * 100; // 150-300 XP -> 0-100%
+        return 100; // Niveau max atteint
+    };
+
     // States de données
     const [userBadges, setUserBadges] = useState<Badge[]>([]);
     const [badgeUrls, setBadgeUrls] = useState<{ [idBadge: number]: string | null }>({});
@@ -382,13 +399,13 @@ function ProfilPage() {
                                         className="md:col-span-2 flex items-center gap-4 px-6 py-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 shadow-md hover:shadow-lg transition-shadow">
                                         <div
                                             className="flex-shrink-0 w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-sm">
-                                            <span className="text-4xl">🌳</span>
+                                            <span className="text-4xl">{getXpBadge(totalXpFromChallenges ?? 0)}</span>
                                         </div>
                                         <div className="flex flex-col">
                                             <span
                                                 className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Badge Principal</span>
                                             <span className="text-lg font-bold text-gray-900 mt-1">Éco-contributeur actif</span>
-                                            <span className="text-xs text-emerald-700 mt-0.5">Niveau Expert</span>
+                                            <span className="text-xs text-emerald-700 mt-0.5">Niveau {getLevel(totalXpFromChallenges ?? 0).name}</span>
                                         </div>
                                     </div>
 
@@ -404,7 +421,7 @@ function ProfilPage() {
                                         <div className="w-full bg-amber-200 rounded-full h-2 mt-3">
                                             <div
                                                 className="bg-gradient-to-r from-amber-400 to-yellow-400 h-2 rounded-full"
-                                                style={{width: '65%'}}></div>
+                                                style={{width: `${getProgressPercentage(totalXpFromChallenges ?? 0)}%`}}></div>
                                         </div>
                                     </div>
 

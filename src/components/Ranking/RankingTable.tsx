@@ -2,26 +2,7 @@
 
 import { useNavigate } from "react-router-dom";
 import type { UserRank } from "@/domain/interfaces/UserRank.ts";
-
-//TODO : mettre les vraies valeurs d'XP pour les badges
-
-/**
- * Retourne un badge emoji correspondant au niveau d'expérience (XP) d'un utilisateur.
- *
- * 🌱 : XP < 50
- * 🌿 : 50 ≤ XP < 150
- * 🌳 : 150 ≤ XP < 300
- * 🌲 : XP ≥ 300
- *
- * @param xp - Le nombre de points d'expérience de l'utilisateur
- * @returns Un emoji représentant le badge
- */
-function getXpBadge(xp: number): string {
-    if (xp < 50) return "🌱";
-    if (xp < 150) return "🌿";
-    if (xp < 300) return "🌳";
-    return "🌲";
-}
+import { getXpBadge } from "@/utils/xpBadge.ts";
 
 /**
  * Tableau de classement des utilisateurs.
@@ -33,6 +14,7 @@ function getXpBadge(xp: number): string {
  * @param offset - Décalage pour le numéro de rang (utile pour la pagination)
  * @param currentUserId - L'ID de l'utilisateur courant pour le mettre en surbrillance
  *
+ * @param hasSearchQuery
  * @example
  * ```tsx
  * <RankingTable
@@ -63,10 +45,12 @@ export default function RankingTable({
     const remaining = showPodium ? rows.slice(3) : rows;
 
     const handleUserClick = (userId: string) => {
-        // Pour l'instant, navigue vers /profil (affiche le profil de l'utilisateur connecté)
-        // TODO: Créer une route /user/:id pour voir le profil d'autres utilisateurs
+        // Si c'est l'utilisateur connecté, navigue vers /profil
+        // Sinon, navigue vers /user/:id pour voir le profil public
         if (userId === currentUserId) {
             navigate("/profil");
+        } else {
+            navigate(`/user/${userId}`);
         }
     };
 
@@ -95,8 +79,8 @@ export default function RankingTable({
                             <div
                                 key={user.id}
                                 onClick={() => handleUserClick(user.id)}
-                                className={`relative bg-gradient-to-br ${getPodiumGradient(rank)} border-2 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 ${
-                                    isCurrentUser ? "ring-4 ring-green-400 cursor-pointer" : ""
+                                className={`relative bg-gradient-to-br ${getPodiumGradient(rank)} border-2 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer ${
+                                    isCurrentUser ? "ring-4 ring-green-400" : ""
                                 }`}
                             >
                                 <div className="flex flex-col items-center text-center space-y-3">
@@ -151,9 +135,9 @@ export default function RankingTable({
                         <div
                             key={user.id}
                             onClick={() => handleUserClick(user.id)}
-                            className={`bg-white rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-all duration-200 ${
+                            className={`bg-white rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer ${
                                 isCurrentUser
-                                    ? "border-green-400 bg-green-50 shadow-green-100 cursor-pointer"
+                                    ? "border-green-400 bg-green-50 shadow-green-100"
                                     : "border-gray-200 hover:border-gray-300"
                             }`}
                         >

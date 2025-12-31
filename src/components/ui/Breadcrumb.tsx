@@ -12,6 +12,7 @@ const breadcrumbNames: BreadcrumbConfig = {
     signup: "Inscription",
     profil: "Profil",
     profilData: "Données du profil",
+    user: "Profil utilisateur",
     groups: "Groupes",
     create: "Créer un groupe",
     challenges: "Défis",
@@ -26,7 +27,7 @@ const breadcrumbNames: BreadcrumbConfig = {
 };
 
 // Segments qui ne doivent pas être cliquables (pas de route associée)
-const nonClickableSegments = ["challenges"];
+const nonClickableSegments = ["challenges", "user"];
 
 export default function Breadcrumb() {
     const location = useLocation();
@@ -38,7 +39,13 @@ export default function Breadcrumb() {
         return null;
     }
 
-    const generateBreadcrumbLabel = (segment: string): string => {
+    const generateBreadcrumbLabel = (segment: string, index: number): string => {
+        // Si c'est un UUID et que le segment précédent est "user", ne pas afficher
+        const previousSegment = index > 0 ? pathnames[index - 1] : null;
+        if (previousSegment === "user" && segment.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)) {
+            return ""; // Ne rien afficher, le segment "user" suffit
+        }
+
         if (!isNaN(Number(segment))) {
             return `Détails`;
         }
@@ -64,7 +71,10 @@ export default function Breadcrumb() {
                 const path = `/${pathnames.slice(0, index + 1).join("/")}`;
                 const isLast = index === pathnames.length - 1;
                 const isNonClickable = nonClickableSegments.includes(segment);
-                const label = generateBreadcrumbLabel(segment);
+                const label = generateBreadcrumbLabel(segment, index);
+
+                // Ne pas afficher si le label est vide (cas des UUIDs après "user")
+                if (!label) return null;
 
                 return (
                     <div key={path} className="flex items-center space-x-2">

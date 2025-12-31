@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import AuthSessionManager from "@/api/AuthSessionManager";
-import { analyzeUserContent } from "@/api/contentAnalysis";
-import { UserApi } from "@/api/userService";
 import ButtonEvent from "@/components/ui/ui_loginAndRegister/ButtonEvent";
 import AuthBackground from "@/components/auth/AuthBackground";
 
@@ -30,22 +28,7 @@ function AuthCallbackPage() {
                 }
 
                 // Le profil est créé automatiquement par le trigger Supabase
-                // Récupérer le profil utilisateur pour l'analyser
-                try {
-                    const userProfile = await UserApi.fetchUser();
-
-                    if (userProfile && !userProfile.error) {
-                        // Déclencher l'analyse du contenu du profil
-                        analyzeUserContent({
-                            userId: userProfile.idUser,
-                            name: userProfile.name,
-                            lastname: userProfile.lastname,
-                            username: userProfile.username
-                        });
-                    }
-                } catch (error) {
-                    // Ignorer silencieusement les erreurs
-                }
+                // L'analyse de contenu sera déclenchée au premier login via useUserRepoStore
 
                 setStatus("success");
                 setMessage("Compte confirmé avec succès ! Vous allez être redirigé...");

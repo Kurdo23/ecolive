@@ -29,7 +29,7 @@ const AdminReportsPage: React.FC = () => {
 
     // Charger les signalements au montage
     useEffect(() => {
-        fetchReports(filterStatus === 'all' ? undefined : filterStatus);
+        fetchReports(filterStatus);
     }, [fetchReports, filterStatus]);
 
     // Filtrage et pagination
@@ -72,6 +72,17 @@ const AdminReportsPage: React.FC = () => {
             toast.success('Signalement ignoré');
             setActionType(null);
             setSelectedReport(null);
+        } else {
+            setErrorMessage('Erreur lors de l\'ignorage du signalement');
+            toast.error('Erreur lors de l\'ignorage du signalement');
+        }
+    };
+
+    const handleDismissDirect = async (report: UserReport) => {
+        const success = await dismissReport(report.id);
+        if (success) {
+            setSuccessMessage(`Signalement de ${report.username || report.name} ignoré`);
+            toast.success('Signalement ignoré');
         } else {
             setErrorMessage('Erreur lors de l\'ignorage du signalement');
             toast.error('Erreur lors de l\'ignorage du signalement');
@@ -161,10 +172,7 @@ const AdminReportsPage: React.FC = () => {
                                             setSelectedReport(report);
                                             setActionType('require-edit');
                                         }}
-                                        onDismiss={() => {
-                                            setSelectedReport(report);
-                                            setActionType('dismiss');
-                                        }}
+                                        onDismiss={() => handleDismissDirect(report)}
                                     />
                                 ))}
                             </div>

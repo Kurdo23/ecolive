@@ -4,6 +4,7 @@ import SignInPage from "@/pages/SignInPage.tsx";
 import SignUpPage from "@/pages/SignUpPage.tsx";
 import SetUpProfil from "@/pages/SetUpProfil.tsx";
 import ProfilPage from "@/pages/ProfilPage.tsx";
+import UserProfilePage from "@/pages/UserProfilePage.tsx";
 import DashboardPage from "@/pages/DashboardPage.tsx";
 import QuestionaryIntroPage from "@/pages/QuestionaryIntroPage.tsx";
 import QuestionaryPage from "@/pages/QuestionaryPage.tsx";
@@ -55,6 +56,14 @@ export const router = createBrowserRouter([
             element: (
                 <ProtectedRoute>
                     <ProfilPage />
+                </ProtectedRoute>
+            ),
+        },
+        {
+            path: "/user/:id",
+            element: (
+                <ProtectedRoute>
+                    <UserProfilePage />
                 </ProtectedRoute>
             ),
         },
